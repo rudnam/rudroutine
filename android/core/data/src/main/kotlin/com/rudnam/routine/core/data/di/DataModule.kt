@@ -6,6 +6,8 @@ import com.rudnam.routine.core.data.repository.ServerAuthRepository
 import com.rudnam.routine.core.data.repository.ServerRoutineRepository
 import com.rudnam.routine.core.data.repository.ServerUserRepository
 import com.rudnam.routine.core.data.repository.UserRepository
+import com.rudnam.routine.core.data.sync.OutboxScheduler
+import com.rudnam.routine.core.data.sync.WorkManagerOutboxScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -22,4 +24,7 @@ internal interface DataModule {
 
     @Binds
     fun authRepository(impl: ServerAuthRepository): AuthRepository
+
+    @Binds
+    fun outboxScheduler(impl: WorkManagerOutboxScheduler): OutboxScheduler
 }

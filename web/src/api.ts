@@ -148,6 +148,8 @@ export const api = {
   /** Signs in to a new demo account with sample data, in the app's language and this time zone. */
   startDemo: () => request<Me>('POST', '/api/demo', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   resendConfirmation: () => request<void>('POST', '/api/verify-email'),
+  /** Deletes the account and all its data; confirmed with the password, or the email without one. */
+  deleteAccount: (confirm: { password: string } | { email: string }) => request<void>('DELETE', '/api/me', confirm),
   /** Emails a link to choose a new password, if an account uses this address. */
   forgotPassword: (email: string) => request<void>('POST', '/api/password/forgot', { email }),
   /** Sets a new password with the emailed link's token, and signs in. */

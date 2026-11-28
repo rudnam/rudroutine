@@ -14,8 +14,18 @@ import com.rudnam.routine.core.network.model.NetworkSettings
 import com.rudnam.routine.core.network.model.NetworkToday
 import com.rudnam.routine.core.network.model.asClock
 import com.rudnam.routine.core.network.model.asModel
+import com.rudnam.routine.core.data.sync.Outbox
+import com.rudnam.routine.core.data.sync.OutboxScheduler
+import com.rudnam.routine.core.data.sync.PendingChange
+import com.rudnam.routine.core.network.ApiException
+import com.rudnam.routine.core.network.SignedOutException
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,11 +36,16 @@ import java.time.LocalTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** How sending the outbox went. */
+enum class SyncResult { Done, Offline, SignedOut }
+
 /**
  * The routines: today's (kept on the phone, so the widget and the reminder
  * have something to show offline), other days, the history, and changing
- * them. Ticks show at once and go to the server; if it can't be reached,
- * they're taken back and the result says so.
+ * them. Ticks and "not today" are offline-first, as RudWallet's records
+ * are: they show at once, wait in the outbox, and go to the server as soon
+ * as it can be reached (WorkManager tries again until it can). Only a
+ * refusal (the item was removed meanwhile, say) takes one back.
  */
 interface RoutineRepository {
     /** Today, as last fetched or changed here; null before the first fetch. */
@@ -42,10 +57,14 @@ interface RoutineRepository {
     /** Another day, up to 30 back, to tick what was forgotten. */
     suspend fun day(day: LocalDate): Fetched<Today>
 
+    /** Ticks or unticks an item. Saved once it's in the outbox, whether or not the server has it yet. */
     suspend fun setDone(day: LocalDate, itemId: Long, done: Boolean): ChangeResult
 
-    /** "Not today": sets a routine aside for [day], or takes that back. */
+    /** "Not today": sets a routine aside for [day], or takes that back. Offline-first, like [setDone]. */
     suspend fun setOff(day: LocalDate, routineId: Long, off: Boolean): ChangeResult
+
+    /** Sends what's waiting in the outbox, oldest first (the outbox worker, and every fetch). */
+    suspend fun sendPending(): SyncResult
 
     suspend fun history(days: Int = 35): Fetched<History>
 
@@ -78,6 +97,8 @@ internal class ServerRoutineRepository @Inject constructor(
     @ApplicationContext context: Context,
     private val network: RoutineNetworkDataSource,
     private val json: Json,
+    private val outbox: Outbox,
+    private val scheduler: OutboxScheduler,
     @Dispatcher(RoutineDispatchers.IO) private val io: CoroutineDispatcher,
 ) : RoutineRepository {
     private val prefs = context.getSharedPreferences("today", Context.MODE_PRIVATE)
@@ -101,29 +122,97 @@ internal class ServerRoutineRepository @Inject constructor(
         keep(change(t))
     }
 
-    override suspend fun refresh(): Fetched<Today> = fetch(io) { network.today().also(::keep).asModel() }
-
-    override suspend fun day(day: LocalDate): Fetched<Today> = fetch(io) {
-        val t = network.today(day.toString())
-        if (t.day == raw?.day) keep(t)
-        t.asModel()
+    /** [t] with what's still in the outbox for its day on top, so a fetch never undoes a tick not sent yet. */
+    private fun withPending(t: NetworkToday): NetworkToday {
+        val pending = outbox.all().filter { it.day == t.day }
+        if (pending.isEmpty()) return t
+        return pending.fold(t) { acc, c -> apply(acc, c) }
     }
 
-    override suspend fun setDone(day: LocalDate, itemId: Long, done: Boolean): ChangeResult {
-        val before = raw
-        edit(day) { t -> t.copy(routines = t.routines.map { r -> r.copy(items = r.items.map { if (it.id == itemId) it.copy(done = done) else it }) }) }
-        val result = change(io) { network.check(itemId, day.toString(), done) }
-        if (result != ChangeResult.Saved) before?.let(::keep)
-        return result
+    private fun apply(t: NetworkToday, c: PendingChange): NetworkToday = when (c.kind) {
+        PendingChange.Kind.Check -> t.copy(routines = t.routines.map { r -> r.copy(items = r.items.map { if (it.id == c.id) it.copy(done = c.on) else it }) })
+        PendingChange.Kind.Off -> t.copy(routines = t.routines.map { if (it.id == c.id) it.copy(off = c.on) else it })
     }
 
-    override suspend fun setOff(day: LocalDate, routineId: Long, off: Boolean): ChangeResult {
-        val before = raw
-        edit(day) { t -> t.copy(routines = t.routines.map { if (it.id == routineId) it.copy(off = off) else it }) }
-        val result = change(io) { network.setOff(routineId, day.toString(), off) }
-        if (result != ChangeResult.Saved) before?.let(::keep)
-        return result
+    override suspend fun refresh(): Fetched<Today> {
+        // What's waiting goes first, so the answer already has it.
+        sendPending()
+        return fetch(io) { withPending(network.today()).also(::keep).asModel() }
     }
+
+    override suspend fun day(day: LocalDate): Fetched<Today> {
+        sendPending()
+        return fetch(io) {
+            val t = withPending(network.today(day.toString()))
+            if (t.day == raw?.day) keep(t)
+            t.asModel()
+        }
+    }
+
+    override suspend fun setDone(day: LocalDate, itemId: Long, done: Boolean) =
+        queue(PendingChange(PendingChange.Kind.Check, itemId, day.toString(), done))
+
+    override suspend fun setOff(day: LocalDate, routineId: Long, off: Boolean) =
+        queue(PendingChange(PendingChange.Kind.Off, routineId, day.toString(), off))
+
+    /**
+     * Shows [c] at once, keeps it in the outbox and tries to send it. Offline,
+     * it stays shown and waits (Saved); refused, it's taken back (Refused).
+     */
+    private suspend fun queue(c: PendingChange): ChangeResult = withContext(io) {
+        edit(LocalDate.parse(c.day)) { apply(it, c) }
+        outbox.add(c)
+        val refused = refusals(c)
+        when {
+            refused != null -> {
+                // The server said no (the item was removed meanwhile, the day is too old): what's true comes back.
+                runCatching { network.today() }.getOrNull()?.let { keep(withPending(it)) }
+                ChangeResult.Refused(refused)
+            }
+            else -> ChangeResult.Saved
+        }
+    }
+
+    /** Sends the outbox; the message if [c] itself was refused. */
+    private suspend fun refusals(c: PendingChange): String? {
+        var refused: String? = null
+        send { change, message -> if (change == c) refused = message }
+        return refused
+    }
+
+    override suspend fun sendPending(): SyncResult = withContext(io) { send { _, _ -> } }
+
+    /** Sends each change, oldest first; stops at the first that can't reach the server, and has the worker try again. */
+    private suspend fun send(onRefused: (PendingChange, String) -> Unit): SyncResult = sendLock.withLock {
+        for (c in outbox.all()) {
+            try {
+                when (c.kind) {
+                    PendingChange.Kind.Check -> network.check(c.id, c.day, c.on)
+                    PendingChange.Kind.Off -> network.setOff(c.id, c.day, c.on)
+                }
+                outbox.remove(c)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SignedOutException) {
+                return@withLock SyncResult.SignedOut
+            } catch (e: IOException) {
+                scheduler.schedule()
+                return@withLock SyncResult.Offline
+            } catch (e: ApiException) {
+                if (e.status in 400..499) {
+                    // It can never succeed (removed meanwhile, too long ago): drop it.
+                    outbox.remove(c)
+                    onRefused(c, e.message)
+                } else {
+                    scheduler.schedule()
+                    return@withLock SyncResult.Offline
+                }
+            }
+        }
+        SyncResult.Done
+    }
+
+    private val sendLock = Mutex()
 
     override suspend fun history(days: Int): Fetched<History> = fetch(io) { network.history(days).asModel() }
 
@@ -160,6 +249,8 @@ internal class ServerRoutineRepository @Inject constructor(
         changeRoutines { network.updateSettings(NetworkSettings(settings.timeZone, settings.dayStartsAt.asClock())) }
 
     override fun forget() {
+        // Signed out: what was waiting goes with the session, as in RudWallet.
+        outbox.clear()
         raw = null
         _today.update { null }
         prefs.edit { remove(KEY) }

@@ -36,3 +36,9 @@
   .landing-features { grid-template-columns: 1fr; }
   .landing-section { padding: 48px 0; }
 }
+
+/* The privacy policy (privacy.html): one readable column. */
+.landing main.prose { max-width: 720px; display: flex; flex-direction: column; gap: 14px; border-top: 0; }
+.prose h2 { font-size: 1.3rem; margin-top: 18px; }
+.prose ul { margin: 0; padding-left: 1.25rem; line-height: 1.6; display: flex; flex-direction: column; gap: 6px; }
+.prose .button { align-self: flex-start; }

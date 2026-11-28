@@ -1,6 +1,8 @@
 package com.rudnam.routine
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import com.rudnam.routine.core.common.ApplicationScope
 import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.datastore.SessionStore
@@ -20,7 +22,13 @@ import javax.inject.Inject
  * reach the widget and the reminders at once; signing out clears both.
  */
 @HiltAndroidApp
-class RudRoutineApplication : Application() {
+class RudRoutineApplication : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    /** WorkManager with Hilt's workers (the outbox), as in RudWallet. */
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
     @Inject lateinit var repository: RoutineRepository
 
     @Inject lateinit var session: SessionStore

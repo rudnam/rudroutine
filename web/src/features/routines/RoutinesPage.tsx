@@ -1,11 +1,12 @@
 // Routines: what's in each one, when it starts, and when the phone reminds
 // you. Changes save as you make them; there's no Save button.
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type Routine, type Settings } from '../../api';
+import { api, errorMessage, type Me, type Routine, type Settings } from '../../api';
 import { t } from '../../i18n';
 import { ClaudeSettings } from '../claude/ClaudeSettings';
 
-export function RoutinesPage({ demo }: { demo?: boolean }) {
+export function RoutinesPage({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
+  const demo = me.demo;
   const [routines, setRoutines] = useState<Routine[] | null>(null);
   const [error, setError] = useState('');
 
@@ -61,6 +62,7 @@ export function RoutinesPage({ demo }: { demo?: boolean }) {
       </button>
       <DaySettings />
       <ClaudeSettings demo={demo} />
+      {!demo && <AccountSettings me={me} onDeleted={onDeleted} />}
     </section>
   );
 }
@@ -225,6 +227,69 @@ function ItemRow({
         ×
       </button>
     </li>
+  );
+}
+
+/**
+ * The account, and deleting it with everything in it (confirmed with the
+ * password, or the email for an account that signs in with Google). The
+ * privacy policy (and the Play Store listing) point here.
+ */
+function AccountSettings({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function remove(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.deleteAccount(me.has_password ? { password: confirm } : { email: confirm });
+      onDeleted();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="card stack" aria-label={t('Account')} id="account">
+      <h2>{t('Account')}</h2>
+      <p className="hint-text">{me.email}</p>
+      {!open ? (
+        <button type="button" className="link danger" onClick={() => setOpen(true)}>
+          {t('Delete account')}
+        </button>
+      ) : (
+        <form className="stack" onSubmit={remove}>
+          <p className="hint-text">{t('This deletes your account and everything in it: routines, history and connections. It can’t be undone.')}</p>
+          <label className="field">
+            <span>{me.has_password ? t('Password') : t('Type your email to confirm')}</span>
+            <input
+              type={me.has_password ? 'password' : 'email'}
+              autoComplete={me.has_password ? 'current-password' : 'off'}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <div className="row">
+            <button type="submit" className="danger-fill" disabled={busy || !confirm}>
+              {t('Delete account')}
+            </button>
+            <button type="button" className="secondary" onClick={() => setOpen(false)}>
+              {t('Cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+    </article>
   );
 }
 

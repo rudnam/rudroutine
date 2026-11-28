@@ -42,13 +42,13 @@ class TodayTest {
     }
 
     @Test
-    fun `a tick the server didn't get is taken back, and the snackbar says why`() = runTest {
-        val repo = FakeRoutineRepository().apply { nextResult = ChangeResult.Offline }
+    fun `a tick the server refuses is taken back, and the snackbar says why`() = runTest {
+        val repo = FakeRoutineRepository().apply { nextResult = ChangeResult.Refused("no such item") }
         val vm = TodayViewModel(repo)
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         vm.setDone(13, true)
         assertFalse(repo.today.value!!.routines[0].items.first { it.id == 13L }.done)
-        assertEquals(TodayProblem.Offline, vm.state.value.problem)
+        assertEquals(TodayProblem.Server("no such item"), vm.state.value.problem)
         job.cancel()
     }
 

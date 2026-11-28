@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ja="RudRoutine: プライバシーポリシー">RudRoutine: privacy policy</title>
+<meta name="description" content="What RudRoutine keeps about you, why, and how to delete it." data-ja-content="RudRoutineが保存する情報、その理由、削除の方法。">
+<meta name="theme-color" content="#3f6b4f">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<!-- The privacy policy, served at /privacy.html (the Play Store listing links
+     here). Plain HTML in the introduction's styles; landing.ts shows it in
+     Japanese from each element's data-ja. -->
+<script type="module" src="/src/landing.ts"></script>
+</head>
+<body class="landing">
+<header class="landing-bar">
+  <a class="landing-brand" href="/">
+    <img class="logo" src="/icon.svg" alt="">
+    RudRoutine
+  </a>
+  <div class="landing-bar-end">
+    <button type="button" class="link" id="language-toggle" lang="ja" data-ja="English">日本語</button>
+    <a class="button secondary" href="/app/" data-ja="ログイン">Sign in</a>
+  </div>
+</header>
+
+<main class="landing-section prose">
+  <h1 data-ja="プライバシーポリシー">Privacy policy</h1>
+  <p class="muted" data-ja="2026年11月28日更新">Updated 28 November 2026</p>
+
+  <h2 data-ja="保存するもの">What RudRoutine keeps</h2>
+  <ul>
+    <li data-ja="アカウント: メールアドレスと、パスワードのハッシュ（パスワードそのものは保存しません）。">Your account: your email address, and a hash of your password (never the password itself).</li>
+    <li data-ja="ルーティン: ルーティンと項目の名前、時刻、チェックした日、「今日はなし」にした日。">Your routines: the names of your routines and items, their times, which items you ticked on which day, and the days you set a routine aside.</li>
+    <li data-ja="設定: タイムゾーンと、1日の始まりの時刻。">Your settings: your time zone, and when your day starts.</li>
+    <li data-ja="Claudeなどのアプリを接続した場合は、その接続（アプリ名と、トークンのハッシュ）。">If you connect an app such as Claude: that connection (the app's name, and a hash of its token).</li>
+  </ul>
+  <p data-ja="位置情報、連絡先、広告ID、利用状況の分析データは集めません。広告も、トラッキングもありません。">It doesn't collect your location, contacts, advertising ID or usage analytics, and has no ads or tracking.</p>
+
+  <h2 data-ja="使い道">What it's used for</h2>
+  <p data-ja="あなたにルーティンと記録を見せるため、そしてスマホのリマインダーとウィジェットのためだけに使います。メールアドレスは、ログイン、メールアドレスの確認、パスワードの再設定のメールにだけ使います。データを売ったり、第三者と共有したりはしません。">Only to show you your routines and history, and for your phone's reminders and widget. Your email address is used only to sign you in and to send the emails that confirm it and reset your password. Your data is never sold or shared with anyone else.</p>
+
+  <h2 data-ja="保存場所">Where it's kept</h2>
+  <p data-ja="Amazon Web Services（シドニー）のサーバーに保存し、通信はすべてHTTPSで暗号化されます。データベースは毎晩バックアップされ、バックアップは30日間保存されます。スマホのアプリは、今日のルーティンとまだ送信していないチェックをスマホにも保存します。">On a server at Amazon Web Services (Sydney), and everything sent to it is encrypted (HTTPS). The database is backed up nightly, and backups are kept for 30 days. The Android app also keeps today's routines, and ticks not yet sent, on your phone.</p>
+
+  <h2 id="delete" data-ja="アカウントとデータの削除">Deleting your account and data</h2>
+  <p data-ja="アプリかウェブサイトで、「ルーティン」→「アカウント」→「アカウントを削除」を選び、パスワードで確認してください。アカウントとすべてのデータ（ルーティン、記録、接続）がすぐに削除されます。バックアップからも30日以内に消えます。">In the app or on the website, open Routines → Account → Delete account, and confirm with your password. Your account and all its data (routines, history, connections) are deleted at once, and they leave the backups within 30 days.</p>
+  <p><a class="button secondary" href="/app/#/routines" data-ja="ログインして削除する">Sign in to delete your account</a></p>
+
+  <h2 data-ja="お問い合わせ">Contact</h2>
+  <p data-ja="ご質問は、Google PlayのRudRoutineのページにある開発者のメールアドレスへどうぞ。">For any question, write to the developer's email address on RudRoutine's Google Play page.</p>
+</main>
+</body>
+</html>

@@ -27,6 +27,11 @@
     <string name="feature_routines_use_zone">%1$sにする</string>
     <string name="feature_routines_account">アカウント</string>
     <string name="feature_routines_sign_out">ログアウト</string>
+    <string name="feature_routines_delete_account">アカウントを削除</string>
+    <string name="feature_routines_delete_account_title">アカウントを削除しますか？</string>
+    <string name="feature_routines_delete_account_text">アカウントと、その中のすべて（ルーティン、記録、接続）を削除します。元に戻せません。</string>
+    <string name="feature_routines_password">パスワード</string>
+    <string name="feature_routines_type_email">確認のためメールアドレスを入力</string>
     <string name="feature_routines_notifications_off">リマインダーには通知が必要ですが、RudRoutineの通知がオフになっています。</string>
     <string name="feature_routines_allow_notifications">通知を許可</string>
     <string name="feature_routines_offline">サーバーに接続できません。少ししてからお試しください。</string>

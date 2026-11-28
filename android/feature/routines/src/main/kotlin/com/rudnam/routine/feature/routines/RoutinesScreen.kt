@@ -46,6 +46,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -125,6 +128,7 @@ internal fun RoutinesScreen(state: RoutinesUiState, me: Me?, actions: RoutinesVi
                                 Text(it.email, Modifier.weight(1f), color = RoutineTheme.colors.muted)
                                 TextButton(onClick = { actions?.signOut() }) { Text(stringResource(R.string.feature_routines_sign_out)) }
                             }
+                            if (!it.demo) DeleteAccount(it, actions)
                         }
                     }
                 }
@@ -259,6 +263,47 @@ private fun RoutineEditor(routine: Routine, actions: RoutinesViewModel?) {
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.feature_routines_cancel)) } },
         )
     }
+}
+
+/** Deleting the account and everything in it, confirmed with the password (or the email, without one). */
+@Composable
+private fun DeleteAccount(me: Me, actions: RoutinesViewModel?) {
+    val colors = RoutineTheme.colors
+    var open by rememberSaveable { mutableStateOf(false) }
+    var confirm by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    TextButton(onClick = { open = true }, contentPadding = PaddingValues(0.dp)) {
+        Text(stringResource(R.string.feature_routines_delete_account), color = colors.danger)
+    }
+    if (!open) return
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.feature_routines_delete_account_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.feature_routines_delete_account_text))
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = {
+                        confirm = it
+                        error = null
+                    },
+                    label = { Text(stringResource(if (me.hasPassword) R.string.feature_routines_password else R.string.feature_routines_type_email)) },
+                    singleLine = true,
+                    visualTransformation = if (me.hasPassword) PasswordVisualTransformation() else VisualTransformation.None,
+                    keyboardOptions = KeyboardOptions(keyboardType = if (me.hasPassword) KeyboardType.Password else KeyboardType.Email),
+                    isError = error != null,
+                    supportingText = error?.let { e -> { Text(serverText(e)) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { actions?.deleteAccount(confirm) { error = it } }, enabled = confirm.isNotBlank()) {
+                Text(stringResource(R.string.feature_routines_delete_account), color = colors.danger)
+            }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.feature_routines_cancel)) } },
+    )
 }
 
 @Composable

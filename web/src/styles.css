@@ -200,6 +200,9 @@ label.item.done .grow { color: var(--muted); text-decoration: line-through; text
 input.plain { border-color: transparent; background: none; padding: 8px 4px; }
 input.plain:hover { border-color: var(--border); }
 
+/* Deleting the account: the one red button. */
+button.danger-fill { background: var(--danger); color: #fff; }
+
 /* Claude */
 .hint-text { margin: 0; font-size: 0.875rem; }
 code.address { display: block; padding: 10px 12px; background: var(--sunken); border-radius: var(--radius-sm); overflow-wrap: anywhere; font-size: 0.875rem; }

@@ -2,6 +2,7 @@
 plugins {
     alias(libs.plugins.rudroutine.android.library)
     alias(libs.plugins.rudroutine.hilt)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android { namespace = "com.rudnam.routine.core.data" }
@@ -15,6 +16,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.retrofit.core)
     implementation(libs.kotlinx.serialization.json)
+    // The outbox is sent by WorkManager, with Hilt's workers (as in RudWallet).
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
     testImplementation(project(":core:testing"))
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.ext.junit)

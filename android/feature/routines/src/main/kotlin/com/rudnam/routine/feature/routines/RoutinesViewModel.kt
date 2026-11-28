@@ -143,4 +143,20 @@ class RoutinesViewModel @Inject constructor(
     fun signOut() {
         viewModelScope.launch { user.signOut() }
     }
+
+    /**
+     * Deletes the account and everything in it, confirmed with the password
+     * (or the email, for an account that signs in with Google). Done, the
+     * session ends and the app goes back to signing in.
+     */
+    fun deleteAccount(confirm: String, onRefused: (String) -> Unit) {
+        val withPassword = me.value?.hasPassword ?: true
+        viewModelScope.launch {
+            when (val r = user.deleteAccount(confirm, withPassword)) {
+                ChangeResult.Saved -> Unit
+                is ChangeResult.Refused -> onRefused(r.message)
+                else -> _state.update { it.copy(offline = true) }
+            }
+        }
+    }
 }

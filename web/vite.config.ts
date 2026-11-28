@@ -25,6 +25,8 @@ export default defineConfig({
       input: {
         app: resolve(import.meta.dirname, 'index.html'),
         landing: resolve(import.meta.dirname, 'landing.html'),
+        // The privacy policy at /privacy.html, which the Play Store listing links to.
+        privacy: resolve(import.meta.dirname, 'privacy.html'),
       },
     },
   },

@@ -3,6 +3,7 @@ package com.rudnam.routine.core.testing
 import com.rudnam.routine.core.data.repository.ChangeResult
 import com.rudnam.routine.core.data.repository.Fetched
 import com.rudnam.routine.core.data.repository.RoutineRepository
+import com.rudnam.routine.core.data.repository.SyncResult
 import com.rudnam.routine.core.model.DayItem
 import com.rudnam.routine.core.model.DayResult
 import com.rudnam.routine.core.model.DayRoutine
@@ -99,6 +100,8 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
         }
         return nextResult
     }
+
+    override suspend fun sendPending() = SyncResult.Done
 
     override suspend fun history(days: Int): Fetched<History> = Fetched.Done(Sample.history)
 

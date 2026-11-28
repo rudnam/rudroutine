@@ -133,6 +133,14 @@ export const ja = {
   'read-only': '読み取り専用',
   Disconnect: '接続を解除',
   'Disconnect "{name}"? It can no longer reach your routines.': '「{name}」の接続を解除しますか？ルーティンにアクセスできなくなります。',
+
+  // Account
+  Account: 'アカウント',
+  'Delete account': 'アカウントを削除',
+  'This deletes your account and everything in it: routines, history and connections. It can’t be undone.': 'アカウントと、その中のすべて（ルーティン、記録、接続）を削除します。元に戻せません。',
+  'Type your email to confirm': '確認のためメールアドレスを入力',
+  Cancel: 'キャンセル',
+  'Your account and everything in it were deleted.': 'アカウントと、その中のすべてを削除しました。',
 } as const;
 
 // The server's messages, which are written in English (internal/, the
