@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun in a widget's sky: a soft disc. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#FFFFE7B0" android:centerColor="#CCFFE7B0" android:endColor="#00FFE7B0" />
+    <size android:width="56dp" android:height="56dp" />
+</shape>

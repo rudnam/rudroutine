@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api, ApiError, errorMessage, type Me } from './api';
 import { AuthForm } from './components/AuthForm';
+import { Icon, type IconName } from './components/Icon';
 import { LanguagePicker } from './components/LanguagePicker';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
 import { ConnectPage, rememberConnect, resumeConnect } from './features/claude/ConnectPage';
@@ -96,6 +97,7 @@ export function App() {
         <a className="brand" href="/">
           RudRoutine
         </a>
+        {!resetting && session.status === 'signed-in' && route.page !== 'connect' && <TabBar page={route.page} />}
         <span className="account">
           {session.status === 'signed-in' && (
             <>
@@ -163,23 +165,52 @@ export function App() {
           </div>
         )}
       </main>
-      {!resetting && session.status === 'signed-in' && route.page !== 'connect' && <TabBar page={route.page} />}
     </>
   );
 }
 
-/** Today, History and Routines: at the bottom on a phone, under the top bar on a computer. */
+/**
+ * Today, History and Routines. It lives in the top bar: on a computer it
+ * stays there, between the name and the account; on a phone the CSS floats
+ * it at the bottom, where the thumb is.
+ */
 function TabBar({ page }: { page: string }) {
-  const tabs = [
-    { page: 'home', label: t('Today') },
-    { page: 'history', label: t('History') },
-    { page: 'routines', label: t('Routines') },
+  const tabs: { page: string; label: string; icon: IconName }[] = [
+    { page: 'home', label: t('Today'), icon: 'today' },
+    { page: 'history', label: t('History'), icon: 'history' },
+    { page: 'routines', label: t('Routines'), icon: 'routines' },
   ];
   const current = tabs.some((tab) => tab.page === page) ? page : 'home';
+
+  // The dark pill behind the current tab slides to the next one. It's placed
+  // from the link's size, so it follows the language and the screen width;
+  // it starts sliding only after the first placement (.ready).
+  const nav = useRef<HTMLElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  const labels = tabs.map((tab) => tab.label).join();
+  useLayoutEffect(() => {
+    function place() {
+      const link = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+      const p = pill.current;
+      if (!link || !p) return;
+      p.style.transform = `translateX(${link.offsetLeft}px)`;
+      p.style.width = `${link.offsetWidth}px`;
+    }
+    place();
+    const ready = requestAnimationFrame(() => nav.current?.classList.add('ready'));
+    window.addEventListener('resize', place);
+    return () => {
+      cancelAnimationFrame(ready);
+      window.removeEventListener('resize', place);
+    };
+  }, [current, labels]);
+
   return (
-    <nav className="tabbar" aria-label={t('Pages')}>
+    <nav className="tabbar" aria-label={t('Pages')} ref={nav}>
+      <span className="tab-pill" ref={pill} aria-hidden="true" />
       {tabs.map((tab) => (
         <a key={tab.page} href={`#/${tab.page === 'home' ? '' : tab.page}`} aria-current={current === tab.page ? 'page' : undefined}>
+          <Icon name={tab.icon} />
           {tab.label}
         </a>
       ))}

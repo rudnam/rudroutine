@@ -10,6 +10,18 @@
     <string name="widget_not_today">Not today</string>
     <string name="widget_done">%1$s done.</string>
     <string name="widget_more">+%1$d more</string>
+    <string name="widget_from">From %1$s</string>
+    <string name="widget_tap_to_tick">Tap to tick</string>
+    <!-- The five widgets, as the launcher's widget list names and describes them. -->
+    <string name="widget_label_band">Today’s routine, light</string>
+    <string name="widget_label_next">Next item</string>
+    <string name="widget_label_strip">Next item, wide</string>
+    <string name="widget_label_glass">Today’s routine, see-through</string>
+    <string name="widget_desc_card">The routine whose time it is, in the colour of its sky. Tap an item to tick it.</string>
+    <string name="widget_desc_band">A plain card with the sky across the top. Tap an item to tick it.</string>
+    <string name="widget_desc_next">How far you are, and the next item: one tap ticks it.</string>
+    <string name="widget_desc_strip">One row: the next item and a big tick.</string>
+    <string name="widget_desc_glass">See-through, over your wallpaper. Tap an item to tick it.</string>
     <string name="nudge_channel">Reminders</string>
     <string name="nudge_channel_detail">One reminder per routine, only if it isn’t done.</string>
     <string name="nudge_title">%1$s isn’t done yet</string>

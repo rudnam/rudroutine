@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The night sky as a small dot, for the see-through widget. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:angle="270" android:startColor="#252A5C" android:endColor="#414889" />
+    <size android:width="16dp" android:height="16dp" />
+</shape>

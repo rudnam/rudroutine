@@ -2,6 +2,7 @@
 // you. Changes save as you make them; there's no Save button.
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me, type Routine, type Settings } from '../../api';
+import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
 import { ClaudeSettings } from '../claude/ClaudeSettings';
 
@@ -218,13 +219,13 @@ function ItemRow({
         onBlur={() => (value.trim() && value.trim() !== name ? onRename(value.trim()) : setValue(name))}
       />
       <button type="button" className="icon-button" aria-label={t('Move {item} up', { item: name })} disabled={first} onClick={onUp}>
-        ↑
+        <Icon name="up" />
       </button>
       <button type="button" className="icon-button" aria-label={t('Move {item} down', { item: name })} disabled={last} onClick={onDown}>
-        ↓
+        <Icon name="down" />
       </button>
       <button type="button" className="icon-button" aria-label={t('Remove {item}', { item: name })} onClick={onRemove}>
-        ×
+        <Icon name="remove" />
       </button>
     </li>
   );

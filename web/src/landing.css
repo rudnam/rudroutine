@@ -11,7 +11,7 @@
 .landing p { margin: 0; line-height: 1.6; }
 
 .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.eyebrow { font-size: 0.875rem; font-weight: 600; color: var(--accent); }
 
 .landing-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
 .landing-pitch { display: flex; flex-direction: column; gap: 18px; }

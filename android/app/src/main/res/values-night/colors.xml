@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper">#1F1E1C</color>
-    <color name="widget_surface">#2A2927</color>
-    <color name="widget_text">#F0EEE6</color>
-    <color name="widget_muted">#A6A39A</color>
-    <color name="widget_border">#3A3936</color>
-    <color name="widget_done">#8FC5A0</color>
+    <color name="widget_surface">#1D2140</color>
+    <color name="widget_text">#ECEEF8</color>
+    <color name="widget_muted">#9CA2C2</color>
+    <color name="widget_border">#2D3259</color>
+    <color name="widget_done">#ECEEF8</color>
+    <!-- Every sky is dark at night, so its text is light. -->
+    <color name="widget_sky_ink">#F4F1F6</color>
+    <color name="widget_sky_ink_night">#EEF0FF</color>
+    <color name="widget_sky_label_dawn">#E6B8AD</color>
+    <color name="widget_sky_label_day">#A7CBE6</color>
+    <color name="widget_sky_label_dusk">#D0B8E8</color>
+    <color name="widget_sky_label_night">#AEB5E8</color>
 </resources>

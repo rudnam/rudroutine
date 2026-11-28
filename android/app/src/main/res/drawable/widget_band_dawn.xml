@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dawn sky across the top of the Sky band widget. -->
+
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#F5BFA8" android:centerColor="#F9D9C3" android:endColor="#FCEBDD" />
+    <corners android:topLeftRadius="@dimen/widget_radius" android:topRightRadius="@dimen/widget_radius" />
+</shape>

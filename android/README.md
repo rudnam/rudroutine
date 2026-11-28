@@ -19,9 +19,21 @@ It also does what the website can't: the **Today widget** and the **reminders**.
 | `core:designsystem`, `core:ui` | The look (from RudWallet, recoloured) and the server's messages in Japanese. |
 | `feature:signin`, `today`, `history`, `routines` | The pages. |
 
-## The widget
+## The widgets
 
-`widget/TodayWidget.kt`: the routine whose time it is, up to eight items, each row a tap to tick or untick. It draws at once from what the phone has kept (a new day after 04:00 shows nothing ticked), then asks the server. While the app runs, every change to today redraws it.
+`widget/TodayWidget.kt`: the routine whose time it is, in the web app's "Sky" look (its panel is the colour of the sky at the routine's start time: dawn, day, dusk or night). They draw at once from what the phone has kept (a new day after 04:00 shows nothing ticked), then ask the server. While the app runs, every change to today redraws them all.
+
+There are five, each its own entry in the launcher's widget list, sized for a home screen four or five icons wide:
+
+| Widget | Class, layout | What it shows |
+|---|---|---|
+| Today's routine | `TodayWidget`, `widget_today` | The sky card: up to eight items on a white sheet, each a tap to tick or untick. Kept the original class name, so widgets placed before stay. |
+| Today's routine, light | `BandWidget`, `widget_band` | A plain card with the sky across its top, and the same list. |
+| Next item | `NextWidget`, `widget_next` | 2×2: the count, and the next item to tick, one tap. |
+| Next item, wide | `StripWidget`, `widget_strip` | One row: the next item and a big round tick. |
+| Today's routine, see-through | `GlassWidget`, `widget_glass` | A light veil over the wallpaper, items in two columns (widgets can't blur what's behind them). |
+
+Ticks from every widget go to `TodayWidget`. `WidgetScreenshotTest` draws each one.
 
 ## Reminders
 

@@ -25,14 +25,27 @@ import java.time.LocalTime
 class WidgetScreenshotTest {
     private val context = ApplicationProvider.getApplicationContext<android.app.Application>()
 
-    private fun draw(name: String, now: LocalDateTime, signedIn: Boolean = true, today: com.rudnam.routine.core.model.Today? = Sample.today): View {
+    private fun draw(
+        name: String,
+        now: LocalDateTime,
+        signedIn: Boolean = true,
+        today: com.rudnam.routine.core.model.Today? = Sample.today,
+        look: WidgetLook = WidgetLook.CARD,
+    ): View {
         val parent = FrameLayout(context)
-        val view = WidgetUpdater.views(context, today, signedIn, now).apply(context, parent)
+        val view = WidgetUpdater.views(context, today, signedIn, now, look).apply(context, parent)
         val density = context.resources.displayMetrics.density
-        val w = (260 * density).toInt()
-        val h = (330 * density).toInt()
-        // A launcher's grey behind the widget, so its corners show.
-        parent.setBackgroundColor(0xFFD9D6CE.toInt())
+        // About its default size on a home screen five icons wide.
+        val (wdp, hdp) = when (look) {
+            WidgetLook.CARD, WidgetLook.BAND -> 300 to 300
+            WidgetLook.NEXT -> 150 to 150
+            WidgetLook.STRIP -> 380 to 76
+            WidgetLook.GLASS -> 380 to 190
+        }
+        val w = (wdp * density).toInt()
+        val h = (hdp * density).toInt()
+        // A wallpaper's blue behind the widget, so its corners (and the see-through one) show.
+        parent.setBackgroundColor(0xFF5C6E95.toInt())
         parent.addView(view, FrameLayout.LayoutParams(w, h))
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         parent.layout(0, 0, w, h)
@@ -65,5 +78,49 @@ class WidgetScreenshotTest {
     fun `signed out asks to open the app`() {
         val v = draw("signed-out", Sample.day.atTime(LocalTime.of(6, 0)), signedIn = false, today = null)
         assertEquals(View.VISIBLE, v.findViewById<TextView>(R.id.footer).visibility)
+    }
+
+    @Test
+    fun `the sky band lists the items`() {
+        val v = draw("band", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.BAND)
+        assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
+        assertEquals("2 / 5", v.findViewById<TextView>(R.id.count).text)
+        assertEquals("Toilet", v.findViewById<TextView>(R.id.name_0).text)
+    }
+
+    @Test
+    fun `the small widget offers the next item`() {
+        val v = draw("next", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.NEXT)
+        assertEquals("2", v.findViewById<TextView>(R.id.count_done).text)
+        assertEquals("Stretch", v.findViewById<TextView>(R.id.next_name).text)
+    }
+
+    @Test
+    fun `the wide strip offers the next item`() {
+        val v = draw("strip", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.STRIP)
+        assertEquals("Morning · 2 / 5", v.findViewById<TextView>(R.id.label).text)
+        assertEquals("Stretch", v.findViewById<TextView>(R.id.next_name).text)
+    }
+
+    @Test
+    fun `the see-through widget lists the items in two columns`() {
+        val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
+        assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.row_4).visibility)
+    }
+
+    @Test
+    fun `a finished routine says so on the small widget`() {
+        val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
+        val v = draw("next-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done, look = WidgetLook.NEXT)
+        assertEquals("Morning done.", v.findViewById<TextView>(R.id.next_name).text)
+    }
+
+    @Test
+    fun `the sky follows the routine's start time`() {
+        assertEquals(Sky.DAWN, Sky.at(LocalTime.of(4, 0)))
+        assertEquals(Sky.DAY, Sky.at(LocalTime.of(15, 0)))
+        assertEquals(Sky.DUSK, Sky.at(LocalTime.of(19, 59)))
+        assertEquals(Sky.NIGHT, Sky.at(LocalTime.of(22, 30)))
     }
 }

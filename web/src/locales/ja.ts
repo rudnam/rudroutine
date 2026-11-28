@@ -141,6 +141,10 @@ export const ja = {
   'Type your email to confirm': '確認のためメールアドレスを入力',
   Cancel: 'キャンセル',
   'Your account and everything in it were deleted.': 'アカウントと、その中のすべてを削除しました。',
+
+  // Today, after the redesign
+  'Next day': '次の日',
+  'From {time}': '{time}から',
 } as const;
 
 // The server's messages, which are written in English (internal/, the

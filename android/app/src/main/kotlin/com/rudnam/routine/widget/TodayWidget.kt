@@ -11,6 +11,7 @@ import android.widget.RemoteViews
 import com.rudnam.routine.MainActivity
 import com.rudnam.routine.R
 import com.rudnam.routine.app
+import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.Today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,13 +19,21 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /**
- * The home screen widget: the routine whose time it is, ticked from the
- * home screen with no app opened. It draws what the phone has kept at once,
- * then asks the server; a tick shows before the server has it.
+ * The home screen widgets: the routine whose time it is, ticked from the
+ * home screen with no app opened, in the web app's "Sky" look (the routine's
+ * panel is the colour of the sky at its start time). They draw what the
+ * phone has kept at once, then ask the server; a tick shows before the
+ * server has it.
+ *
+ * There are five, one per [WidgetLook]; each is its own entry in the
+ * launcher's widget list. [TodayWidget] keeps its name, so widgets placed
+ * before there were five stay where they are (as the Sky card).
  */
-class TodayWidget : AppWidgetProvider() {
+open class RoutineWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val app = context.app()
         WidgetUpdater.update(context, app.routines().today.value, app.session().currentToken() != null)
@@ -36,10 +45,10 @@ class TodayWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_TICK) return super.onReceive(context, intent)
-        val itemId = intent.getLongExtra(EXTRA_ITEM, 0)
-        val day = intent.getStringExtra(EXTRA_DAY)?.let(LocalDate::parse) ?: return
-        val done = intent.getBooleanExtra(EXTRA_DONE, true)
+        if (intent.action != TodayWidget.ACTION_TICK) return super.onReceive(context, intent)
+        val itemId = intent.getLongExtra(TodayWidget.EXTRA_ITEM, 0)
+        val day = intent.getStringExtra(TodayWidget.EXTRA_DAY)?.let(LocalDate::parse) ?: return
+        val done = intent.getBooleanExtra(TodayWidget.EXTRA_DONE, true)
         val app = context.app()
         whileReceiving {
             val repo = app.routines()
@@ -61,7 +70,10 @@ class TodayWidget : AppWidgetProvider() {
             }
         }
     }
+}
 
+/** 1 · Sky card: the app's sky panel, the items on a white sheet in it. Ticks from every widget come here. */
+class TodayWidget : RoutineWidget() {
     companion object {
         const val ACTION_TICK = "com.rudnam.routine.widget.TICK"
         const val EXTRA_ITEM = "item"
@@ -71,75 +83,226 @@ class TodayWidget : AppWidgetProvider() {
     }
 }
 
-/** Draws every Today widget from what the phone has. */
+/** 2 · Sky band: a plain card with the sky across its top. */
+class BandWidget : RoutineWidget()
+
+/** 3 · Next item, small: the count, and the next item to tick. */
+class NextWidget : RoutineWidget()
+
+/** 4 · Next item, wide: one row, the next item and a big round tick. */
+class StripWidget : RoutineWidget()
+
+/** 5 · See-through: a light veil over the wallpaper, items in two columns. */
+class GlassWidget : RoutineWidget()
+
+/** How a widget looks: its layout, and the launcher entry (provider) that shows it. */
+enum class WidgetLook(val layout: Int, val provider: Class<out AppWidgetProvider>, val list: Boolean) {
+    CARD(R.layout.widget_today, TodayWidget::class.java, list = true),
+    BAND(R.layout.widget_band, BandWidget::class.java, list = true),
+    NEXT(R.layout.widget_next, NextWidget::class.java, list = false),
+    STRIP(R.layout.widget_strip, StripWidget::class.java, list = false),
+    GLASS(R.layout.widget_glass, GlassWidget::class.java, list = true),
+}
+
+/** The sky at a routine's start time, as in the web app (see .sky in web/src/styles.css). */
+enum class Sky(val card: Int, val band: Int, val dot: Int, val label: Int) {
+    DAWN(R.drawable.widget_sky_dawn, R.drawable.widget_band_dawn, R.drawable.widget_dot_dawn, R.color.widget_sky_label_dawn),
+    DAY(R.drawable.widget_sky_day, R.drawable.widget_band_day, R.drawable.widget_dot_day, R.color.widget_sky_label_day),
+    DUSK(R.drawable.widget_sky_dusk, R.drawable.widget_band_dusk, R.drawable.widget_dot_dusk, R.color.widget_sky_label_dusk),
+    NIGHT(R.drawable.widget_sky_night, R.drawable.widget_band_night, R.drawable.widget_dot_night, R.color.widget_sky_label_night),
+    ;
+
+    companion object {
+        fun at(time: LocalTime): Sky = when (time.hour) {
+            in 4..9 -> DAWN
+            in 10..15 -> DAY
+            in 16..19 -> DUSK
+            else -> NIGHT
+        }
+    }
+}
+
+/** Draws every widget from what the phone has. */
 object WidgetUpdater {
     private val rows = listOf(R.id.row_0, R.id.row_1, R.id.row_2, R.id.row_3, R.id.row_4, R.id.row_5, R.id.row_6, R.id.row_7)
     private val ticks = listOf(R.id.tick_0, R.id.tick_1, R.id.tick_2, R.id.tick_3, R.id.tick_4, R.id.tick_5, R.id.tick_6, R.id.tick_7)
     private val names = listOf(R.id.name_0, R.id.name_1, R.id.name_2, R.id.name_3, R.id.name_4, R.id.name_5, R.id.name_6, R.id.name_7)
+    private val segments = listOf(R.id.seg_0, R.id.seg_1, R.id.seg_2, R.id.seg_3, R.id.seg_4, R.id.seg_5, R.id.seg_6, R.id.seg_7)
+    private val hhmm = DateTimeFormatter.ofPattern("H:mm")
 
     fun update(context: Context, today: Today?, signedIn: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(ComponentName(context, TodayWidget::class.java))
-        if (ids.isEmpty()) return
-        manager.updateAppWidget(ids, views(context, today, signedIn, LocalDateTime.now()))
+        val now = LocalDateTime.now()
+        for (look in WidgetLook.entries) {
+            val ids = manager.getAppWidgetIds(ComponentName(context, look.provider))
+            if (ids.isNotEmpty()) manager.updateAppWidget(ids, views(context, today, signedIn, now, look))
+        }
     }
 
-    internal fun views(context: Context, kept: Today?, signedIn: Boolean, now: LocalDateTime): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget_today)
+    internal fun views(context: Context, kept: Today?, signedIn: Boolean, now: LocalDateTime, look: WidgetLook = WidgetLook.CARD): RemoteViews {
+        val v = RemoteViews(context.packageName, look.layout)
         val open = PendingIntent.getActivity(
             context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         v.setOnClickPendingIntent(R.id.header, open)
-        rows.forEach { v.setViewVisibility(it, View.GONE) }
-        v.setViewVisibility(R.id.footer, View.GONE)
+        if (look.list) {
+            rows.forEach { v.setViewVisibility(it, View.GONE) }
+            v.setViewVisibility(R.id.footer, View.GONE)
+        }
 
         // A new day since the last fetch: the same routines, nothing ticked yet.
         val today = kept?.asOf(now)
         val routine = today?.currentAt(now)
-        when {
-            !signedIn || today == null -> {
-                v.setTextViewText(R.id.title, context.getString(R.string.app_name))
-                v.setTextViewText(R.id.count, "")
-                footer(v, context.getString(if (signedIn) R.string.widget_empty else R.string.widget_signed_out))
-                v.setOnClickPendingIntent(R.id.widget_root, open)
-                return v
-            }
-            routine == null -> {
-                v.setTextViewText(R.id.title, context.getString(R.string.app_name))
-                v.setTextViewText(R.id.count, "")
-                footer(v, context.getString(R.string.widget_empty))
-                return v
-            }
-        }
-        routine!!
-        v.setTextViewText(R.id.title, routine.name)
-        v.setTextViewText(R.id.count, if (routine.off) "" else "${routine.doneCount} / ${routine.items.size}")
-        if (routine.off) {
-            footer(v, context.getString(R.string.widget_not_today))
+        sky(context, v, look, routine)
+        if (!signedIn || today == null || routine == null) {
+            val message = context.getString(if (signedIn) R.string.widget_empty else R.string.widget_signed_out)
+            title(v, look, context.getString(R.string.app_name), routine = null)
+            meter(context, v, look, null)
+            if (look.list) footer(v, message) else next(context, v, look, message, hint = null, tick = null, done = false)
+            v.setOnClickPendingIntent(R.id.widget_root, open)
             return v
         }
+        title(v, look, routine.name, routine)
+        meter(context, v, look, routine)
+        // "From 6:00", on the card only.
+        if (look == WidgetLook.CARD) v.setTextViewText(R.id.`when`, context.getString(R.string.widget_from, routine.startsAt.format(hhmm)))
+        if (routine.off) {
+            val off = context.getString(R.string.widget_not_today)
+            if (look.list) footer(v, off) else next(context, v, look, off, hint = null, tick = null, done = false)
+            return v
+        }
+        if (!look.list) {
+            val item = routine.items.firstOrNull { !it.done }
+            when {
+                routine.finished -> next(context, v, look, context.getString(R.string.widget_done, routine.name), hint = null, tick = null, done = true)
+                item == null -> next(context, v, look, context.getString(R.string.widget_empty), hint = null, tick = null, done = false)
+                else -> next(
+                    context, v, look, item.name, hint = context.getString(R.string.widget_tap_to_tick),
+                    tick = tickIntent(context, today.day, item.id, done = false), done = false,
+                )
+            }
+            if (routine.finished || item == null) v.setOnClickPendingIntent(R.id.next_row, open)
+            return v
+        }
+        val glass = look == WidgetLook.GLASS
         routine.items.take(TodayWidget.ROWS).forEachIndexed { i, item ->
             v.setViewVisibility(rows[i], View.VISIBLE)
             v.setTextViewText(names[i], item.name)
-            v.setTextColor(names[i], context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text))
-            v.setImageViewResource(ticks[i], if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off)
+            val text = when {
+                glass -> if (item.done) 0xB3FFFFFF.toInt() else 0xFFFFFFFF.toInt()
+                else -> context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text)
+            }
+            v.setTextColor(names[i], text)
+            v.setImageViewResource(
+                ticks[i],
+                when {
+                    glass -> if (item.done) R.drawable.widget_tick_on_glass else R.drawable.widget_tick_off_glass
+                    else -> if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
+                },
+            )
             v.setContentDescription(rows[i], item.name + if (item.done) " ✓" else "")
-            val tick = Intent(context, TodayWidget::class.java)
-                .setAction(TodayWidget.ACTION_TICK)
-                .putExtra(TodayWidget.EXTRA_ITEM, item.id)
-                .putExtra(TodayWidget.EXTRA_DAY, today!!.day.toString())
-                .putExtra(TodayWidget.EXTRA_DONE, !item.done)
-            // One request code per item and state, so each row's intent is its own.
-            val code = (item.id * 2 + if (item.done) 1 else 0).toInt()
-            v.setOnClickPendingIntent(rows[i], PendingIntent.getBroadcast(context, code, tick, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            v.setOnClickPendingIntent(rows[i], tickIntent(context, today.day, item.id, done = !item.done))
         }
         when {
             routine.finished -> footer(v, context.getString(R.string.widget_done, routine.name))
             routine.items.size > TodayWidget.ROWS -> footer(v, context.getString(R.string.widget_more, routine.items.size - TodayWidget.ROWS))
         }
         return v
+    }
+
+    /** Ticks (or unticks) one item, from any widget: the broadcast goes to [TodayWidget]. */
+    private fun tickIntent(context: Context, day: LocalDate, itemId: Long, done: Boolean): PendingIntent {
+        val tick = Intent(context, TodayWidget::class.java)
+            .setAction(TodayWidget.ACTION_TICK)
+            .putExtra(TodayWidget.EXTRA_ITEM, itemId)
+            .putExtra(TodayWidget.EXTRA_DAY, day.toString())
+            .putExtra(TodayWidget.EXTRA_DONE, done)
+        // One request code per item and state, so each row's intent is its own.
+        val code = (itemId * 2 + if (done) 0 else 1).toInt()
+        return PendingIntent.getBroadcast(context, code, tick, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** The sky behind the widget (or its dot), the sun or moon, and the colour of the text on it. */
+    private fun sky(context: Context, v: RemoteViews, look: WidgetLook, routine: DayRoutine?) {
+        val sky = routine?.let { Sky.at(it.startsAt) } ?: Sky.DAY
+        when (look) {
+            WidgetLook.GLASS -> v.setImageViewResource(R.id.dot, sky.dot)
+            WidgetLook.BAND -> v.setInt(R.id.band, "setBackgroundResource", sky.band)
+            else -> v.setInt(R.id.widget_root, "setBackgroundResource", sky.card)
+        }
+        if (look != WidgetLook.GLASS) v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+        if (look == WidgetLook.GLASS) return
+        val ink = ink(context, sky)
+        if (look != WidgetLook.STRIP) v.setTextColor(R.id.title, ink)
+        when (look) {
+            WidgetLook.CARD -> {
+                v.setTextColor(R.id.count, ink)
+                v.setTextColor(R.id.`when`, context.getColor(sky.label))
+            }
+            WidgetLook.BAND -> v.setTextColor(R.id.count, ink)
+            WidgetLook.NEXT -> {
+                v.setTextColor(R.id.count_done, ink)
+                v.setTextColor(R.id.count_total, context.getColor(sky.label))
+            }
+            WidgetLook.STRIP -> {
+                v.setTextColor(R.id.label, context.getColor(sky.label))
+                v.setTextColor(R.id.next_name, ink)
+            }
+            WidgetLook.GLASS -> Unit
+        }
+    }
+
+    private fun ink(context: Context, sky: Sky) = context.getColor(if (sky == Sky.NIGHT) R.color.widget_sky_ink_night else R.color.widget_sky_ink)
+
+    /** The routine's name and count, where this look has them. */
+    private fun title(v: RemoteViews, look: WidgetLook, name: String, routine: DayRoutine?) {
+        val counted = routine != null && !routine.off
+        val count = if (counted) "${routine!!.doneCount} / ${routine.items.size}" else ""
+        when (look) {
+            WidgetLook.STRIP -> v.setTextViewText(R.id.label, if (counted) "$name · $count" else name)
+            WidgetLook.NEXT -> {
+                v.setTextViewText(R.id.title, name)
+                v.setTextViewText(R.id.count_done, if (counted) routine!!.doneCount.toString() else "")
+                v.setTextViewText(R.id.count_total, if (counted) " / ${routine!!.items.size}" else "")
+            }
+            else -> {
+                v.setTextViewText(R.id.title, name)
+                v.setTextViewText(R.id.count, count)
+            }
+        }
+    }
+
+    /** One segment per item (up to eight; more items share them), filled as they're ticked. */
+    private fun meter(context: Context, v: RemoteViews, look: WidgetLook, routine: DayRoutine?) {
+        if (look == WidgetLook.GLASS) return
+        val shown = if (routine == null || routine.off) 0 else minOf(routine.items.size, TodayWidget.ROWS)
+        v.setViewVisibility(R.id.progress, if (shown == 0) View.GONE else View.VISIBLE)
+        if (routine == null || shown == 0) return
+        val filled = Math.round(routine.doneCount * shown / routine.items.size.toFloat())
+        // The ink on the sky for what's done; the same ink, faint, for what's left.
+        val ink = ink(context, Sky.at(routine.startsAt))
+        val track = ink and 0x00FFFFFF or 0x30000000
+        segments.forEachIndexed { i, seg ->
+            v.setViewVisibility(seg, if (i < shown) View.VISIBLE else View.GONE)
+            if (i < shown) v.setInt(seg, "setColorFilter", if (i < filled) ink else track)
+        }
+    }
+
+    /** The next item, for the two next-item looks: its name, a hint, and the tick that ticks it. */
+    private fun next(context: Context, v: RemoteViews, look: WidgetLook, name: String, hint: String?, tick: PendingIntent?, done: Boolean) {
+        v.setTextViewText(R.id.next_name, name)
+        if (look == WidgetLook.NEXT) {
+            v.setTextViewText(R.id.next_hint, hint ?: "")
+            v.setViewVisibility(R.id.next_hint, if (hint == null) View.GONE else View.VISIBLE)
+        }
+        v.setImageViewResource(R.id.next_tick, if (done) R.drawable.widget_tick_on else R.drawable.widget_tick_off)
+        v.setViewVisibility(R.id.next_tick, if (tick == null && !done) View.GONE else View.VISIBLE)
+        if (tick != null) {
+            v.setOnClickPendingIntent(R.id.next_row, tick)
+            v.setContentDescription(R.id.next_row, name)
+        }
     }
 
     private fun footer(v: RemoteViews, text: String) {

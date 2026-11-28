@@ -34,7 +34,9 @@
             </intent-filter>
         </activity>
 
-        <!-- The home screen widget: today's routine, ticked from the home screen (kotlin/…/widget). -->
+        <!-- The home screen widgets: today's routine, ticked from the home screen (kotlin/…/widget).
+             Five looks, one entry each in the launcher's list. TodayWidget keeps its name, so
+             widgets placed before there were five stay; ticks from every widget go to it. -->
         <receiver
             android:name=".widget.TodayWidget"
             android:exported="false"
@@ -45,6 +47,50 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.BandWidget"
+            android:exported="false"
+            android:label="@string/widget_label_band">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_band_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NextWidget"
+            android:exported="false"
+            android:label="@string/widget_label_next">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.StripWidget"
+            android:exported="false"
+            android:label="@string/widget_label_strip">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_strip_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.GlassWidget"
+            android:exported="false"
+            android:label="@string/widget_label_glass">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glass_info" />
         </receiver>
 
         <!-- Reminders: one per routine, only if it isn't done (kotlin/…/nudge). -->

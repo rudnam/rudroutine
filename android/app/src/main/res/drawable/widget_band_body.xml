@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sky band widget below its band: the surface, with the bottom corners rounded. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_surface" />
+    <corners android:bottomLeftRadius="@dimen/widget_radius" android:bottomRightRadius="@dimen/widget_radius" />
+</shape>

@@ -52,7 +52,13 @@ test('tick something forgotten yesterday', async ({ page }) => {
   await evening.getByText('Brush teeth').click();
   await expect(evening.getByLabel('1 of 2 done')).toBeVisible();
   await expect(evening.getByRole('button', { name: 'Not this day' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back to today' }).click();
+  // Two days back, then forward one at a time: the second step is today again.
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await page.getByRole('button', { name: 'Next day' }).click();
+  await expect(page.getByRole('article', { name: 'Evening' }).getByLabel('1 of 2 done')).toBeVisible();
+  await page.getByRole('button', { name: 'Next day' }).click();
+  await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled();
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: /: 1 of 2 done$/ })).toHaveCount(1);
 });

@@ -9,6 +9,17 @@
     <string name="widget_not_today">今日はなし</string>
     <string name="widget_done">%1$sのルーティン完了。</string>
     <string name="widget_more">ほか%1$d個</string>
+    <string name="widget_from">%1$sから</string>
+    <string name="widget_tap_to_tick">タップでチェック</string>
+    <string name="widget_label_band">今日のルーティン（ライト）</string>
+    <string name="widget_label_next">次の項目</string>
+    <string name="widget_label_strip">次の項目（ワイド）</string>
+    <string name="widget_label_glass">今日のルーティン（透過）</string>
+    <string name="widget_desc_card">今の時間のルーティンを、その時間の空の色で。項目をタップしてチェック。</string>
+    <string name="widget_desc_band">上に空の色の帯があるシンプルなカード。項目をタップしてチェック。</string>
+    <string name="widget_desc_next">進み具合と次の項目。ワンタップでチェック。</string>
+    <string name="widget_desc_strip">1行で、次の項目と大きなチェックボタン。</string>
+    <string name="widget_desc_glass">壁紙の上に透けて見えるウィジェット。項目をタップしてチェック。</string>
     <string name="nudge_channel">リマインダー</string>
     <string name="nudge_channel_detail">ルーティンごとに一度だけ、終わっていないときにお知らせします。</string>
     <string name="nudge_title">%1$sのルーティンがまだです</string>
