@@ -38,4 +38,17 @@ cd android
 ./gradlew testDebugUnitTest        # unit tests
 ```
 
-A debug build installs beside a release one as **RudRoutine Preview** (`com.rudnam.routine.preview`). Release signing (`android.keystore`, `signing-key.txt`) isn't set up yet: make a key the way RudWallet's README describes before the first release, and back it up.
+A debug build installs beside a release one as **RudRoutine Preview** (`com.rudnam.routine.preview`).
+
+CI checks the app on every push and pull request (the `android` job in `.github/workflows/ci.yml`): the release build (unsigned, which also checks R8's shrinking), every module's tests (which draw the screens and the widget, kept as the `native-screenshots` artifact), Android Lint, and `check-viewmodels.sh` (every `@HiltViewModel` is in the app, or its page would crash).
+
+## Releases
+
+Releases go to the Play Console's **internal testing** track by themselves, as RudWallet's do (`.github/workflows/android-release.yml`):
+
+- After CI passes on `main`, if `android/` changed since the last release, it builds and signs the app, keeps the `.apk` and `.aab` as a GitHub release `android-<versionCode>`, and uploads the `.aab` with `play-upload.sh`. Phones on the track update from Play. By hand: Actions → Android release → Run workflow, on `main`.
+- The versionCode is one above the last `android-<n>` release; the versionName is `1.<n-1>` (`android-1` was 1.0, uploaded by hand).
+- Signing: the upload key is in the `android-release` environment (main only), as secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`; the workflow checks the build is signed with it (SHA-256 `46:A6:84:D2:87:41:8D:D4:AB:83:6B:17:CA:AA:A5:51:5A:F5:81:F1:0C:DD:8F:99:23:7D:C4:B1:30:C9:87:05`). The key also lives in `~/.config/rudroutine/` (linked here, git-ignored) and is backed up in Google Drive ("RudRoutine signing key").
+- Play upload needs no key: GitHub's OIDC token is traded for a Google one through workload identity federation (Google Cloud project `wallet-app-511308`, pool `github`, provider `rudroutine`, which only accepts this repository's `android-release` jobs on `main`) as the `play-publisher` service account, which the Play Console lets release RudRoutine to testing tracks. The environment's variables `GCP_WORKLOAD_IDENTITY_PROVIDER`, `PLAY_SERVICE_ACCOUNT` and `PLAY_TRACK` (`internal`) say where.
+
+To build a signed release by hand instead, put `ROUTINE_KEYSTORE_PASSWORD`, `ROUTINE_KEY_PASSWORD`, `ROUTINE_VERSION_CODE` and `ROUTINE_VERSION_NAME` in the environment and run `./gradlew bundleRelease`.

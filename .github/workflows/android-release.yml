@@ -1,0 +1,187 @@
+# Releases the Android app to the Play Console, as RudWallet's
+# android-release.yml does. It builds and signs the app, keeps the .apk and
+# .aab as a GitHub release android-<versionCode>, and sends the .aab to the
+# Play Console's internal testing track (or the track the android-release
+# environment's variable PLAY_TRACK names), where phones on it update.
+#
+# It runs:
+#   - by itself, once CI has passed on main, when android/ changed since the
+#     last release;
+#   - by hand: Actions → Android release → Run workflow, on main.
+#
+# The versionCode is one above the last android-<n> release (versionName
+# 1.<n-1>: versionCode 2 is 1.1). The signing key is in the android-release
+# environment, which only main may use: secrets ANDROID_KEYSTORE_BASE64
+# (base64 of android.keystore), ANDROID_KEYSTORE_PASSWORD and
+# ANDROID_KEY_PASSWORD. Play upload needs no key: android/play-upload.sh
+# trades GitHub's OIDC token for a Google one (workload identity federation)
+# as the play-publisher service account; the environment's variables
+# GCP_WORKLOAD_IDENTITY_PROVIDER and PLAY_SERVICE_ACCOUNT say where
+# (android/README.md, "Releases").
+name: Android release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  # Whether to release, and which commit. No secrets here.
+  decide:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      sha: ${{ steps.decide.outputs.sha }}
+      code: ${{ steps.decide.outputs.code }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: decide
+        run: |
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Not a commit SHA: $SHA"; exit 1; }
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          last=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName \
+            --jq '[.[].tagName | select(test("^android-[0-9]+$")) | ltrimstr("android-") | tonumber] | max // 0')
+          echo "code=$((last + 1))" >> "$GITHUB_OUTPUT"
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            ok=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --status success --json databaseId --jq length)
+            [[ $ok -gt 0 ]] || { echo "::error::CI hasn't passed on ${SHA::7} (yet). Release once it has."; exit 1; }
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ $last -gt 0 ]] && git rev-parse -q --verify "refs/tags/android-$last" >/dev/null &&
+             git diff --quiet "android-$last" "$SHA" -- android/; then
+            echo "No release: android/ hasn't changed since android-$last" >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing: android/ changed since android-$last" >> "$GITHUB_STEP_SUMMARY"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: decide
+    if: needs.decide.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: write # the GitHub release
+    outputs:
+      tag: ${{ steps.keep.outputs.tag }}
+      name: ${{ steps.version.outputs.name }}
+    env:
+      # The upload key's certificate (android/README.md); the build must be signed with it.
+      UPLOAD_CERT_SHA256: 46a684d287418dd4ab836b17caaaa5515af581f10cdd8f99237dc4b130c98705
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.decide.outputs.sha }}
+      CODE: ${{ needs.decide.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.decide.outputs.sha }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # A release never reuses a cache another branch could have written.
+          cache-read-only: true
+
+      - name: Choose the version
+        id: version
+        run: |
+          [[ $CODE =~ ^[0-9]+$ ]] || { echo "::error::Not a versionCode: $CODE"; exit 1; }
+          name="1.$((CODE - 1))"
+          echo "ROUTINE_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "ROUTINE_VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Releasing $name (versionCode $CODE)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Put the signing key in place
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [[ -n $KEYSTORE && -n $STORE_PASSWORD && -n $KEY_PASSWORD ]] || { echo "::error::The android-release environment is missing its secrets"; exit 1; }
+          umask 077
+          base64 -d <<<"$KEYSTORE" > android/android.keystore
+          echo "ROUTINE_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ROUTINE_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: ./gradlew bundleRelease assembleRelease
+        working-directory: android
+
+      # A page whose ViewModel isn't in Hilt's map crashes opening: never publish such a build.
+      - name: Check every Hilt ViewModel is in the app
+        run: android/check-viewmodels.sh android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Check the signature
+        run: |
+          apksigner=$(printf "%s\n" "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | tee /dev/stderr |
+            grep -qi "certificate SHA-256 digest: $UPLOAD_CERT_SHA256" ||
+            { echo "::error::The app isn't signed with the upload key"; exit 1; }
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f android/android.keystore
+
+      - name: Keep the files as a GitHub release
+        id: keep
+        run: |
+          tag=android-$CODE
+          name=$ROUTINE_VERSION_NAME
+          cp android/app/build/outputs/apk/release/app-release.apk "rudroutine-$name.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "rudroutine-$name.aab"
+          gh release create "$tag" --target "$SHA" --title "Android $name" \
+            --notes "RudRoutine $name (versionCode $CODE), built from ${SHA::7}." \
+            "rudroutine-$name.apk" "rudroutine-$name.aab"
+          echo "GitHub release: $tag" >> "$GITHUB_STEP_SUMMARY"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  # Its own job, so a failed upload can be retried (re-run this job) without building a new version.
+  play:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: read # the GitHub release
+      id-token: write # the token Google trades
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release.outputs.tag }}
+      NAME: ${{ needs.release.outputs.name }}
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      PLAY_SERVICE_ACCOUNT: ${{ vars.PLAY_SERVICE_ACCOUNT }}
+      PLAY_TRACK: ${{ vars.PLAY_TRACK }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Upload to the Play Console
+        run: |
+          if [[ -z $GCP_WORKLOAD_IDENTITY_PROVIDER || -z $PLAY_SERVICE_ACCOUNT ]]; then
+            echo "::warning::Play upload isn't set up (android/README.md, \"Releases\"); upload the .aab from the GitHub release by hand."
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/play"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.aab' -D "$RUNNER_TEMP/play"
+          ./android/play-upload.sh "$RUNNER_TEMP"/play/*.aab "$NAME"
+          echo "Sent $TAG ($NAME) to the Play Console's ${PLAY_TRACK:-internal} track" >> "$GITHUB_STEP_SUMMARY"
