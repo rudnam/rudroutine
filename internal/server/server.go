@@ -21,7 +21,7 @@ import (
 )
 
 // appName is what emails call the app.
-const appName = "Rudroutine"
+const appName = "RudRoutine"
 
 func init() {
 	// The runtime image has no /etc/mime.types, and Go doesn't know this one.

@@ -1,6 +1,6 @@
 {
-  "name": "Rudroutine",
-  "short_name": "Rudroutine",
+  "name": "RudRoutine",
+  "short_name": "RudRoutine",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",

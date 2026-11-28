@@ -79,7 +79,7 @@ export function App() {
     <>
       <header className="topbar">
         <a className="brand" href="/">
-          Rudroutine
+          RudRoutine
         </a>
         <span className="account">
           {session.status === 'signed-in' && (

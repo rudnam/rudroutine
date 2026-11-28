@@ -52,7 +52,7 @@ services:
       # Confirmation and password reset emails go to the mail catcher below.
       SMTP_HOST: mail
       SMTP_PORT: "1025"
-      MAIL_FROM: Rudroutine <no-reply@example.test>
+      MAIL_FROM: RudRoutine <no-reply@example.test>
     healthcheck:
       test: ["CMD", "/server", "healthcheck"]
       interval: 1s
