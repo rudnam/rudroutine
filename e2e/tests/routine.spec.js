@@ -2,6 +2,8 @@ const { test, expect, signUp } = require('./fixtures');
 
 /** The routine's card on Today, unfolding it if it isn't the current one. */
 async function openRoutine(page, name) {
+  // Today first: coming from Routines, its cards (also articles named after the routine) may still be showing.
+  await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
   const card = page.getByRole('article', { name });
   if (!(await card.isVisible())) await page.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(card).toBeVisible();
