@@ -1,0 +1,146 @@
+package com.rudnam.routine.feature.routines
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rudnam.routine.core.data.repository.ChangeResult
+import com.rudnam.routine.core.data.repository.Fetched
+import com.rudnam.routine.core.data.repository.RoutineRepository
+import com.rudnam.routine.core.data.repository.UserRepository
+import com.rudnam.routine.core.model.DaySettings
+import com.rudnam.routine.core.model.Me
+import com.rudnam.routine.core.model.Routine
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
+
+data class RoutinesUiState(
+    val routines: List<Routine>? = null,
+    val settings: DaySettings? = null,
+    val problem: Boolean = false,
+    /** The last change the server refused or couldn't get: why, for the snackbar. */
+    val message: String? = null,
+    val offline: Boolean = false,
+)
+
+/**
+ * Editing routines. Changes show at once and are sent as they're made
+ * (there's no Save); if the server says no, the list is fetched again so
+ * it shows what's true.
+ */
+@HiltViewModel
+class RoutinesViewModel @Inject constructor(
+    private val repository: RoutineRepository,
+    private val user: UserRepository,
+) : ViewModel() {
+    private val _state = MutableStateFlow(RoutinesUiState())
+    val state: StateFlow<RoutinesUiState> = _state.asStateFlow()
+
+    val me: StateFlow<Me?> = user.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The phone's own time zone, which days can follow. */
+    val deviceZone: String = ZoneId.systemDefault().id
+
+    fun load() {
+        viewModelScope.launch {
+            val routines = repository.routines()
+            val settings = repository.settings()
+            _state.update {
+                it.copy(
+                    routines = (routines as? Fetched.Done)?.value ?: it.routines,
+                    settings = (settings as? Fetched.Done)?.value ?: it.settings,
+                    problem = routines !is Fetched.Done && it.routines == null,
+                )
+            }
+        }
+    }
+
+    private fun show(change: (List<Routine>) -> List<Routine>) = _state.update { s -> s.copy(routines = s.routines?.let(change)) }
+
+    private fun send(reload: Boolean = false, block: suspend () -> ChangeResult) {
+        viewModelScope.launch {
+            when (val r = block()) {
+                ChangeResult.Saved -> if (reload) load()
+                is ChangeResult.Refused -> {
+                    _state.update { it.copy(message = r.message) }
+                    load()
+                }
+                else -> {
+                    _state.update { it.copy(offline = true) }
+                    load()
+                }
+            }
+        }
+    }
+
+    fun messageShown() = _state.update { it.copy(message = null, offline = false) }
+
+    fun rename(routine: Routine, name: String) = update(routine.copy(name = name.trim()))
+
+    fun setStartsAt(routine: Routine, time: LocalTime) = update(routine.copy(startsAt = time))
+
+    /** null turns the reminder off; turning it on starts at 09:00 (the website's default). */
+    fun setNudge(routine: Routine, time: LocalTime?) = update(routine.copy(nudgeAt = time))
+
+    private fun update(r: Routine) {
+        if (r.name.isBlank()) return
+        show { list -> list.map { if (it.id == r.id) r else it } }
+        send { repository.updateRoutine(r.id, r.name, r.startsAt, r.nudgeAt) }
+    }
+
+    fun addRoutine(name: String) = send(reload = true) { repository.createRoutine(name, LocalTime.NOON, null) }
+
+    fun deleteRoutine(routine: Routine) {
+        show { list -> list.filter { it.id != routine.id } }
+        send { repository.deleteRoutine(routine.id) }
+    }
+
+    fun addItem(routine: Routine, name: String) {
+        if (name.isBlank()) return
+        send(reload = true) { repository.addItem(routine.id, name) }
+    }
+
+    fun renameItem(itemId: Long, name: String) {
+        if (name.isBlank()) return
+        show { list -> list.map { r -> r.copy(items = r.items.map { if (it.id == itemId) it.copy(name = name.trim()) else it }) } }
+        send { repository.renameItem(itemId, name) }
+    }
+
+    fun moveItem(routine: Routine, index: Int, by: Int) {
+        val items = routine.items.toMutableList()
+        val to = index + by
+        if (to !in items.indices) return
+        items.add(to, items.removeAt(index))
+        show { list -> list.map { if (it.id == routine.id) it.copy(items = items) else it } }
+        send { repository.reorderItems(routine.id, items.map { it.id }) }
+    }
+
+    fun removeItem(itemId: Long) {
+        show { list -> list.map { r -> r.copy(items = r.items.filter { it.id != itemId }) } }
+        send { repository.removeItem(itemId) }
+    }
+
+    fun setDayStart(time: LocalTime) {
+        val s = _state.value.settings ?: return
+        if (time > LocalTime.NOON) return
+        _state.update { it.copy(settings = s.copy(dayStartsAt = time)) }
+        send(reload = true) { repository.updateSettings(s.copy(dayStartsAt = time)) }
+    }
+
+    fun useDeviceZone() {
+        val s = _state.value.settings ?: return
+        _state.update { it.copy(settings = s.copy(timeZone = deviceZone)) }
+        send(reload = true) { repository.updateSettings(s.copy(timeZone = deviceZone)) }
+    }
+
+    fun signOut() {
+        viewModelScope.launch { user.signOut() }
+    }
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_routines_new_routine">New routine</string>
+    <string name="feature_routines_add_routine">Add a routine</string>
+    <string name="feature_routines_rename">Rename %1$s</string>
+    <string name="feature_routines_routine_name">Routine name</string>
+    <string name="feature_routines_item_name">Item name</string>
+    <string name="feature_routines_shows_from">Shows from</string>
+    <string name="feature_routines_reminder">Reminder</string>
+    <string name="feature_routines_reminder_on">Your phone reminds you once at %1$s, only if it isn’t done.</string>
+    <string name="feature_routines_reminder_off">No reminder.</string>
+    <string name="feature_routines_move_up">Move %1$s up</string>
+    <string name="feature_routines_move_down">Move %1$s down</string>
+    <string name="feature_routines_remove">Remove %1$s</string>
+    <string name="feature_routines_add_item">Add an item</string>
+    <string name="feature_routines_add">Add</string>
+    <string name="feature_routines_delete_routine">Delete routine</string>
+    <string name="feature_routines_delete_title">Delete %1$s?</string>
+    <string name="feature_routines_delete_text">Its history goes with it. This can’t be undone.</string>
+    <string name="feature_routines_delete">Delete</string>
+    <string name="feature_routines_cancel">Cancel</string>
+    <string name="feature_routines_save">Save</string>
+    <string name="feature_routines_days">Days</string>
+    <string name="feature_routines_day_starts">A new day starts at</string>
+    <string name="feature_routines_day_starts_hint">Until then, ticks still count for the day before.</string>
+    <string name="feature_routines_time_zone">Time zone: %1$s</string>
+    <string name="feature_routines_use_zone">Use %1$s</string>
+    <string name="feature_routines_account">Account</string>
+    <string name="feature_routines_sign_out">Sign out</string>
+    <string name="feature_routines_notifications_off">Reminders need notifications, which are off for RudRoutine.</string>
+    <string name="feature_routines_allow_notifications">Allow notifications</string>
+    <string name="feature_routines_offline">Can’t reach the server. Try again in a moment.</string>
+</resources>

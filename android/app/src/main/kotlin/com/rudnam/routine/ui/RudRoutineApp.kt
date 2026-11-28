@@ -1,0 +1,106 @@
+package com.rudnam.routine.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.rudnam.routine.R
+import com.rudnam.routine.core.designsystem.icon.LineIcon
+import com.rudnam.routine.core.designsystem.icon.RoutineIcons
+import com.rudnam.routine.core.designsystem.theme.RoutineTheme
+import com.rudnam.routine.feature.history.navigation.HistoryRoute
+import com.rudnam.routine.feature.history.navigation.historyScreen
+import com.rudnam.routine.feature.routines.navigation.RoutinesRoute
+import com.rudnam.routine.feature.routines.navigation.routinesScreen
+import com.rudnam.routine.feature.signin.navigation.SignInRoute
+import com.rudnam.routine.feature.signin.navigation.signInScreen
+import com.rudnam.routine.feature.today.navigation.TodayRoute
+import com.rudnam.routine.feature.today.navigation.todayScreen
+import kotlin.reflect.KClass
+
+/** A tab at the bottom: Today, History, Routines (the website's tab bar). */
+private enum class Tab(val route: Any, val routeClass: KClass<*>, val label: Int, val icon: String) {
+    Today(TodayRoute, TodayRoute::class, R.string.tab_today, RoutineIcons.today),
+    History(HistoryRoute, HistoryRoute::class, R.string.tab_history, RoutineIcons.calendar),
+    Routines(RoutinesRoute, RoutinesRoute::class, R.string.tab_routines, RoutineIcons.records),
+}
+
+/**
+ * The app: signing in when nobody is; otherwise three tabs. It follows the
+ * session, so signing in or out (here, or by the server) switches between them.
+ */
+@Composable
+fun RudRoutineApp(signedIn: Boolean) {
+    if (!signedIn) {
+        val nav = rememberNavController()
+        NavHost(nav, startDestination = SignInRoute()) { signInScreen() }
+        return
+    }
+    val nav = rememberNavController()
+    val snackbar = remember { SnackbarHostState() }
+    Scaffold(
+        containerColor = RoutineTheme.colors.ground,
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = { TabBar(nav) },
+        contentWindowInsets = WindowInsets(0),
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
+            NavHost(nav, startDestination = TodayRoute, modifier = Modifier.fillMaxSize()) {
+                todayScreen(snackbar, onMakeRoutine = { go(nav, Tab.Routines) })
+                historyScreen()
+                routinesScreen(snackbar)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TabBar(nav: NavHostController) {
+    val entry by nav.currentBackStackEntryAsState()
+    val colors = RoutineTheme.colors
+    NavigationBar(containerColor = colors.surface) {
+        Tab.entries.forEach { tab ->
+            val selected = entry?.destination?.hasRoute(tab.routeClass) == true
+            NavigationBarItem(
+                selected = selected,
+                onClick = { go(nav, tab) },
+                icon = { LineIcon(tab.icon, contentDescription = null) },
+                label = { Text(stringResource(tab.label)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = colors.action,
+                    selectedTextColor = colors.action,
+                    indicatorColor = colors.doneSoft.copy(alpha = 0.5f),
+                    unselectedIconColor = colors.muted,
+                    unselectedTextColor = colors.muted,
+                ),
+            )
+        }
+    }
+}
+
+private fun go(nav: NavHostController, tab: Tab) {
+    nav.navigate(tab.route) {
+        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

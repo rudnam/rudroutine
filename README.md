@@ -1,12 +1,14 @@
 # RudRoutine
 
-A web app with a Go API, a React frontend, and PostgreSQL, shipped as one Docker image.
+**RudRoutine** keeps your daily routines, such as a morning and an evening routine: ordered checklists ticked once a day, one tap per item. The app opens to the routine whose time it is; the Android widget ticks items from the home screen; and if a routine isn't done by the time you choose, the phone reminds you once, and only then. A routine can be set aside for a day ("not today"). History is quiet: a calendar per routine and the items missed most, with no streaks. A day starts at 04:00, not midnight, so an evening routine done at 00:30 still counts for the evening before. Claude can connect over MCP to see how the routines are going and tick items.
+
+A Go API, a React frontend, and PostgreSQL, shipped as one Docker image.
 
 - **Backend:** Go, standard library plus one PostgreSQL driver (`github.com/lib/pq`).
 - **Frontend:** React + TypeScript, bundled by Vite and embedded in the Go binary. An introduction page at `/` and the app at `/app/`, both in English and Japanese. Installable as a PWA.
 - **Database:** PostgreSQL. Migrations are embedded SQL files, applied on startup.
 - **Packaging:** one small, non-root Docker image (under 20 MB) with no shell.
-- **Android:** the same site, packaged as an app (see [android/README.md](android/README.md)).
+- **Android:** a native app (Kotlin, Jetpack Compose, Material 3) on the same API, as RudWallet's, with the home screen widget and the reminders (see [android/README.md](android/README.md)).
 
 ## Quick start
 
@@ -123,8 +125,10 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `internal/httpx/` | HTTP plumbing every feature shares: handlers that return errors, JSON in and out, middleware (security headers, CSRF origin check, logging, panic recovery), rate limiting. |
 | `internal/account/` | Feature: sign-up, sign-in, sessions and the `RequireUser` middleware; also Sign in with Google (`google.go`), confirming emails (`verify.go`), password reset (`reset.go`), demo accounts (`demo.go`) and an Android app's bearer-token sign-in (`app.go`). |
 | `internal/mailer/` | Sends the app's emails over SMTP (`SMTP_*`). |
-| `internal/demo/` | Fills a demo account with sample data: the example's notes, in English and Japanese. Fill your own feature's instead. |
-| `internal/notes/` | Feature: **the example**. A per-user list of notes. |
+| `internal/demo/` | Fills a demo account with sample data: the starting routines and four weeks of history, in English or Japanese (`routine.FillSample`). |
+| `internal/routine/` | Feature: routines and their items, ticks per day, "not today", history, and each user's day settings (`day.go`: a day starts at `day_starts_at`, 04:00 by default, in the user's time zone). A new user starts with a morning and an evening routine. |
+| `internal/mcp/` | Feature: the MCP server at `/mcp`, as in RudWallet, so Claude can read and tick routines (`tools.go`), with access tokens made in Routines → Claude or got by signing in (OAuth 2.1, `oauth.go`). |
+| `android/` | The native Android app: Today, History, Routines, the Today widget and the reminders (android/README.md). |
 | `internal/server/` | Wires the features into one handler; serves the web app. Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
 | `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below). |
@@ -135,7 +139,7 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 
 ### Adding a feature
 
-Follow the notes example; a feature is about five files:
+Follow `internal/routine`; a feature is about five files:
 
 1. `internal/db/migrations/00N_<name>.sql`: the tables, numbered one above the highest. Never edit a migration that has been deployed, and never reuse a number, even a deleted one's: a database that ran it would skip the new file.
 2. `internal/<name>/<name>.go`: a `Store` (all the SQL, every query scoped by user) and a `Handler` with `Register(mux, requireUser)`. Handlers return errors: `httpx.Errorf(404, "...")` reaches the user, and anything else becomes a logged 500.
@@ -150,9 +154,6 @@ The app is written in English, and the English is the key: `t('Save')` shows "Sa
 
 The language follows the device until someone picks one (the picker in the top bar, or the switch on the introduction page); the choice is kept in the browser and shared by both pages.
 
-### Removing the example
-
-Delete `internal/notes/`, `internal/db/migrations/002_notes.sql`, `internal/server/notes_test.go`, `web/src/features/notes/` and `e2e/tests/notes.spec.js`, then remove its line in `internal/server/server.go`, the note calls in `web/src/api.ts`, the notes strings in `web/src/locales/ja.ts`, and the `<NotesPage />` in `web/src/App.tsx` (plus the note steps in `e2e/tests/screens.spec.js` and `auth.spec.js`, the sample notes in `e2e/seed/main.go`, and `internal/demo`'s). Do this **before the first deploy**; afterwards, add a migration that drops the table instead.
 
 ## API
 
@@ -170,9 +171,22 @@ Delete `internal/notes/`, `internal/db/migrations/002_notes.sql`, `internal/serv
 | POST | `/api/password/forgot` | – | Body `{email}`. `204` whether or not an account uses it; if one does, a link to `/app/#/reset?token=…` is emailed (at most one a minute). `404` without the `SMTP_*` settings. Rate-limited like sign-in. |
 | POST | `/api/password/reset` | – | Body `{token, password}`, the token from that link (single use, an hour). Sets the password, confirms the email, ends every other session and signs in: returns `/api/me`'s answer. `400` if the link expired or was used. |
 | POST | `/api/auth/app-token` | – | For an Android app: trades the one-time code from Google sign-in in the phone's browser for a session token (`internal/account/app.go`). |
-| GET | `/api/notes` | user | `[{id, body, created_at}]`, newest first |
-| POST | `/api/notes` | user | `201` and the note. Body `{body}`. |
-| DELETE | `/api/notes/{id}` | user | `204`, or `404` |
+| GET | `/api/today?day=` | user | `{day, now, current_routine_id, routines: [{id, name, starts_at, nudge_at, off, items: [{id, name, done}]}], day_starts_at, time_zone}`: today's routines in the day's order (or `day`, YYYY-MM-DD, up to 30 days back). The first call sets a new user up, in the `X-Time-Zone` the client sends and the `Accept-Language` language. |
+| PUT | `/api/checks` | user | `204`. Body `{item_id, day?, done}`: ticks or unticks an item, today unless `day` (up to 30 days back). |
+| PUT | `/api/days-off` | user | `204`. Body `{routine_id, day?, off}`: "not today" for a routine, or takes it back. |
+| GET | `/api/history?days=35` | user | `{from, to, routines: [{id, name, days: [{day, done, total, off}], most_missed: [{item_id, name, missed, of}]}]}`, from the day the user started at the earliest |
+| GET | `/api/routines` | user | `[{id, name, starts_at, nudge_at, items: [{id, name}]}]` |
+| POST | `/api/routines` | user | `201` and the routine. Body `{name, starts_at, nudge_at}` (times HH:MM; `nudge_at` null for no reminder). |
+| PUT | `/api/routines/{id}` | user | `204`. Body as for POST. |
+| DELETE | `/api/routines/{id}` | user | `204`. Deletes it with its history. |
+| POST | `/api/routines/{id}/items` | user | `201` and the item, added at the end. Body `{name}`. |
+| PUT | `/api/routines/{id}/order` | user | `204`. Body `{item_ids}`, exactly the routine's items; `409` if they've changed. |
+| PUT | `/api/items/{id}` | user | `204`. Body `{name}`. |
+| DELETE | `/api/items/{id}` | user | `204`. Takes the item out from today; past days keep it. |
+| GET, PUT | `/api/settings` | user | `{time_zone, day_starts_at}` (00:00 to 12:00) |
+| GET, POST, DELETE | `/api/mcp/tokens[/{id}]` | user | MCP connections: list, make a token (shown once), disconnect |
+| POST | `/mcp` | MCP token | The MCP server (JSON-RPC over Streamable HTTP): `get_today`, `get_history`, `set_items_done`, `set_not_today`, `create_routine`, `update_routine`, `add_item`, `rename_item`, `remove_item`. A connection with `scope=read` gets the read tools only. |
+| GET, POST | `/.well-known/oauth-*`, `/oauth/register`, `/oauth/authorize`, `/oauth/token`, `/api/mcp/authorize` | – | Sign-in for MCP clients (OAuth 2.1 with PKCE and dynamic registration, `internal/mcp/oauth.go`); the user approves on the app's `#/connect` page. |
 | GET | `/healthz` | – | `{status: "ok", version}` if the database is reachable, else `503` |
 
 Errors are `{"error": "message"}` with a matching status code. Requests that change data must come from the site itself (the `Origin` check), and the session cookie is `HttpOnly` and `SameSite=Lax`.

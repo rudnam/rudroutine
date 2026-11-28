@@ -20,10 +20,24 @@ for (const [name, viewport] of [
     await shot('1-sign-in');
 
     await signUp(page);
-    await page.getByLabel('New note').fill('A note with a fairly long line of text, to check that it wraps');
-    await page.getByRole('button', { name: 'Add' }).click();
-    await expect(page.getByRole('listitem')).toHaveCount(1);
-    await shot('2-notes');
+    // Today, part done, whichever routine it's time for.
+    const main = page.locator('article.routine.main');
+    await main.getByRole('checkbox').first().check({ force: true });
+    await main.getByRole('checkbox').nth(1).check({ force: true });
+    await expect(main.getByRole('checkbox', { checked: true })).toHaveCount(2);
+    await shot('2-today');
+
+    // Ticking all of one routine, and setting another aside, for History.
+    for (const box of await main.getByRole('checkbox').all()) await box.check({ force: true });
+    await expect(main.getByRole('status')).toBeVisible();
+    await shot('3-today-done');
+    await page.getByRole('link', { name: 'History' }).click();
+    await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+    await shot('4-history');
+
+    await page.getByRole('link', { name: 'Routines' }).click();
+    await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
+    await shot('5-routines');
 
     // Nothing may overflow sideways.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

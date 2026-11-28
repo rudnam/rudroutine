@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RudRoutine's mark: a tick in a ring on the app's green, as on the website's icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <path android:fillColor="#3F6B4F" android:pathData="M0,0h72v72h-72z" />
+    <path
+        android:pathData="M36,16a20,20 0,1 0,0.01 0"
+        android:strokeWidth="4"
+        android:strokeColor="#F5F3EC" />
+    <path
+        android:pathData="M27,36.5l6.5,6.5L46,30"
+        android:strokeWidth="4.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

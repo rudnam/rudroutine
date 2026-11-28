@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_today_today_on">今日 · %1$s</string>
+    <string name="feature_today_previous_day">前の日</string>
+    <string name="feature_today_back_to_today">今日に戻る</string>
+    <string name="feature_today_empty_title">ルーティンはまだありません</string>
+    <string name="feature_today_empty">「ルーティン」で作ると、毎日ここに出ます。</string>
+    <string name="feature_today_make_routine">ルーティンを作る</string>
+    <string name="feature_today_not_today">今日はなし</string>
+    <string name="feature_today_not_this_day">この日はなし</string>
+    <string name="feature_today_done_of">%2$d個中%1$d個完了</string>
+    <string name="feature_today_fold">閉じる</string>
+    <string name="feature_today_set_aside_today">今日はお休みにしました。</string>
+    <string name="feature_today_set_aside_day">この日はお休みにしました。</string>
+    <string name="feature_today_undo">元に戻す</string>
+    <string name="feature_today_finished">%1$sのルーティン完了。</string>
+    <string name="feature_today_offline">サーバーに接続できません。少ししてからお試しください。</string>
+</resources>

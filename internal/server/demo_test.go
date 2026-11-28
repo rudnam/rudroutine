@@ -1,7 +1,6 @@
 package server_test
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/rudnam/rudroutine/internal/config"
@@ -29,18 +28,27 @@ func startDemo(t *testing.T, c *client, lang string) meJSON {
 	return me
 }
 
-// notesOf lists the signed-in person's notes, newest first.
-func notesOf(t *testing.T, c *client) []string {
+// demoHistory checks the demo has its routines, named in the language
+// asked for, and weeks of history.
+func demoHistory(t *testing.T, c *client, firstRoutine string) {
 	t.Helper()
-	var notes []struct{ Body string }
-	if code := c.do("GET", "/api/notes", nil, &notes); code != 200 {
-		t.Fatalf("GET /api/notes: %d", code)
+	var h historyJSON
+	if code := c.do("GET", "/api/history?days=35", nil, &h); code != 200 {
+		t.Fatalf("GET /api/history: %d", code)
 	}
-	bodies := make([]string, len(notes))
-	for i, n := range notes {
-		bodies[i] = n.Body
+	if len(h.Routines) != 2 || h.Routines[0].Name != firstRoutine {
+		t.Fatalf("routines %+v, want %q first", h.Routines, firstRoutine)
 	}
-	return bodies
+	if days := len(h.Routines[0].Days); days < 28 {
+		t.Errorf("%d days of history, want four weeks", days)
+	}
+	done := 0
+	for _, d := range h.Routines[0].Days {
+		done += d.Done
+	}
+	if done == 0 {
+		t.Error("nothing ticked in the demo's history")
+	}
 }
 
 func TestDemoInJapanese(t *testing.T) {
@@ -51,20 +59,14 @@ func TestDemoInJapanese(t *testing.T) {
 		t.Fatal("options don't offer the demo")
 	}
 	startDemo(t, c, "ja")
-	notes := notesOf(t, c)
-	if len(notes) < 3 || !strings.HasPrefix(notes[len(notes)-1], "デモへようこそ") {
-		t.Errorf("notes %q", notes)
-	}
+	demoHistory(t, c, "朝")
 }
 
 func TestDemoInEnglish(t *testing.T) {
 	ts := newTestServer(t, withDemo)
 	c := newClient(t, ts)
 	startDemo(t, c, "en-US,en;q=0.9")
-	notes := notesOf(t, c)
-	if len(notes) < 3 || !strings.HasPrefix(notes[len(notes)-1], "Welcome to the demo") {
-		t.Errorf("notes %q", notes)
-	}
+	demoHistory(t, c, "Morning")
 }
 
 func TestDemoIsDeleted(t *testing.T) {
@@ -94,7 +96,7 @@ func TestDemoIsDeleted(t *testing.T) {
 		t.Errorf("%d demos; the expired one should be gone", n)
 	}
 	var orphans int
-	conn.QueryRow(`SELECT count(*) FROM notes WHERE user_id NOT IN (SELECT id FROM users)`).Scan(&orphans)
+	conn.QueryRow(`SELECT count(*) FROM routine_checks WHERE user_id NOT IN (SELECT id FROM users)`).Scan(&orphans)
 	if orphans != 0 {
 		t.Errorf("%d records outlived their demo", orphans)
 	}

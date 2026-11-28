@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_routines_new_routine">新しいルーティン</string>
+    <string name="feature_routines_add_routine">ルーティンを追加</string>
+    <string name="feature_routines_rename">%1$sの名前を変える</string>
+    <string name="feature_routines_routine_name">ルーティン名</string>
+    <string name="feature_routines_item_name">項目名</string>
+    <string name="feature_routines_shows_from">表示する時刻</string>
+    <string name="feature_routines_reminder">リマインダー</string>
+    <string name="feature_routines_reminder_on">終わっていないときだけ、%1$sに一度スマホでお知らせします。</string>
+    <string name="feature_routines_reminder_off">リマインダーなし。</string>
+    <string name="feature_routines_move_up">%1$sを上へ</string>
+    <string name="feature_routines_move_down">%1$sを下へ</string>
+    <string name="feature_routines_remove">%1$sを削除</string>
+    <string name="feature_routines_add_item">項目を追加</string>
+    <string name="feature_routines_add">追加</string>
+    <string name="feature_routines_delete_routine">ルーティンを削除</string>
+    <string name="feature_routines_delete_title">%1$sを削除しますか？</string>
+    <string name="feature_routines_delete_text">記録も一緒に消え、元に戻せません。</string>
+    <string name="feature_routines_delete">削除</string>
+    <string name="feature_routines_cancel">キャンセル</string>
+    <string name="feature_routines_save">保存</string>
+    <string name="feature_routines_days">日付</string>
+    <string name="feature_routines_day_starts">1日の始まり</string>
+    <string name="feature_routines_day_starts_hint">それまでのチェックは前の日に入ります。</string>
+    <string name="feature_routines_time_zone">タイムゾーン: %1$s</string>
+    <string name="feature_routines_use_zone">%1$sにする</string>
+    <string name="feature_routines_account">アカウント</string>
+    <string name="feature_routines_sign_out">ログアウト</string>
+    <string name="feature_routines_notifications_off">リマインダーには通知が必要ですが、RudRoutineの通知がオフになっています。</string>
+    <string name="feature_routines_allow_notifications">通知を許可</string>
+    <string name="feature_routines_offline">サーバーに接続できません。少ししてからお試しください。</string>
+</resources>

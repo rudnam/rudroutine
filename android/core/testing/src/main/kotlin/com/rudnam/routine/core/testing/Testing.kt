@@ -1,0 +1,149 @@
+package com.rudnam.routine.core.testing
+
+import com.rudnam.routine.core.data.repository.ChangeResult
+import com.rudnam.routine.core.data.repository.Fetched
+import com.rudnam.routine.core.data.repository.RoutineRepository
+import com.rudnam.routine.core.model.DayItem
+import com.rudnam.routine.core.model.DayResult
+import com.rudnam.routine.core.model.DayRoutine
+import com.rudnam.routine.core.model.DaySettings
+import com.rudnam.routine.core.model.History
+import com.rudnam.routine.core.model.Item
+import com.rudnam.routine.core.model.Missed
+import com.rudnam.routine.core.model.Routine
+import com.rudnam.routine.core.model.RoutineHistory
+import com.rudnam.routine.core.model.Today
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** Runs Dispatchers.Main on a test dispatcher, so ViewModels' coroutines run in tests. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainDispatcherRule(private val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(dispatcher)
+
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}
+
+/** The routines a new user starts with, on 28 November 2026, with two morning items ticked. */
+object Sample {
+    val day: LocalDate = LocalDate.of(2026, 11, 28)
+
+    val routines = listOf(
+        Routine(
+            1, "Morning", LocalTime.of(4, 0), LocalTime.of(7, 0),
+            listOf(Item(11, "Toilet"), Item(12, "Weigh in"), Item(13, "Stretch"), Item(14, "Tidy up a bit"), Item(15, "Wash face")),
+        ),
+        Routine(2, "Evening", LocalTime.of(15, 0), LocalTime.of(21, 30), listOf(Item(21, "Shower"), Item(22, "Brush teeth"))),
+    )
+
+    val today = Today(
+        day = day,
+        currentRoutineId = 1,
+        routines = routines.map { r ->
+            DayRoutine(r.id, r.name, r.startsAt, r.nudgeAt, off = false, items = r.items.map { DayItem(it.id, it.name, done = it.id in setOf(11L, 12L)) })
+        },
+    )
+
+    val history = History(
+        from = day.minusDays(34),
+        to = day,
+        routines = listOf(
+            RoutineHistory(
+                1, "Morning",
+                days = (0L..34L).map { back ->
+                    val d = day.minusDays(34 - back)
+                    DayResult(d, done = if (back % 7 == 3L) 3 else 5, total = 5, off = back == 20L)
+                },
+                mostMissed = listOf(Missed(13, "Stretch", 9, 30), Missed(14, "Tidy up a bit", 3, 30)),
+            ),
+            RoutineHistory(2, "Evening", days = (0L..34L).map { DayResult(day.minusDays(34 - it), 2, 2, false) }, mostMissed = emptyList()),
+        ),
+    )
+}
+
+/** A repository with no server: it answers from [Sample] and remembers changes. */
+class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
+    private val _today = MutableStateFlow(start)
+    override val today: StateFlow<Today?> = _today
+
+    /** What the next change answers; Saved by default. */
+    var nextResult: ChangeResult = ChangeResult.Saved
+
+    var routineList: List<Routine> = Sample.routines
+
+    override suspend fun refresh(): Fetched<Today> = _today.value?.let { Fetched.Done(it) } ?: Fetched.Offline
+
+    override suspend fun day(day: LocalDate): Fetched<Today> =
+        Fetched.Done((_today.value ?: Sample.today).copy(day = day, routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = false) }) }))
+
+    override suspend fun setDone(day: LocalDate, itemId: Long, done: Boolean): ChangeResult {
+        if (nextResult == ChangeResult.Saved) {
+            _today.value = _today.value?.let { t -> t.copy(routines = t.routines.map { r -> r.copy(items = r.items.map { if (it.id == itemId) it.copy(done = done) else it }) }) }
+        }
+        return nextResult
+    }
+
+    override suspend fun setOff(day: LocalDate, routineId: Long, off: Boolean): ChangeResult {
+        if (nextResult == ChangeResult.Saved) {
+            _today.value = _today.value?.let { t -> t.copy(routines = t.routines.map { if (it.id == routineId) it.copy(off = off) else it }) }
+        }
+        return nextResult
+    }
+
+    override suspend fun history(days: Int): Fetched<History> = Fetched.Done(Sample.history)
+
+    override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList)
+
+    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult {
+        routineList = routineList + Routine((routineList.maxOfOrNull { it.id } ?: 0) + 1, name, startsAt, nudgeAt, emptyList())
+        return nextResult
+    }
+
+    override suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult {
+        routineList = routineList.map { if (it.id == id) it.copy(name = name, startsAt = startsAt, nudgeAt = nudgeAt) else it }
+        return nextResult
+    }
+
+    override suspend fun deleteRoutine(id: Long): ChangeResult {
+        routineList = routineList.filter { it.id != id }
+        return nextResult
+    }
+
+    override suspend fun addItem(routineId: Long, name: String): ChangeResult {
+        routineList = routineList.map { r -> if (r.id == routineId) r.copy(items = r.items + Item(routineId * 100 + r.items.size, name)) else r }
+        return nextResult
+    }
+
+    override suspend fun reorderItems(routineId: Long, itemIds: List<Long>): ChangeResult {
+        routineList = routineList.map { r -> if (r.id == routineId) r.copy(items = itemIds.mapNotNull { id -> r.items.firstOrNull { it.id == id } }) else r }
+        return nextResult
+    }
+
+    override suspend fun renameItem(id: Long, name: String): ChangeResult {
+        routineList = routineList.map { r -> r.copy(items = r.items.map { if (it.id == id) it.copy(name = name) else it }) }
+        return nextResult
+    }
+
+    override suspend fun removeItem(id: Long): ChangeResult {
+        routineList = routineList.map { r -> r.copy(items = r.items.filter { it.id != id }) }
+        return nextResult
+    }
+
+    override suspend fun settings(): Fetched<DaySettings> = Fetched.Done(DaySettings("Asia/Tokyo", LocalTime.of(4, 0)))
+
+    override suspend fun updateSettings(settings: DaySettings): ChangeResult = nextResult
+
+    override fun forget() {
+        _today.value = null
+    }
+}

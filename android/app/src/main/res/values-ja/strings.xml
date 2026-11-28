@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="tab_today">今日</string>
+    <string name="tab_history">記録</string>
+    <string name="tab_routines">ルーティン</string>
+    <string name="widget_label">今日のルーティン</string>
+    <string name="widget_signed_out">RudRoutineを開いてログインしてください。</string>
+    <string name="widget_empty">ルーティンはまだありません。</string>
+    <string name="widget_not_today">今日はなし</string>
+    <string name="widget_done">%1$sのルーティン完了。</string>
+    <string name="widget_more">ほか%1$d個</string>
+    <string name="nudge_channel">リマインダー</string>
+    <string name="nudge_channel_detail">ルーティンごとに一度だけ、終わっていないときにお知らせします。</string>
+    <string name="nudge_title">%1$sのルーティンがまだです</string>
+    <string name="nudge_left">残り: %1$s</string>
+    <string name="nudge_not_today">今日はなし</string>
+</resources>

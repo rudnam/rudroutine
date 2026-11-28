@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Worded as the website words them; web/src/locales/ja.ts has the Japanese. -->
+<resources>
+    <string name="feature_today_today_on">Today · %1$s</string>
+    <string name="feature_today_previous_day">Previous day</string>
+    <string name="feature_today_back_to_today">Back to today</string>
+    <string name="feature_today_empty_title">No routines yet</string>
+    <string name="feature_today_empty">Make one in Routines, and it shows here every day.</string>
+    <string name="feature_today_make_routine">Make a routine</string>
+    <string name="feature_today_not_today">Not today</string>
+    <string name="feature_today_not_this_day">Not this day</string>
+    <string name="feature_today_done_of">%1$d of %2$d done</string>
+    <string name="feature_today_fold">Fold</string>
+    <string name="feature_today_set_aside_today">Set aside for today.</string>
+    <string name="feature_today_set_aside_day">Set aside for this day.</string>
+    <string name="feature_today_undo">Undo</string>
+    <string name="feature_today_finished">%1$s done.</string>
+    <string name="feature_today_offline">Can’t reach the server. Try again in a moment.</string>
+</resources>

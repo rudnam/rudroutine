@@ -21,11 +21,93 @@ export interface AuthOptions {
   reset?: boolean;
 }
 
-export interface Note {
+export interface Item {
   id: number;
-  body: string;
-  /** ISO 8601 timestamp. */
+  name: string;
+}
+
+export interface Routine {
+  id: number;
+  name: string;
+  /** HH:MM: from then on, it's the routine the app opens to. */
+  starts_at: string;
+  /** HH:MM: the phone's one reminder if it isn't done by then; null for none. */
+  nudge_at: string | null;
+  items: Item[];
+}
+
+export interface DayRoutine extends Omit<Routine, 'items'> {
+  /** "Not today": set aside for this day. */
+  off: boolean;
+  items: (Item & { done: boolean })[];
+}
+
+export interface Today {
+  /** YYYY-MM-DD. A day starts at the settings' day_starts_at, not midnight. */
+  day: string;
+  /** The user's clock, HH:MM. */
+  now: string;
+  /** The routine whose time it is; 0 if there are none. */
+  current_routine_id: number;
+  routines: DayRoutine[];
+  /** The user's settings, HH:MM and an IANA zone, for telling when the day moves on. */
+  day_starts_at: string;
+  time_zone: string;
+}
+
+export interface DayResult {
+  day: string;
+  done: number;
+  total: number;
+  off: boolean;
+}
+
+export interface History {
+  from: string;
+  to: string;
+  routines: {
+    id: number;
+    name: string;
+    /** Oldest first, from the day the user started (or from). */
+    days: DayResult[];
+    /** Left undone most often, on past days not set aside; at most three. */
+    most_missed: { item_id: number; name: string; missed: number; of: number }[];
+  }[];
+}
+
+export interface Settings {
+  time_zone: string;
+  /** HH:MM, 00:00 to 12:00. */
+  day_starts_at: string;
+}
+
+/** A connection for an MCP client such as Claude. */
+export interface MCPToken {
+  id: number;
+  name: string;
   created_at: string;
+  last_used_at: string | null;
+  /** The token itself, only in the answer that created it. */
+  token?: string;
+  /** Made by signing in from the client, rather than a token made here. */
+  signed_in?: boolean;
+  /** Can look but not change anything. */
+  read_only?: boolean;
+}
+
+/** An MCP client asking to connect, for the Connect page. */
+export interface MCPClientInfo {
+  client_name: string;
+  /** Where the browser goes back to after the user answers. */
+  redirect_host: string;
+  /** The client asked to look only (scope=read). */
+  read_only?: boolean;
+}
+
+export interface RoutineInput {
+  name: string;
+  starts_at: string;
+  nudge_at: string | null;
 }
 
 /** An error response from the API; message is safe to show the user. */
@@ -45,6 +127,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     // the app shows.
     headers: {
       'Accept-Language': language(),
+      // A new user's days follow this device's time zone.
+      'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -69,9 +153,34 @@ export const api = {
   /** Sets a new password with the emailed link's token, and signs in. */
   resetPassword: (token: string, password: string) => request<Me>('POST', '/api/password/reset', { token, password }),
 
-  notes: () => request<Note[]>('GET', '/api/notes'),
-  createNote: (body: string) => request<Note>('POST', '/api/notes', { body }),
-  deleteNote: (id: number) => request<void>('DELETE', `/api/notes/${id}`),
+  /** A day's routines: today, or a day up to 30 days back. */
+  today: (day?: string) => request<Today>('GET', day ? `/api/today?day=${day}` : '/api/today'),
+  check: (itemId: number, day: string, done: boolean) =>
+    request<void>('PUT', '/api/checks', { item_id: itemId, day, done }),
+  setOff: (routineId: number, day: string, off: boolean) =>
+    request<void>('PUT', '/api/days-off', { routine_id: routineId, day, off }),
+  history: (days = 35) => request<History>('GET', `/api/history?days=${days}`),
+
+  routines: () => request<Routine[]>('GET', '/api/routines'),
+  createRoutine: (r: RoutineInput) => request<Routine>('POST', '/api/routines', r),
+  updateRoutine: (id: number, r: RoutineInput) => request<void>('PUT', `/api/routines/${id}`, r),
+  deleteRoutine: (id: number) => request<void>('DELETE', `/api/routines/${id}`),
+  addItem: (routineId: number, name: string) => request<Item>('POST', `/api/routines/${routineId}/items`, { name }),
+  reorderItems: (routineId: number, itemIds: number[]) =>
+    request<void>('PUT', `/api/routines/${routineId}/order`, { item_ids: itemIds }),
+  renameItem: (id: number, name: string) => request<void>('PUT', `/api/items/${id}`, { name }),
+  removeItem: (id: number) => request<void>('DELETE', `/api/items/${id}`),
+
+  settings: () => request<Settings>('GET', '/api/settings'),
+  updateSettings: (s: Settings) => request<Settings>('PUT', '/api/settings', s),
+
+  mcpTokens: () => request<MCPToken[]>('GET', '/api/mcp/tokens'),
+  createMCPToken: (name: string) => request<MCPToken>('POST', '/api/mcp/tokens', { name }),
+  deleteMCPToken: (id: number) => request<void>('DELETE', `/api/mcp/tokens/${id}`),
+  mcpClient: (clientId: string, redirectUri: string, scope = '') =>
+    request<MCPClientInfo>('GET', `/api/mcp/authorize?${new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, scope })}`),
+  mcpAuthorize: (r: { client_id: string; redirect_uri: string; code_challenge: string; state: string; scope: string; allow: boolean }) =>
+    request<{ redirect_to: string }>('POST', '/api/mcp/authorize', r),
 };
 
 /** A message to show for any thrown value, in the language in use. */

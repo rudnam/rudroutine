@@ -3,7 +3,10 @@ import { api, ApiError, errorMessage, type Me } from './api';
 import { AuthForm } from './components/AuthForm';
 import { LanguagePicker } from './components/LanguagePicker';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
-import { NotesPage } from './features/notes/NotesPage';
+import { ConnectPage, rememberConnect, resumeConnect } from './features/claude/ConnectPage';
+import { HistoryPage } from './features/history/HistoryPage';
+import { RoutinesPage } from './features/routines/RoutinesPage';
+import { TodayPage } from './features/today/TodayPage';
 import { t, tx, useLanguage } from './i18n';
 import { initialNotice, type Notice } from './notice';
 import { replaceRoute, useRoute } from './router';
@@ -43,13 +46,25 @@ export function App() {
           setSession({ status: 'error', message: errorMessage(err) });
           return;
         }
-        if (demoRequested) {
+        // An app asking to connect waits for the user to sign in.
+        rememberConnect();
+        const connecting = location.hash.startsWith('#/connect?');
+        // A demo never connects an app: that would reach outside it.
+        if (demoRequested && !connecting) {
           startDemo();
           return;
         }
-        setSession({ status: 'signed-out', notice: initialNotice });
+        setSession({
+          status: 'signed-out',
+          notice: initialNotice ?? (connecting ? { message: t('Sign in to connect an app such as Claude to your routines.'), ok: true } : null),
+        });
       });
   }, []);
+
+  // Signing in with Google comes back to /app/, without the Connect request.
+  useEffect(() => {
+    if (session.status === 'signed-in') resumeConnect();
+  }, [session.status]);
 
   /** Signs in to a new demo account full of sample data. */
   async function startDemo() {
@@ -131,11 +146,39 @@ export function App() {
             )}
             {session.me.demo && <DemoBanner onCreateAccount={leaveDemo} />}
             {session.me.confirm_email && <ConfirmEmail email={session.me.email} />}
-            <NotesPage />
+            {route.page === 'connect' ? (
+              <ConnectPage route={route} email={session.me.email} />
+            ) : route.page === 'history' ? (
+              <HistoryPage />
+            ) : route.page === 'routines' ? (
+              <RoutinesPage demo={session.me.demo} />
+            ) : (
+              <TodayPage />
+            )}
           </div>
         )}
       </main>
+      {!resetting && session.status === 'signed-in' && route.page !== 'connect' && <TabBar page={route.page} />}
     </>
+  );
+}
+
+/** Today, History and Routines: at the bottom on a phone, under the top bar on a computer. */
+function TabBar({ page }: { page: string }) {
+  const tabs = [
+    { page: 'home', label: t('Today') },
+    { page: 'history', label: t('History') },
+    { page: 'routines', label: t('Routines') },
+  ];
+  const current = tabs.some((tab) => tab.page === page) ? page : 'home';
+  return (
+    <nav className="tabbar" aria-label={t('Pages')}>
+      {tabs.map((tab) => (
+        <a key={tab.page} href={`#/${tab.page === 'home' ? '' : tab.page}`} aria-current={current === tab.page ? 'page' : undefined}>
+          {tab.label}
+        </a>
+      ))}
+    </nav>
   );
 }
 

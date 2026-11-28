@@ -36,9 +36,11 @@ test('the introduction switches to Japanese and back', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();
 });
 
-test('the example feature is in Japanese too', async ({ page }) => {
+test('the routine pages are in Japanese too', async ({ page }) => {
   await signUp(page);
   await page.getByLabel('Language').selectOption('ja');
-  await expect(page.getByRole('heading', { name: 'メモ' })).toBeVisible();
-  await expect(page.getByText('メモはまだありません。')).toBeVisible();
+  await expect(page.getByRole('link', { name: '今日' })).toBeVisible();
+  await page.getByRole('link', { name: 'ルーティン' }).click();
+  await expect(page.getByRole('heading', { name: 'ルーティン' })).toBeVisible();
+  await expect(page.getByText('1日の始まり')).toBeVisible();
 });

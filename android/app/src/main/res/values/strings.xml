@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name" translatable="false">RudRoutine</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_history">History</string>
+    <string name="tab_routines">Routines</string>
+    <string name="widget_label">Today’s routine</string>
+    <string name="widget_signed_out">Open RudRoutine to sign in.</string>
+    <string name="widget_empty">No routines yet.</string>
+    <string name="widget_not_today">Not today</string>
+    <string name="widget_done">%1$s done.</string>
+    <string name="widget_more">+%1$d more</string>
+    <string name="nudge_channel">Reminders</string>
+    <string name="nudge_channel_detail">One reminder per routine, only if it isn’t done.</string>
+    <string name="nudge_title">%1$s isn’t done yet</string>
+    <string name="nudge_left">Left: %1$s</string>
+    <string name="nudge_not_today">Not today</string>
+</resources>

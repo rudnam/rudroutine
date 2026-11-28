@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_history_kept">%2$d日中%1$d日すべて完了</string>
+    <string name="feature_history_missed_most">よく抜ける項目</string>
+    <string name="feature_history_missed_of">%2$d日中%1$d日</string>
+    <string name="feature_history_done_of">%2$d個中%1$d個完了</string>
+    <string name="feature_history_all">すべて</string>
+    <string name="feature_history_some">一部</string>
+    <string name="feature_history_none">なし</string>
+    <string name="feature_history_not_today">お休み</string>
+    <string name="feature_history_empty">ルーティンはまだありません。</string>
+    <string name="feature_history_offline">サーバーに接続できません。少ししてからお試しください。</string>
+</resources>

@@ -17,7 +17,8 @@ import (
 	"github.com/rudnam/rudroutine/internal/demo"
 	"github.com/rudnam/rudroutine/internal/httpx"
 	"github.com/rudnam/rudroutine/internal/mailer"
-	"github.com/rudnam/rudroutine/internal/notes"
+	"github.com/rudnam/rudroutine/internal/mcp"
+	"github.com/rudnam/rudroutine/internal/routine"
 )
 
 // appName is what emails call the app.
@@ -53,10 +54,10 @@ func New(cfg config.Config, conn *sql.DB, static fs.FS, version string) http.Han
 		sender = &mailer.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername,
 			Password: cfg.SMTPPassword, From: cfg.MailFrom}
 	}
-	notesStore := notes.NewStore(conn)
+	routines := routine.NewStore(conn)
 	var demoFiller account.DemoFiller
 	if cfg.Demo {
-		demoFiller = demo.Filler(notesStore)
+		demoFiller = demo.Filler(routines)
 	}
 	accounts := account.NewHandler(account.Config{
 		AppName:           appName,
@@ -71,7 +72,9 @@ func New(cfg config.Config, conn *sql.DB, static fs.FS, version string) http.Han
 		Demo:              demoFiller,
 	}, account.NewStore(conn))
 	accounts.Register(mux)
-	notes.NewHandler(notesStore).Register(mux, accounts.RequireUser)
+	routine.NewHandler(routines).Register(mux, accounts.RequireUser)
+	mcp.NewHandler(mcp.NewStore(conn), routines, mcp.Config{Version: version, PublicOrigin: cfg.PublicOrigin, TrustProxy: cfg.TrustProxy}).
+		Register(mux, accounts.RequireUser)
 
 	// Unknown API paths get a JSON 404 rather than the web page.
 	mux.Handle("/api/", httpx.HandlerFunc(func(http.ResponseWriter, *http.Request) error {
