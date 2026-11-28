@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="paper">#1F1E1C</color>
+    <color name="paper">#14172B</color>
     <color name="widget_surface">#1D2140</color>
     <color name="widget_text">#ECEEF8</color>
     <color name="widget_muted">#9CA2C2</color>

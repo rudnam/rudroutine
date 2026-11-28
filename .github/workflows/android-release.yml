@@ -17,7 +17,9 @@
 # trades GitHub's OIDC token for a Google one (workload identity federation)
 # as the play-publisher service account; the environment's variables
 # GCP_WORKLOAD_IDENTITY_PROVIDER and PLAY_SERVICE_ACCOUNT say where
-# (android/README.md, "Releases").
+# (android/README.md, "Releases"). Each release's "What's new" (in the Play
+# Console and on the GitHub release) lists the commits that changed android/
+# since the last one (android/release-notes.sh).
 name: Android release
 
 on:
@@ -95,6 +97,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.decide.outputs.sha }}
+          fetch-depth: 0 # the history since the last release, for its notes
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -152,8 +155,10 @@ jobs:
           name=$ROUTINE_VERSION_NAME
           cp android/app/build/outputs/apk/release/app-release.apk "rudroutine-$name.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "rudroutine-$name.aab"
+          # What's new since the last release (android/release-notes.sh), as Play will show it.
+          notes=$(android/release-notes.sh "android-$((CODE - 1))" "$SHA")
           gh release create "$tag" --target "$SHA" --title "Android $name" \
-            --notes "RudRoutine $name (versionCode $CODE), built from ${SHA::7}." \
+            --notes "$(printf 'RudRoutine %s (versionCode %s), built from %s.\n\n%s\n' "$name" "$CODE" "${SHA::7}" "$notes")" \
             "rudroutine-$name.apk" "rudroutine-$name.aab"
           echo "GitHub release: $tag" >> "$GITHUB_STEP_SUMMARY"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -175,6 +180,8 @@ jobs:
       PLAY_TRACK: ${{ vars.PLAY_TRACK }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the history since the last release, for "What's new"
       - name: Upload to the Play Console
         run: |
           if [[ -z $GCP_WORKLOAD_IDENTITY_PROVIDER || -z $PLAY_SERVICE_ACCOUNT ]]; then
@@ -183,5 +190,10 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/play"
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.aab' -D "$RUNNER_TEMP/play"
+          # Play's "What's new": the commits that changed the app since the last release.
+          code=${TAG#android-}
+          git fetch -q --tags origin
+          PLAY_RELEASE_NOTES_JSON=$(./android/release-notes.sh "android-$((code - 1))" "$TAG" --json)
+          export PLAY_RELEASE_NOTES_JSON
           ./android/play-upload.sh "$RUNNER_TEMP"/play/*.aab "$NAME"
           echo "Sent $TAG ($NAME) to the Play Console's ${PLAY_TRACK:-internal} track" >> "$GITHUB_STEP_SUMMARY"

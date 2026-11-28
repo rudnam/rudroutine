@@ -10,6 +10,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.rudnam.routine.update.PlayUpdates
+import kotlinx.coroutines.launch
 import com.rudnam.routine.core.data.repository.GoogleReturn
 import com.rudnam.routine.core.data.repository.GoogleReturns
 import com.rudnam.routine.core.datastore.Appearance
@@ -28,6 +32,26 @@ class MainActivity : AppCompatActivity() {
 
     private val viewModel: MainActivityViewModel by viewModels()
 
+    /** A newer build from Play (update/PlayUpdates.kt): asked when the app starts and, at most hourly, comes back. */
+    private val updates by lazy {
+        PlayUpdates(AppUpdateManagerFactory.create(this), getSharedPreferences("updates", MODE_PRIVATE))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        updates.listen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch { updates.check() }
+    }
+
+    override fun onStop() {
+        updates.stopListening()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -42,7 +66,7 @@ class MainActivity : AppCompatActivity() {
                 Appearance.Dark -> true
                 Appearance.System -> isSystemInDarkTheme()
             }
-            RoutineTheme(darkTheme = dark) { RudRoutineApp(signedIn = ready.signedIn) }
+            RoutineTheme(darkTheme = dark) { RudRoutineApp(signedIn = ready.signedIn, updates = updates) }
         }
     }
 

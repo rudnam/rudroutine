@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.widget.RemoteViewsCompat
 import com.rudnam.routine.MainActivity
 import com.rudnam.routine.R
 import com.rudnam.routine.app
@@ -124,9 +125,8 @@ enum class Sky(val card: Int, val band: Int, val dot: Int, val label: Int) {
 
 /** Draws every widget from what the phone has. */
 object WidgetUpdater {
-    private val rows = listOf(R.id.row_0, R.id.row_1, R.id.row_2, R.id.row_3, R.id.row_4, R.id.row_5, R.id.row_6, R.id.row_7)
-    private val ticks = listOf(R.id.tick_0, R.id.tick_1, R.id.tick_2, R.id.tick_3, R.id.tick_4, R.id.tick_5, R.id.tick_6, R.id.tick_7)
-    private val names = listOf(R.id.name_0, R.id.name_1, R.id.name_2, R.id.name_3, R.id.name_4, R.id.name_5, R.id.name_6, R.id.name_7)
+    /** The request code of the lists' tick template (the next-item tick uses item × 2 (+1), which is never negative). */
+    private const val TEMPLATE = -1
     private val segments = listOf(R.id.seg_0, R.id.seg_1, R.id.seg_2, R.id.seg_3, R.id.seg_4, R.id.seg_5, R.id.seg_6, R.id.seg_7)
     private val hhmm = DateTimeFormatter.ofPattern("H:mm")
 
@@ -134,12 +134,21 @@ object WidgetUpdater {
         val manager = AppWidgetManager.getInstance(context)
         val now = LocalDateTime.now()
         for (look in WidgetLook.entries) {
-            val ids = manager.getAppWidgetIds(ComponentName(context, look.provider))
-            if (ids.isNotEmpty()) manager.updateAppWidget(ids, views(context, today, signedIn, now, look))
+            // One at a time: a list's items are tied to its widget's id.
+            for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
+                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id))
+            }
         }
     }
 
-    internal fun views(context: Context, kept: Today?, signedIn: Boolean, now: LocalDateTime, look: WidgetLook = WidgetLook.CARD): RemoteViews {
+    internal fun views(
+        context: Context,
+        kept: Today?,
+        signedIn: Boolean,
+        now: LocalDateTime,
+        look: WidgetLook = WidgetLook.CARD,
+        widgetId: Int = 0,
+    ): RemoteViews {
         val v = RemoteViews(context.packageName, look.layout)
         val open = PendingIntent.getActivity(
             context, 0,
@@ -148,8 +157,8 @@ object WidgetUpdater {
         )
         v.setOnClickPendingIntent(R.id.header, open)
         if (look.list) {
-            rows.forEach { v.setViewVisibility(it, View.GONE) }
             v.setViewVisibility(R.id.footer, View.GONE)
+            items(context, v, look, widgetId, day = null, routine = null) // empty until there's a routine
         }
 
         // A new day since the last fetch: the same routines, nothing ticked yet.
@@ -186,30 +195,55 @@ object WidgetUpdater {
             if (routine.finished || item == null) v.setOnClickPendingIntent(R.id.next_row, open)
             return v
         }
-        val glass = look == WidgetLook.GLASS
-        routine.items.take(TodayWidget.ROWS).forEachIndexed { i, item ->
-            v.setViewVisibility(rows[i], View.VISIBLE)
-            v.setTextViewText(names[i], item.name)
-            val text = when {
-                glass -> if (item.done) 0xB3FFFFFF.toInt() else 0xFFFFFFFF.toInt()
-                else -> context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text)
-            }
-            v.setTextColor(names[i], text)
-            v.setImageViewResource(
-                ticks[i],
-                when {
-                    glass -> if (item.done) R.drawable.widget_tick_on_glass else R.drawable.widget_tick_off_glass
-                    else -> if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
-                },
-            )
-            v.setContentDescription(rows[i], item.name + if (item.done) " ✓" else "")
-            v.setOnClickPendingIntent(rows[i], tickIntent(context, today.day, item.id, done = !item.done))
-        }
-        when {
-            routine.finished -> footer(v, context.getString(R.string.widget_done, routine.name))
-            routine.items.size > TodayWidget.ROWS -> footer(v, context.getString(R.string.widget_more, routine.items.size - TodayWidget.ROWS))
-        }
+        items(context, v, look, widgetId, today.day, routine)
+        if (routine.finished) footer(v, context.getString(R.string.widget_done, routine.name))
         return v
+    }
+
+    /**
+     * The routine's items as the widget's scrolling list, every one of them, each row a tap to
+     * tick or untick it: one broadcast template for the list, each row filling in its item.
+     */
+    private fun items(context: Context, v: RemoteViews, look: WidgetLook, widgetId: Int, day: LocalDate?, routine: DayRoutine?) {
+        val glass = look == WidgetLook.GLASS
+        val template = PendingIntent.getBroadcast(
+            context, TEMPLATE,
+            Intent(context, TodayWidget::class.java).setAction(TodayWidget.ACTION_TICK),
+            // Mutable, so each row can fill in which item: the intent goes only to this app's own receiver.
+            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        v.setPendingIntentTemplate(R.id.items, template)
+        val list = RemoteViewsCompat.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
+        if (day != null && routine != null) {
+            for (item in routine.items) {
+                val row = RemoteViews(context.packageName, if (glass) R.layout.widget_item_glass else R.layout.widget_item)
+                row.setTextViewText(R.id.item_name, item.name)
+                row.setTextColor(
+                    R.id.item_name,
+                    when {
+                        glass -> if (item.done) 0xB3FFFFFF.toInt() else 0xFFFFFFFF.toInt()
+                        else -> context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text)
+                    },
+                )
+                row.setImageViewResource(
+                    R.id.item_tick,
+                    when {
+                        glass -> if (item.done) R.drawable.widget_tick_on_glass else R.drawable.widget_tick_off_glass
+                        else -> if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
+                    },
+                )
+                row.setContentDescription(R.id.item, item.name + if (item.done) " ✓" else "")
+                row.setOnClickFillInIntent(
+                    R.id.item,
+                    Intent()
+                        .putExtra(TodayWidget.EXTRA_ITEM, item.id)
+                        .putExtra(TodayWidget.EXTRA_DAY, day.toString())
+                        .putExtra(TodayWidget.EXTRA_DONE, !item.done),
+                )
+                list.addItem(item.id, row)
+            }
+        }
+        RemoteViewsCompat.setRemoteAdapter(context, v, widgetId, R.id.items, list.build())
     }
 
     /** Ticks (or unticks) one item, from any widget: the broadcast goes to [TodayWidget]. */

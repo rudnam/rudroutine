@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's preview of widget_strip.xml: the same layout with sample content. Made from it; keep them in step. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_sky_dawn">
+    <ImageView android:id="@+id/sun" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|start" android:layout_marginStart="-12dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:src="@drawable/widget_sun" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp" android:paddingEnd="8dp">
+        <LinearLayout android:id="@+id/header" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/label" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/widget_text" android:textSize="11sp" android:textStyle="bold" android:text="@string/widget_preview_label" />
+            <TextView android:id="@+id/next_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/widget_text" android:textSize="17sp" android:textStyle="bold" android:text="@string/widget_preview_item_2" />
+
+    <LinearLayout android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/meter" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal">
+            <ImageView android:id="@+id/seg_0" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="visible" android:tint="#1B1E3A" />
+            <ImageView android:id="@+id/seg_1" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="visible" android:tint="#1B1E3A" />
+            <ImageView android:id="@+id/seg_2" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="visible" android:tint="#301B1E3A" />
+            <ImageView android:id="@+id/seg_3" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="visible" android:tint="#301B1E3A" />
+            <ImageView android:id="@+id/seg_4" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="visible" android:tint="#301B1E3A" />
+            <ImageView android:id="@+id/seg_5" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="gone" />
+            <ImageView android:id="@+id/seg_6" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="gone" />
+            <ImageView android:id="@+id/seg_7" android:layout_width="0dp" android:layout_height="5dp" android:layout_marginEnd="3dp" android:layout_weight="1" android:importantForAccessibility="no" android:scaleType="fitXY" android:src="@drawable/widget_seg" android:visibility="gone" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1.2" />
+    </LinearLayout>
+        </LinearLayout>
+        <FrameLayout android:id="@+id/next_row" android:layout_width="52dp" android:layout_height="52dp" android:layout_marginStart="10dp" android:background="@drawable/widget_tap">
+            <ImageView android:id="@+id/next_tick" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -1,6 +1,6 @@
 package com.rudnam.routine.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,6 +35,8 @@ import com.rudnam.routine.feature.signin.navigation.SignInRoute
 import com.rudnam.routine.feature.signin.navigation.signInScreen
 import com.rudnam.routine.feature.today.navigation.TodayRoute
 import com.rudnam.routine.feature.today.navigation.todayScreen
+import com.rudnam.routine.update.PlayUpdates
+import com.rudnam.routine.update.UpdateNotice
 import kotlin.reflect.KClass
 
 /** A tab at the bottom: Today, History, Routines (the website's tab bar). */
@@ -47,9 +49,10 @@ private enum class Tab(val route: Any, val routeClass: KClass<*>, val label: Int
 /**
  * The app: signing in when nobody is; otherwise three tabs. It follows the
  * session, so signing in or out (here, or by the server) switches between them.
+ * Above the tabs, a newer build from Play is offered ([updates]).
  */
 @Composable
-fun RudRoutineApp(signedIn: Boolean) {
+fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
     if (!signedIn) {
         val nav = rememberNavController()
         NavHost(nav, startDestination = SignInRoute()) { signInScreen() }
@@ -63,7 +66,8 @@ fun RudRoutineApp(signedIn: Boolean) {
         bottomBar = { TabBar(nav) },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
+            updates?.let { UpdateNotice(it) }
             NavHost(nav, startDestination = TodayRoute, modifier = Modifier.fillMaxSize()) {
                 todayScreen(snackbar, onMakeRoutine = { go(nav, Tab.Routines) })
                 historyScreen()
@@ -85,10 +89,11 @@ private fun TabBar(nav: NavHostController) {
                 onClick = { go(nav, tab) },
                 icon = { LineIcon(tab.icon, contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },
+                // As the website's tab bar: the tab you're on sits in an ink pill.
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = colors.action,
-                    selectedTextColor = colors.action,
-                    indicatorColor = colors.doneSoft.copy(alpha = 0.5f),
+                    selectedIconColor = colors.onAction,
+                    selectedTextColor = colors.text,
+                    indicatorColor = colors.action,
                     unselectedIconColor = colors.muted,
                     unselectedTextColor = colors.muted,
                 ),

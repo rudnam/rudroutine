@@ -15,4 +15,6 @@
     <string name="feature_today_undo">元に戻す</string>
     <string name="feature_today_finished">%1$sのルーティン完了。</string>
     <string name="feature_today_offline">サーバーに接続できません。少ししてからお試しください。</string>
+    <string name="feature_today_next_day">次の日</string>
+    <string name="feature_today_from">%1$sから</string>
 </resources>

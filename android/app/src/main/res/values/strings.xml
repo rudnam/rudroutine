@@ -9,7 +9,6 @@
     <string name="widget_empty">No routines yet.</string>
     <string name="widget_not_today">Not today</string>
     <string name="widget_done">%1$s done.</string>
-    <string name="widget_more">+%1$d more</string>
     <string name="widget_from">From %1$s</string>
     <string name="widget_tap_to_tick">Tap to tick</string>
     <!-- The five widgets, as the launcher's widget list names and describes them. -->
@@ -22,6 +21,22 @@
     <string name="widget_desc_next">How far you are, and the next item: one tap ticks it.</string>
     <string name="widget_desc_strip">One row: the next item and a big tick.</string>
     <string name="widget_desc_glass">See-through, over your wallpaper. Tap an item to tick it.</string>
+    <!-- A newer build from Play, above the tabs (update/UpdateNotice.kt). -->
+    <string name="update_available">A new version of RudRoutine is out.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading the update…</string>
+    <string name="update_ready">The update is ready.</string>
+    <string name="update_restart">Restart</string>
+    <!-- Sample content for the widgets' previews in the launcher's widget list (layout/widget_*_preview.xml). -->
+    <string name="widget_preview_routine">Morning</string>
+    <string name="widget_preview_from">From 6:00</string>
+    <string name="widget_preview_label">Morning · 2 / 5</string>
+    <string name="widget_preview_item_0">Glass of water</string>
+    <string name="widget_preview_item_1">Weigh in</string>
+    <string name="widget_preview_item_2">Stretch</string>
+    <string name="widget_preview_item_3">Make the bed</string>
+    <string name="widget_preview_item_4">Wash face</string>
     <string name="nudge_channel">Reminders</string>
     <string name="nudge_channel_detail">One reminder per routine, only if it isn’t done.</string>
     <string name="nudge_title">%1$s isn’t done yet</string>

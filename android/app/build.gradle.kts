@@ -78,6 +78,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
+    // The widgets' scrolling item lists on every Android (RemoteViewsCompat.setRemoteAdapter).
+    implementation(libs.androidx.core.remoteviews)
+    // Play's in-app updates: asking Play whether a newer build is out, and installing it (update/PlayUpdates.kt).
+    implementation(libs.play.app.update)
     ksp(libs.androidx.hilt.compiler)
 
     testImplementation(project(":core:testing"))
