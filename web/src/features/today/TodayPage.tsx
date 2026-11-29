@@ -2,16 +2,31 @@
 // the colour of the sky at its start time. The other routines wait below,
 // folded into one list. See internal/routine for the API side.
 import { useCallback, useEffect, useState } from 'react';
-import { api, errorMessage, type DayRoutine, type Today } from '../../api';
+import { api, cached, errorMessage, type DayRoutine, type Today } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
 import { formatDay, shiftDay } from '../../days';
 
-export function TodayPage() {
-  const [today, setToday] = useState<Today | null>(null);
+/**
+ * Once Today is drawn, asks for the other tabs' data while nothing else is
+ * going on, so opening them is instant.
+ */
+function prefetchOtherTabs(demo?: boolean) {
+  const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
+  idle(() => {
+    const ignore = () => {};
+    api.history().catch(ignore);
+    api.routines().catch(ignore);
+    api.settings().catch(ignore);
+    if (!demo) api.mcpTokens().catch(ignore);
+  });
+}
+
+export function TodayPage({ demo }: { demo?: boolean }) {
+  const [today, setToday] = useState<Today | null>(cached.today);
   // A day other than today, to tick what was forgotten (up to 30 days back).
   const [day, setDay] = useState<string | null>(null);
-  const [actualToday, setActualToday] = useState<string | null>(null);
+  const [actualToday, setActualToday] = useState<string | null>(() => cached.today()?.day ?? null);
   const [open, setOpen] = useState<number | null>(null);
   const [error, setError] = useState('');
   // Motion answers what was just done, never what was already so when the
@@ -37,6 +52,8 @@ export function TodayPage() {
   useEffect(() => {
     load(day);
   }, [day, load]);
+
+  useEffect(() => prefetchOtherTabs(demo), [demo]);
 
   // Coming back to the app (or the tab): the day or the routine may have
   // moved on, and the widget may have ticked things.

@@ -120,7 +120,51 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The last answer to each GET, so a page opened again draws at once from it
+ * and then refreshes, instead of showing "Loading…". Kept in memory only.
+ */
+const answers = new Map<string, unknown>();
+/** GETs on their way, so a prefetch and a page asking together share one. */
+const inFlight = new Map<string, Promise<unknown>>();
+/** Answers that change who is signed in: nothing cached may outlive them. */
+const signInPaths = new Set(['/api/signup', '/api/login', '/api/logout', '/api/demo', '/api/me', '/api/password/reset']);
+let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** After a change, brings every cached answer up to date in the background. */
+function refreshCache() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    for (const path of answers.keys()) get(path).catch(() => answers.delete(path));
+  }, 300);
+}
+
+function get<T>(path: string): Promise<T> {
+  let p = inFlight.get(path) as Promise<T> | undefined;
+  if (!p) {
+    p = send<T>('GET', path)
+      .then((data) => {
+        answers.set(path, data);
+        return data;
+      })
+      .finally(() => inFlight.delete(path));
+    inFlight.set(path, p);
+  }
+  return p;
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (method === 'GET') return get<T>(path);
+  if (signInPaths.has(path)) {
+    answers.clear();
+    clearTimeout(refreshTimer);
+  }
+  const data = await send<T>(method, path, body);
+  if (!signInPaths.has(path)) refreshCache();
+  return data;
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
     // The server words emails (and anything else it writes) in the language
@@ -139,6 +183,23 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
+const paths = {
+  today: (day?: string) => (day ? `/api/today?day=${day}` : '/api/today'),
+  history: (days = 35) => `/api/history?days=${days}`,
+  routines: () => '/api/routines',
+  settings: () => '/api/settings',
+  mcpTokens: () => '/api/mcp/tokens',
+};
+
+/** The last answer the server gave, if any, to draw before the fresh one arrives. */
+export const cached = {
+  today: (day?: string) => (answers.get(paths.today(day)) as Today | undefined) ?? null,
+  history: (days?: number) => (answers.get(paths.history(days)) as History | undefined) ?? null,
+  routines: () => (answers.get(paths.routines()) as Routine[] | undefined) ?? null,
+  settings: () => (answers.get(paths.settings()) as Settings | undefined) ?? null,
+  mcpTokens: () => (answers.get(paths.mcpTokens()) as MCPToken[] | undefined) ?? null,
+};
+
 export const api = {
   me: () => request<Me>('GET', '/api/me'),
   signUp: (email: string, password: string) => request<Me>('POST', '/api/signup', { email, password }),
@@ -156,14 +217,14 @@ export const api = {
   resetPassword: (token: string, password: string) => request<Me>('POST', '/api/password/reset', { token, password }),
 
   /** A day's routines: today, or a day up to 30 days back. */
-  today: (day?: string) => request<Today>('GET', day ? `/api/today?day=${day}` : '/api/today'),
+  today: (day?: string) => request<Today>('GET', paths.today(day)),
   check: (itemId: number, day: string, done: boolean) =>
     request<void>('PUT', '/api/checks', { item_id: itemId, day, done }),
   setOff: (routineId: number, day: string, off: boolean) =>
     request<void>('PUT', '/api/days-off', { routine_id: routineId, day, off }),
-  history: (days = 35) => request<History>('GET', `/api/history?days=${days}`),
+  history: (days = 35) => request<History>('GET', paths.history(days)),
 
-  routines: () => request<Routine[]>('GET', '/api/routines'),
+  routines: () => request<Routine[]>('GET', paths.routines()),
   createRoutine: (r: RoutineInput) => request<Routine>('POST', '/api/routines', r),
   updateRoutine: (id: number, r: RoutineInput) => request<void>('PUT', `/api/routines/${id}`, r),
   deleteRoutine: (id: number) => request<void>('DELETE', `/api/routines/${id}`),
@@ -173,10 +234,10 @@ export const api = {
   renameItem: (id: number, name: string) => request<void>('PUT', `/api/items/${id}`, { name }),
   removeItem: (id: number) => request<void>('DELETE', `/api/items/${id}`),
 
-  settings: () => request<Settings>('GET', '/api/settings'),
+  settings: () => request<Settings>('GET', paths.settings()),
   updateSettings: (s: Settings) => request<Settings>('PUT', '/api/settings', s),
 
-  mcpTokens: () => request<MCPToken[]>('GET', '/api/mcp/tokens'),
+  mcpTokens: () => request<MCPToken[]>('GET', paths.mcpTokens()),
   createMCPToken: (name: string) => request<MCPToken>('POST', '/api/mcp/tokens', { name }),
   deleteMCPToken: (id: number) => request<void>('DELETE', `/api/mcp/tokens/${id}`),
   mcpClient: (clientId: string, redirectUri: string, scope = '') =>

@@ -102,3 +102,31 @@ test('connect Claude with a token', async ({ page }) => {
   await claude.getByRole('button', { name: 'Disconnect' }).click();
   await expect(claude.getByRole('list', { name: 'Connections' })).toHaveCount(0);
 });
+
+test('tabs opened before draw at once, and show changes made since', async ({ page }) => {
+  await signUp(page);
+  const morning = await openRoutine(page, 'Morning');
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
+
+  // From here on, "Loading…" must never show: each tab draws what it had.
+  await page.evaluate(() => {
+    window.sawLoading = false;
+    new MutationObserver(() => {
+      if (document.body.textContent.includes('Loading…')) window.sawLoading = true;
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
+  if (!(await morning.isVisible())) await page.getByRole('button', { name: /^Morning/ }).click();
+  await morning.getByText('Toilet').click();
+  await expect(morning.getByLabel('1 of 5 done')).toBeVisible();
+
+  // History drew from what it had, then caught up with the tick.
+  await page.getByRole('link', { name: 'History' }).click();
+  const calendar = page.getByRole('group', { name: 'Morning, last 5 weeks' });
+  await expect(calendar.locator('.cell.today')).toHaveAttribute('aria-label', /1 of 5 done/);
+  expect(await page.evaluate(() => window.sawLoading)).toBe(false);
+});

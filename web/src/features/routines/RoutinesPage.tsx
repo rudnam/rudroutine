@@ -1,14 +1,14 @@
 // Routines: what's in each one, when it starts, and when the phone reminds
 // you. Changes save as you make them; there's no Save button.
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type Me, type Routine, type Settings } from '../../api';
+import { api, cached, errorMessage, type Me, type Routine, type Settings } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
 import { ClaudeSettings } from '../claude/ClaudeSettings';
 
 export function RoutinesPage({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
   const demo = me.demo;
-  const [routines, setRoutines] = useState<Routine[] | null>(null);
+  const [routines, setRoutines] = useState<Routine[] | null>(cached.routines);
   const [error, setError] = useState('');
 
   async function load() {
@@ -296,7 +296,7 @@ function AccountSettings({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
 
 /** When a day starts, and in which time zone. */
 function DaySettings() {
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(cached.settings);
   const [error, setError] = useState('');
   useEffect(() => {
     api.settings().then(setSettings, (err) => setError(errorMessage(err)));

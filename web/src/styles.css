@@ -68,13 +68,17 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .icon { width: 20px; height: 20px; flex: none; }
 
 /* The top bar: the name, the pages (on a computer), the account. */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space); padding: 14px 20px 6px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space); padding: 14px var(--space) 6px; }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; }
 .account { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 0.875rem; }
 .account .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page { max-width: 600px; margin: 0 auto; padding: 8px 14px 120px; }
+.page { max-width: 600px; margin: 0 auto; padding: 12px var(--space) 120px; }
+/* A page's title (History, Routines) gets a little air above its cards. */
+section.stack > h1:first-child { margin: 4px 0 4px; }
 
 .stack { display: flex; flex-direction: column; gap: var(--space); }
+/* In a stack the gap spaces things; a paragraph's own margins would add to it. */
+:where(.stack) > p { margin: 0; }
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -104,6 +108,8 @@ a.button.secondary, button.secondary { background: var(--surface); color: var(--
 button.link { background: none; color: var(--accent); padding: 4px 6px; font-weight: 500; white-space: nowrap; border-radius: 8px; }
 button.link.quiet { color: var(--muted); align-self: flex-start; font-size: 0.875rem; }
 button.link.danger { color: var(--danger); align-self: flex-start; }
+/* Its text lines up with the text above it, not its padding. */
+.stack > button.link.danger { margin-left: -6px; }
 button.icon-button {
   display: grid; place-items: center; background: none; color: inherit; padding: 0;
   width: 38px; height: 38px; flex: none; border-radius: 50%;
@@ -279,6 +285,7 @@ button.folded:hover { background: var(--sunken); }
 .edit-items { list-style: none; margin: 0; padding: 0; }
 .edit-items li { gap: 2px; border-top: 1px solid var(--border); padding: 4px 0; }
 input.plain { background: none; padding: 8px 6px; }
+.edit-items li > input.plain { margin-left: -7px; }
 .edit-items .icon-button { color: var(--muted); }
 .edit-items .icon-button .icon { width: 18px; height: 18px; }
 
