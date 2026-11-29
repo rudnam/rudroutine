@@ -47,13 +47,14 @@ docker volume create rudroutine-gobuild >/dev/null
 golog=$(mktemp) buildlog=$(mktemp)
 trap 'down; rm -f "$golog" "$buildlog"' EXIT
 
-# Pull the browser image while the app builds, not after: it's large, and a
-# fresh machine (CI) or a new Playwright version has to download it. An image
-# already here is kept: a cloud session's copy trusts its TLS proxy, and a pull
-# would replace it with one that doesn't.
+# Build the browser image (Playwright's, plus a Japanese font) while the app
+# builds, not after: it's large, and a fresh machine (CI) or a new Playwright
+# version has to download it. Once built it's cached. A Playwright image
+# already here is used as it is: a cloud session's copy trusts its TLS proxy,
+# and a pull would replace it with one that doesn't.
 pullpid=''
-if [[ $mode == all || $mode == e2e ]] && ! docker image inspect "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" >/dev/null 2>&1; then
-  dc --profile e2e pull -q e2e >/dev/null 2>&1 & pullpid=$!
+if [[ $mode == all || $mode == e2e ]] && ! docker image inspect "rudroutine-e2e:${PW_VERSION}" >/dev/null 2>&1; then
+  dc --profile e2e build -q e2e >/dev/null 2>&1 & pullpid=$!
 fi
 
 status=0
@@ -75,7 +76,7 @@ else
     # app builds and the browser tests run. Their output is shown when they finish.
     dc --profile go run --rm gotest >"$golog" 2>&1 & gopid=$!
   fi
-  wait "$pullpid" || true   # if the pull failed, the up below pulls again
+  wait "$pullpid" || true   # if the build failed, the up below builds again
   # Reinstall only when node_modules is missing or out of date.
   if ! dc --profile e2e up -d --no-deps e2e >/dev/null 2>&1 ||
      ! dc --profile e2e exec -T e2e sh -c \
