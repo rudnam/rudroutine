@@ -14,6 +14,14 @@ const res = `${root}/android/app/src/main/res`;
 const foreground = square
   .replace(/<rect id="tile"[^>]*\/>/, '')
   .replace('viewBox="0 0 512 512"', 'viewBox="-128 -128 768 768"');
+// Android 13's themed icon: the same foreground, which the launcher tints with one colour,
+// keeping only how opaque each pixel is. So lightness becomes opacity: the white cup and
+// the foam come out solid, the coffee faint, with its swirls and the foam's soft edge as
+// texture. (The notification icon, which must be flat, is drawable/ic_notification.)
+const monochrome = foreground.replace(/^<svg([^>]*)>/, '<svg$1><defs><filter id="mono" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">'
+  + '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .26 .88 .09 0 -.32"/>'
+  + '<feComposite in2="SourceGraphic" operator="in"/></filter></defs><g filter="url(#mono)">')
+  .replace(/<\/svg>\s*$/, '</g></svg>');
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 // [file, svg, canvas px]
@@ -26,6 +34,7 @@ const jobs = [
 ];
 for (const [d, x] of Object.entries(densities)) {
   jobs.push([`${res}/mipmap-${d}/ic_launcher_foreground.png`, foreground, 108 * x]);
+  jobs.push([`${res}/mipmap-${d}/ic_launcher_monochrome.png`, monochrome, 108 * x]);
 }
 
 const browser = await chromium.launch();

@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13's themed icon and the reminder's notification icon, which the system tints:
-     the latte of web/public/icon.svg in solid shapes. The cup's rim, its handle, and the
-     coffee with the poured tick cut out of it, on the same geometry as the colour icon. -->
+<!-- The reminder's notification icon, which the system draws flat in one colour: the latte of
+     web/public/icon.svg in solid shapes, cropped to fill the icon. The cup's rim, its handle, and
+     the coffee with a tick cut out of it (even, so it holds at a status bar's 24dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
+    <group android:translateX="-26" android:translateY="-26">
     <path
         android:fillColor="#000000"
         android:fillType="evenOdd"
@@ -19,4 +20,5 @@
         android:fillColor="#000000"
         android:fillType="evenOdd"
         android:pathData="M49.36,38.6a15.4,15.4 0,1 0,0.01 0M42.17,52.76L46.13,56.72L56.42,45.02A2.95,2.95 0,0 1,60.86,48.92L48.48,62.98A2.95,2.95 0,0 1,44.18,63.12L37.99,56.93A2.95,2.95 0,0 1,42.17,52.76Z" />
+    </group>
 </vector>
