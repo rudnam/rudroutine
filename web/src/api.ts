@@ -187,6 +187,9 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // A change sent as the page goes away (a removal whose "Undo" ran out as
+    // the tab closed, a tick just before) still reaches the server.
+    keepalive: true,
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);

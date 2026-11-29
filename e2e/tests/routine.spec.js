@@ -173,7 +173,9 @@ test('delete a routine, undo, then delete it for good', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Evening' })).toBeVisible();
   await (await openEditor(page, 'Evening')).getByRole('button', { name: 'Delete routine' }).click();
   // Leaving the page sends it.
+  const deleted = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/routines/'));
   await page.getByRole('link', { name: 'Today' }).click();
+  expect((await deleted).status()).toBe(204);
   await page.reload();
   await page.getByRole('link', { name: 'Routines' }).click();
   await expect(page.getByRole('article', { name: 'Morning' })).toBeVisible();
