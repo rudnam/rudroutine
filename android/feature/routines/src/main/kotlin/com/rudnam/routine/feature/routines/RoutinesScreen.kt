@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -61,12 +63,14 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -243,6 +247,18 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
     val colors = RoutineTheme.colors
     var newItem by rememberSaveable(routine.id) { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
+    // Each item added pushes the field down a row: while typing in it, it's brought back above the keyboard.
+    val addRow = remember { BringIntoViewRequester() }
+    var typing by remember { mutableStateOf(false) }
+    LaunchedEffect(routine.items.size) {
+        if (!typing) return@LaunchedEffect
+        withFrameNanos { }
+        addRow.bringIntoView()
+    }
+    fun addItem() {
+        actions?.addItem(routine, newItem)
+        newItem = ""
+    }
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     val meta = listOf(
         stringResource(R.string.feature_routines_from, clock.format(routine.startsAt)),
@@ -329,23 +345,17 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
                     }
                 }
                 HorizontalDivider(color = colors.border)
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.bringIntoViewRequester(addRow).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = newItem,
                         onValueChange = { newItem = it.take(60) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).onFocusChanged { typing = it.isFocused },
                         placeholder = { Text(stringResource(R.string.feature_routines_add_item)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = {
-                            actions?.addItem(routine, newItem)
-                            newItem = ""
-                        }),
+                        keyboardActions = KeyboardActions(onDone = { addItem() }),
                     )
-                    Button(onClick = {
-                        actions?.addItem(routine, newItem)
-                        newItem = ""
-                    }, enabled = newItem.isNotBlank()) { Text(stringResource(R.string.feature_routines_add)) }
+                    Button(onClick = { addItem() }, enabled = newItem.isNotBlank()) { Text(stringResource(R.string.feature_routines_add)) }
                 }
                 // No "Are you sure?": it can be undone for a few seconds.
                 TextButton(onClick = { actions?.deleteRoutine(routine) }, contentPadding = PaddingValues(0.dp)) {

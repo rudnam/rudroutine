@@ -10,7 +10,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.NavigationBar
@@ -84,7 +86,9 @@ fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
         bottomBar = { TabBar(nav) },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
+        // The keyboard covers the tab bar, then the screen above it: the screen
+        // shrinks by the part above the tab bar, so a focused field stays in sight.
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().statusBarsPadding()) {
             updates?.let { UpdateNotice(it) }
             NavHost(
                 nav,
