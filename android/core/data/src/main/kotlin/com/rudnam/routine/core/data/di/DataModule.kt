@@ -3,7 +3,7 @@ package com.rudnam.routine.core.data.di
 import com.rudnam.routine.core.data.repository.AuthRepository
 import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.data.repository.ServerAuthRepository
-import com.rudnam.routine.core.data.repository.ServerRoutineRepository
+import com.rudnam.routine.core.data.repository.LocalRoutineRepository
 import com.rudnam.routine.core.data.repository.ServerUserRepository
 import com.rudnam.routine.core.data.repository.UserRepository
 import com.rudnam.routine.core.data.sync.OutboxScheduler
@@ -17,7 +17,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal interface DataModule {
     @Binds
-    fun routineRepository(impl: ServerRoutineRepository): RoutineRepository
+    fun routineRepository(impl: LocalRoutineRepository): RoutineRepository
 
     @Binds
     fun userRepository(impl: ServerUserRepository): UserRepository

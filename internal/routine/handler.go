@@ -49,6 +49,7 @@ func (h *Handler) Register(mux *http.ServeMux, requireUser func(http.Handler) ht
 	handle("DELETE /api/items/{id}", h.archiveItem)
 	handle("GET /api/settings", h.settings)
 	handle("PUT /api/settings", h.updateSettings)
+	handle("POST /api/sync", h.sync)
 }
 
 // settingsFor returns the user's settings, setting them up on first use
