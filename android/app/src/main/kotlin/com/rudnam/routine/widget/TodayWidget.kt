@@ -318,13 +318,18 @@ object WidgetUpdater {
             val finished = if (routine?.finished == true) 1 else 0
             // Done: the bright sun (or moon) grows in, as on the web app's Today. Only a change
             // animates: unchanged, both views show what's shown, and which is in front doesn't matter.
+            val down = if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun
             if (drawn.changed("sun", finished)) {
-                v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+                v.setImageViewResource(R.id.sun, down)
+                v.setImageViewResource(R.id.sun_up, up)
                 v.setDisplayedChild(R.id.sun_flip, finished)
             } else {
-                v.setImageViewResource(R.id.sun, if (finished == 1) up else if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+                // Both views show what's shown: what was last noted can differ from what's on the
+                // screen (the app killed before the note was kept), and then either may be in front.
+                val shown = if (finished == 1) up else down
+                v.setImageViewResource(R.id.sun, shown)
+                v.setImageViewResource(R.id.sun_up, shown)
             }
-            v.setImageViewResource(R.id.sun_up, up)
         }
         if (look == WidgetLook.GLASS) return
         val ink = ink(context, sky)
@@ -405,9 +410,14 @@ object WidgetUpdater {
         val ticked = if (done) 1 else 0
         if (drawn.changed("tick", ticked)) {
             v.setImageViewResource(R.id.tick_off, R.drawable.widget_tick_off)
+            v.setImageViewResource(R.id.tick_on, R.drawable.widget_tick_on)
             v.setDisplayedChild(R.id.tick_flip, ticked)
         } else {
-            v.setImageViewResource(R.id.tick_off, if (done) R.drawable.widget_tick_on else R.drawable.widget_tick_off)
+            // Both views show the tick as it is, so a filled one left in front (what was noted
+            // differing from the screen) can't keep a tick on an item that isn't done.
+            val shown = if (done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
+            v.setImageViewResource(R.id.tick_off, shown)
+            v.setImageViewResource(R.id.tick_on, shown)
         }
         v.setViewVisibility(R.id.tick_flip, if (tick == null && !done) View.GONE else View.VISIBLE)
         if (tick != null) {
