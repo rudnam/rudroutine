@@ -44,7 +44,10 @@
 .as-widget::before { width: 52px; height: 52px; right: 16px; --sun-top: 30px; }
 .as-widget .progress { margin-top: 8px; }
 .as-widget .sheet { border-radius: 18px; padding: 2px 12px 6px; }
-.as-widget .finished { margin: 4px 0 6px; padding: 8px 12px; font-size: 0.9375rem; }
+/* As on Android, nothing moves: no drawn ticks, rolling count or rising sun. */
+.as-widget, .as-widget *, .as-widget::before, .as-widget::after { transition: none !important; animation: none !important; }
+/* "Morning done.": the widget's footer, a plain line under the items. */
+.as-widget .finished { margin: 0; padding: 6px 0 4px; background: none; border-radius: 0; font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
 /* "Morning done." has its room from the start (a widget doesn't change size). */
 .as-widget .finished:not(.shown) { visibility: hidden; }
 .as-widget label.item, .landing span.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 0.9375rem; }

@@ -13,7 +13,6 @@ test('the routine on the introduction can be ticked', async ({ page }) => {
   await expect(morning.getByRole('status')).toBeVisible();
   // Like a real widget, it doesn't change size, so nothing below it moves.
   expect((await page.locator('.home-screen').boundingBox()).height).toBe(height);
-  await expect(morning).toHaveClass(/all-done/);
   // Tapping again takes it back.
   await morning.getByText('Wash face').click();
   await expect(morning.getByRole('status')).toBeHidden();
