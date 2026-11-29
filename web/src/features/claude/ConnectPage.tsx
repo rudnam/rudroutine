@@ -77,8 +77,8 @@ export function ConnectPage({ route, email }: { route: Route; email: string }) {
           </ul>
           <p className="muted hint-text">
             {client.read_only
-              ? t("It's read-only: it can't change anything. You can disconnect it at any time in Routines → Claude.")
-              : t("It can't see your password. You can disconnect it at any time in Routines → Claude.")}
+              ? t("It's read-only: it can't change anything. You can disconnect it at any time in Settings → Claude.")
+              : t("It can't see your password. You can disconnect it at any time in Settings → Claude.")}
           </p>
           <p className="muted hint-text">{tx("You'll go back to {host}.", { host: <strong>{client.redirect_host}</strong> })}</p>
           <div className="row end">

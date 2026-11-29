@@ -2,27 +2,29 @@
    app so it passes the Content-Security-Policy. */
 @font-face { font-family: 'Inter'; src: url('./fonts/inter-variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
-/* Design tokens. Change these to restyle the app; dark mode follows the OS.
+/* Design tokens. Change these to restyle the app. Each colour is
+   light-dark(light, dark): the page follows the device, unless Settings ›
+   Appearance picked one (theme.ts sets <html data-theme>).
    "Sky": the routine you're on is painted the colour of the sky at its start
    time (see .sky below). Everything else is the icon's latte: espresso ink on
    cream, with its terracotta for what's done and what can be pressed. */
 :root {
-  --bg: #f5f0ea;
-  --surface: #fffdfa;
-  --sunken: #ede5db;
-  --text: #2b1d16;
-  --muted: #6f5f54;
-  --border: #e3d8cb;
-  --accent: #b9552f;
-  --accent-text: #ffffff;
-  --accent-soft: #f7e3d8;
-  --done: #b9552f;
-  --done-soft: #ebb79f;
+  --bg: light-dark(#f5f0ea, #1c1512);
+  --surface: light-dark(#fffdfa, #261d18);
+  --sunken: light-dark(#ede5db, #32261f);
+  --text: light-dark(#2b1d16, #f4ece4);
+  --muted: light-dark(#6f5f54, #b5a496);
+  --border: light-dark(#e3d8cb, #3a2d26);
+  --accent: light-dark(#b9552f, #e8906a);
+  --accent-text: light-dark(#ffffff, #1c1512);
+  --accent-soft: light-dark(#f7e3d8, #3e2a21);
+  --done: light-dark(#b9552f, #e8906a);
+  --done-soft: light-dark(#ebb79f, #7a4632);
   /* A deeper crimson than the terracotta, so a warning never reads as "done". */
-  --danger: #9f1d2b;
-  --danger-soft: #f8e0e0;
+  --danger: light-dark(#9f1d2b, #f4a8a0);
+  --danger-soft: light-dark(#f8e0e0, #45222a);
   --hover: rgb(140 110 90 / 0.14);
-  --shadow: 0 8px 24px rgb(43 29 22 / 0.12);
+  --shadow: 0 8px 24px light-dark(rgb(43 29 22 / 0.12), rgb(0 0 0 / 0.4));
   --radius: 22px;
   --radius-sm: 12px;
   --space: 16px;
@@ -40,25 +42,8 @@
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c1512;
-    --surface: #261d18;
-    --sunken: #32261f;
-    --text: #f4ece4;
-    --muted: #b5a496;
-    --border: #3a2d26;
-    --accent: #e8906a;
-    --accent-text: #1c1512;
-    --accent-soft: #3e2a21;
-    --done: #e8906a;
-    --done-soft: #7a4632;
-    --danger: #f4a8a0;
-    --danger-soft: #45222a;
-    --shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-  }
-}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -156,6 +141,14 @@ select.language {
 /* The dark pill behind the current tab; App.tsx places it. */
 .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 999px; background: var(--text); }
 .tabbar.ready .tab-pill { transition: transform 0.24s var(--snap), width 0.24s var(--snap); }
+/* Four tabs on a phone, every one named (as Android's tab bar does): a
+   little tighter, so they fit at 360px. */
+@media (max-width: 719px) {
+  .tabbar { gap: 0; padding: 5px; }
+  .tabbar a { gap: 4px; padding: 9px 8px; font-size: 0.8125rem; letter-spacing: -0.01em; }
+  .tabbar a .icon { width: 16px; height: 16px; }
+  .tab-pill { top: 5px; bottom: 5px; }
+}
 
 /* Today */
 .day-bar { display: flex; align-items: center; gap: 2px; margin: 0 -4px -4px; color: var(--muted); }
@@ -166,23 +159,24 @@ select.language {
    time, with the sun (or the moon) at about that height. --sky-ink is the
    text on it. TodayPage sets data-sky from starts_at. */
 .sky {
-  --sky: linear-gradient(180deg, #f5bfa8 0%, #f9d9c3 45%, #fcebdd 100%);
-  --sky-ink: var(--text); --sky-label: #7a4e45; --sky-track: rgb(43 29 22 / 0.14); --meter: var(--done);
-  --sun: #ffe7b0; --sun-top: 54px;
+  --sky: linear-gradient(180deg, light-dark(#f5bfa8, #6b4148) 0%, light-dark(#f9d9c3, #5c3b44) 45%, light-dark(#fcebdd, #4a3340) 100%);
+  --sky-ink: light-dark(#2b1d16, #f6eeee); --sky-label: light-dark(#7a4e45, #e6b8ad);
+  --sky-track: light-dark(rgb(43 29 22 / 0.14), rgb(255 255 255 / 0.2)); --meter: var(--done);
+  --sun: light-dark(#ffe7b0, #f2c98f); --sun-top: 54px;
   position: relative; overflow: hidden; border-radius: 28px; padding: 0 6px 6px;
   background: var(--sky); color: var(--sky-ink);
 }
-.sky[data-sky='day'] { --sky: linear-gradient(180deg, #a9d2ee 0%, #cfe6f6 45%, #e8f3fb 100%); --sky-label: #34566e; --sun: #fff6d6; --sun-top: 16px; }
-.sky[data-sky='dusk'] { --sky: linear-gradient(180deg, #bba6e0 0%, #e2b9d3 50%, #f4d3cf 100%); --sky-label: #5d4672; --sun: #ffd1b0; --sun-top: 66px; }
-.sky[data-sky='night'] {
-  --sky: linear-gradient(180deg, #252a5c 0%, #343b7a 60%, #414889 100%);
-  --sky-ink: #eef0ff; --sky-label: #aeb5e8; --sky-track: rgb(255 255 255 / 0.2); --meter: #e8906a;
+.sky[data-sky='day'] {
+  --sky: linear-gradient(180deg, light-dark(#a9d2ee, #2b5580) 0%, light-dark(#cfe6f6, #244568) 45%, light-dark(#e8f3fb, #1d3554) 100%);
+  --sky-label: light-dark(#34566e, #a7cbe6); --sun: light-dark(#fff6d6, #f5e7b8); --sun-top: 16px;
 }
-@media (prefers-color-scheme: dark) {
-  .sky { --sky: linear-gradient(180deg, #6b4148 0%, #4a3340 100%); --sky-ink: #f6eeee; --sky-label: #e6b8ad; --sky-track: rgb(255 255 255 / 0.2); --sun: #f2c98f; }
-  .sky[data-sky='day'] { --sky: linear-gradient(180deg, #2b5580 0%, #1d3554 100%); --sky-label: #a7cbe6; --sun: #f5e7b8; }
-  .sky[data-sky='dusk'] { --sky: linear-gradient(180deg, #4a3768 0%, #3a2d55 100%); --sky-label: #d0b8e8; --sun: #f0b69a; }
-  .sky[data-sky='night'] { --sky: linear-gradient(180deg, #12153a 0%, #1e2352 100%); }
+.sky[data-sky='dusk'] {
+  --sky: linear-gradient(180deg, light-dark(#bba6e0, #4a3768) 0%, light-dark(#e2b9d3, #42325e) 50%, light-dark(#f4d3cf, #3a2d55) 100%);
+  --sky-label: light-dark(#5d4672, #d0b8e8); --sun: light-dark(#ffd1b0, #f0b69a); --sun-top: 66px;
+}
+.sky[data-sky='night'] {
+  --sky: linear-gradient(180deg, light-dark(#252a5c, #12153a) 0%, light-dark(#343b7a, #191d47) 60%, light-dark(#414889, #1e2352) 100%);
+  --sky-ink: #eef0ff; --sky-label: #aeb5e8; --sky-track: rgb(255 255 255 / 0.2); --meter: #e8906a;
 }
 .sky::before {
   content: ''; position: absolute; right: 30px; top: var(--sun-top); width: 64px; height: 64px; border-radius: 50%;
@@ -277,6 +271,7 @@ button.folded:hover { background: var(--sunken); }
 .cell.none { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); }
 .cell.off { background: repeating-linear-gradient(45deg, var(--sunken), var(--sunken) 3px, var(--border) 3px, var(--border) 5px); }
 .cell.empty { background: var(--sunken); opacity: 0.5; }
+.cell.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.45; }
 .cell.future { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.6; }
 .cell.today { outline: 2px solid var(--text); outline-offset: 1px; }
 .legend { margin: 0; font-size: 0.75rem; }
@@ -290,9 +285,95 @@ button.folded:hover { background: var(--sunken); }
 .edit-items { list-style: none; margin: 0; padding: 0; }
 .edit-items li { gap: 2px; border-top: 1px solid var(--border); padding: 4px 0; }
 input.plain { background: none; padding: 8px 6px; }
-.edit-items li > input.plain { margin-left: -7px; }
+.edit-items li > input.plain { margin-left: -2px; }
 .edit-items .icon-button { color: var(--muted); }
 .edit-items .icon-button .icon { width: 18px; height: 18px; }
+/* Dragging an item: the handle grabs (touch-action: the finger drags the
+   row, not the page); the row lifts and the others make room. */
+.edit-items .grip { cursor: grab; touch-action: none; margin-left: -10px; }
+.edit-items .grip .icon { stroke-width: 3.2; }
+.edit-items li { position: relative; background: var(--surface); }
+.edit-items.reordering li { transition: transform 0.16s var(--snap); }
+.edit-items.reordering, .edit-items.reordering .grip { cursor: grabbing; }
+.edit-items li.dragging {
+  z-index: 2; transition: none; border-radius: var(--radius-sm); border-top-color: transparent;
+  box-shadow: var(--shadow);
+}
+.edit-items li.dragging + li { border-top-color: var(--border); }
+
+/* A routine on the Routines page: a row saying what it is, which opens
+   into its editor. */
+.card.editor { padding: 0; }
+button.routine-summary {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 18px 20px;
+  background: none; color: var(--text); font-weight: 400; border-radius: var(--radius);
+}
+button.routine-summary:hover { background: var(--sunken); }
+.editor.open > button.routine-summary { border-radius: var(--radius) var(--radius) 0 0; }
+.routine-summary .routine-name { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.routine-summary .swatch { width: 18px; height: 18px; }
+.chevron { display: grid; color: var(--muted); transition: transform 0.2s var(--snap); }
+.editor.open .chevron { transform: rotate(180deg); }
+.editor-body { padding: 4px 20px 20px; animation: unfold 0.2s var(--snap); }
+.editor-body > button.link.danger { margin-left: -6px; }
+
+/* The days of the week a routine is on: seven round toggles. */
+.weekdays { display: flex; gap: 6px; flex-wrap: wrap; }
+.weekdays button {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; font-weight: 600; font-size: 0.875rem;
+  background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--border);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.weekdays button:hover:not(.on) { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.weekdays button.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* "Removed Shower · Undo": above the phone's tab bar, at the bottom on a computer. */
+.toast {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  bottom: calc(92px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 440px);
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 16px;
+  background: var(--text); color: var(--surface); box-shadow: var(--shadow); animation: rise 0.2s var(--ease-out);
+}
+.toast button.link { color: light-dark(#f2b79a, #b9552f); font-weight: 700; padding: 8px 12px; }
+@media (min-width: 720px) { .toast { bottom: 28px; } }
+
+/* Adding a routine: a dashed slot where the next card goes, which opens
+   into the form. */
+button.add-routine {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  padding: 18px; border-radius: var(--radius); background: none; color: var(--muted);
+  box-shadow: inset 0 0 0 1.5px var(--border); border: 0; outline-offset: 2px;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+button.add-routine:hover { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px transparent; }
+button.add-routine:active { transform: scale(0.99); }
+.new-routine { box-shadow: 0 0 0 2px var(--accent-soft); animation: unfold 0.24s var(--snap); }
+.new-routine .times input[type='time'] { min-height: 46px; }
+.draft-items { list-style: none; margin: 0; padding: 0; font-weight: 400; font-size: 1rem; }
+.draft-items li { gap: 10px; padding: 2px 0; border-bottom: 1px solid var(--border); animation: rise 0.2s var(--ease-out); }
+.draft-items li:first-child { border-top: 1px solid var(--border); }
+.draft-items .icon-button { color: var(--muted); width: 34px; height: 34px; }
+.draft-items .grip { cursor: grab; touch-action: none; margin-left: -8px; }
+.draft-items .grip .icon { stroke-width: 3.2; }
+.draft-items li { position: relative; background: var(--surface); }
+.draft-items.reordering li { transition: transform 0.16s var(--snap); }
+.draft-items li.dragging { z-index: 2; transition: none; border-radius: var(--radius-sm); box-shadow: var(--shadow); }
+.draft-items .icon-button .icon { width: 16px; height: 16px; }
+.field .hint-text { font-weight: 400; }
+/* The routine just made lights up once. */
+.editor.just-made { animation: made 1.6s var(--ease-out); }
+@keyframes made { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+
+/* A choice of a few, side by side (Appearance). */
+.segmented { display: flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--bg); align-self: flex-start; max-width: 100%; }
+.segmented label {
+  position: relative; padding: 8px 18px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.875rem;
+  color: var(--muted); white-space: nowrap; transition: background 0.15s, color 0.15s;
+}
+.segmented label:hover:not(.on) { color: var(--text); }
+.segmented label.on { background: var(--text); color: var(--surface); }
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Deleting the account: the one red button. */
 button.danger-fill { background: var(--danger); color: var(--surface); }

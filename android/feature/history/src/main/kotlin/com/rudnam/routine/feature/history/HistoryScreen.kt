@@ -1,5 +1,7 @@
 package com.rudnam.routine.feature.history
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +128,7 @@ private fun RoutineCard(routine: RoutineHistory, today: LocalDate) {
                 }
             }
             Calendar(routine.days, today)
-            Legend()
+            Legend(rest = routine.days.any { it.rest })
             if (routine.mostMissed.isNotEmpty()) {
                 Text(stringResource(R.string.feature_history_missed_most), style = MaterialTheme.typography.titleSmall)
                 Column {
@@ -155,6 +157,7 @@ private fun Calendar(days: List<DayResult>, today: LocalDate) {
     val first = lastSunday.minusDays(WEEKS * 7L - 1)
     val doneOf = stringResource(R.string.feature_history_done_of)
     val notToday = stringResource(R.string.feature_history_not_today)
+    val restDay = stringResource(R.string.feature_history_rest)
     Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DayOfWeek.entries.forEach {
@@ -176,6 +179,8 @@ private fun Calendar(days: List<DayResult>, today: LocalDate) {
                     val (fill, kind) = when {
                         future -> Color.Transparent to null
                         r == null -> colors.sunken.copy(alpha = 0.45f) to null
+                        // Not a day it's on: an empty outline, as a day to come.
+                        r.rest -> Color.Transparent to restDay
                         r.off -> colors.border to notToday
                         r.total == 0 -> colors.sunken to null
                         r.all -> colors.done to doneOf.format(r.done, r.total)
@@ -184,7 +189,7 @@ private fun Calendar(days: List<DayResult>, today: LocalDate) {
                     }
                     val label = dayFormat.withLocale(locale).format(day) + (kind?.let { ": $it" } ?: "")
                     var cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(fill)
-                    if (future || (r != null && !r.off && r.done == 0)) cell = cell.border(1.dp, colors.border, RoundedCornerShape(6.dp))
+                    if (future || (r != null && (r.rest || !r.off) && r.done == 0)) cell = cell.border(1.dp, colors.border, RoundedCornerShape(6.dp))
                     if (day == today) cell = cell.border(2.dp, colors.text, RoundedCornerShape(6.dp))
                     Box(cell.semantics { contentDescription = label })
                 }
@@ -193,18 +198,23 @@ private fun Calendar(days: List<DayResult>, today: LocalDate) {
     }
 }
 
+/** What the cells mean; with [rest], also the days of the week the routine isn't on (as on the website). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Legend() {
+private fun Legend(rest: Boolean) {
     val colors = RoutineTheme.colors
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOfNotNull(
             colors.done to R.string.feature_history_all,
             colors.doneSoft to R.string.feature_history_some,
             colors.sunken to R.string.feature_history_none,
             colors.border to R.string.feature_history_not_today,
+            (Color.Transparent to R.string.feature_history_rest_legend).takeIf { rest },
         ).forEach { (c, label) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(c))
+                var swatch = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(c)
+                if (c == Color.Transparent) swatch = swatch.border(1.dp, colors.border, RoundedCornerShape(3.dp))
+                Box(swatch)
                 Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = colors.muted)
             }
         }

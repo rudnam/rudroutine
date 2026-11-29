@@ -37,19 +37,9 @@ class MainActivity : AppCompatActivity() {
         PlayUpdates(AppUpdateManagerFactory.create(this), getSharedPreferences("updates", MODE_PRIVATE))
     }
 
-    override fun onStart() {
-        super.onStart()
-        updates.listen()
-    }
-
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch { updates.check() }
-    }
-
-    override fun onStop() {
-        updates.stopListening()
-        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

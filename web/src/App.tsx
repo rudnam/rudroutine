@@ -7,6 +7,7 @@ import { ResetPasswordForm } from './components/ResetPasswordForm';
 import { ConnectPage, rememberConnect, resumeConnect } from './features/claude/ConnectPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { RoutinesPage } from './features/routines/RoutinesPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { t, tx, useLanguage } from './i18n';
 import { initialNotice, type Notice } from './notice';
@@ -107,7 +108,8 @@ export function App() {
               </button>
             </>
           )}
-          <LanguagePicker />
+          {/* Signed in, it's in Settings. */}
+          {session.status !== 'signed-in' && <LanguagePicker />}
         </span>
       </header>
       <main className="page">
@@ -153,7 +155,9 @@ export function App() {
             ) : route.page === 'history' ? (
               <HistoryPage />
             ) : route.page === 'routines' ? (
-              <RoutinesPage
+              <RoutinesPage startNew={route.params.has('new')} />
+            ) : route.page === 'settings' ? (
+              <SettingsPage
                 me={session.me}
                 onDeleted={() =>
                   setSession({ status: 'signed-out', notice: { message: t('Your account and everything in it were deleted.'), ok: true } })
@@ -170,15 +174,16 @@ export function App() {
 }
 
 /**
- * Today, History and Routines. It lives in the top bar: on a computer it
- * stays there, between the name and the account; on a phone the CSS floats
- * it at the bottom, where the thumb is.
+ * Today, History, Routines and Settings. It lives in the top bar: on a
+ * computer it stays there, between the name and the account; on a phone the
+ * CSS floats it at the bottom, where the thumb is.
  */
 function TabBar({ page }: { page: string }) {
   const tabs: { page: string; label: string; icon: IconName }[] = [
     { page: 'home', label: t('Today'), icon: 'today' },
     { page: 'history', label: t('History'), icon: 'history' },
     { page: 'routines', label: t('Routines'), icon: 'routines' },
+    { page: 'settings', label: t('Settings'), icon: 'settings' },
   ];
   const current = tabs.some((tab) => tab.page === page) ? page : 'home';
 
@@ -211,7 +216,7 @@ function TabBar({ page }: { page: string }) {
       {tabs.map((tab) => (
         <a key={tab.page} href={`#/${tab.page === 'home' ? '' : tab.page}`} aria-current={current === tab.page ? 'page' : undefined}>
           <Icon name={tab.icon} />
-          {tab.label}
+          <span className="tab-label">{tab.label}</span>
         </a>
       ))}
     </nav>

@@ -16,6 +16,7 @@ import com.rudnam.routine.core.network.model.NetworkMe
 import com.rudnam.routine.core.network.model.NetworkName
 import com.rudnam.routine.core.network.model.NetworkOrder
 import com.rudnam.routine.core.network.model.NetworkRoutine
+import com.rudnam.routine.core.network.model.NetworkConnection
 import com.rudnam.routine.core.network.model.NetworkRoutineInput
 import com.rudnam.routine.core.network.model.NetworkSettings
 import com.rudnam.routine.core.network.model.NetworkToday
@@ -63,6 +64,9 @@ private interface RoutineApi {
     @DELETE("api/items/{id}") suspend fun removeItem(@Path("id") id: Long): Response<Unit>
     @GET("api/settings") suspend fun settings(): NetworkSettings
     @PUT("api/settings") suspend fun updateSettings(@Body body: NetworkSettings): NetworkSettings
+
+    @GET("api/mcp/tokens") suspend fun connections(): List<NetworkConnection>
+    @DELETE("api/mcp/tokens/{id}") suspend fun disconnect(@Path("id") id: Long): Response<Unit>
 }
 
 @Singleton
@@ -111,4 +115,6 @@ internal class RetrofitRoutineNetwork @Inject constructor(retrofit: Retrofit, pr
     override suspend fun removeItem(id: Long) = empty { removeItem(id) }
     override suspend fun settings() = call { settings() }
     override suspend fun updateSettings(settings: NetworkSettings) = call { updateSettings(settings) }
+    override suspend fun connections() = call { connections() }
+    override suspend fun disconnect(id: Long) = empty { disconnect(id) }
 }

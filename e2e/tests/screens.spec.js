@@ -49,6 +49,53 @@ for (const [name, viewport] of [
     await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
     await shot('5-routines');
 
+    // A routine opened for editing.
+    const first = page.locator('article.editor').first();
+    await first.locator('.routine-summary').click();
+    await expect(first.getByLabel('Routine name')).toBeVisible();
+    await first.scrollIntoViewIfNeeded();
+    await first.screenshot({ path: test.info().outputPath(`${name}-5a-routine-open.png`), animations: 'disabled' });
+
+    // Dragging an item, caught halfway.
+    const grip = await first.locator('.grip').nth(2).boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y - grip.height * 1.3, { steps: 6 });
+    await first.screenshot({ path: test.info().outputPath(`${name}-5b-dragging.png`) });
+    await page.mouse.up();
+
+    // Taking an item out, with the offer to undo it.
+    await first.getByRole('button', { name: /^Remove / }).first().click();
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath(`${name}-5c-undo.png`), animations: 'disabled' });
+    await page.getByRole('button', { name: 'Undo' }).click();
+
+    // Making a routine: the form, with a few items drafted.
+    await page.getByRole('button', { name: 'Add a routine' }).click();
+    const form = page.getByRole('article', { name: 'New routine' });
+    await form.getByLabel('Name').fill('Gym');
+    for (const item of ['Pack shoes', 'Fill water bottle', 'Towel']) {
+      await form.getByLabel('New item').fill(item);
+      await form.getByLabel('New item').press('Enter');
+    }
+    await form.getByLabel('Remind me').check();
+    await form.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath(`${name}-6-new-routine.png`), animations: 'disabled' });
+    await form.getByRole('button', { name: 'Cancel' }).click();
+
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await shot('6b-settings');
+
+    // The other theme from the device's (light here), picked in Appearance.
+    await page.getByRole('article', { name: 'Appearance' }).getByRole('radiogroup').getByText('Dark', { exact: true }).click();
+    await page.goto('/app/');
+    await expect(page.locator('article.routine.main')).toBeVisible();
+    await shot('7-today-dark');
+    await page.getByRole('link', { name: 'Routines' }).click();
+    await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
+    await shot('8-routines-dark');
+
     // Nothing may overflow sideways.
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

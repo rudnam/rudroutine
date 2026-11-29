@@ -14,7 +14,7 @@ function parse(): Route {
 }
 
 /** The tabs, left to right: going to one further right slides the page left. */
-const tabOrder = ['home', 'history', 'routines'];
+const tabOrder = ['home', 'history', 'routines', 'settings'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Which way a move between two pages goes, for the slide: see styles.css. */

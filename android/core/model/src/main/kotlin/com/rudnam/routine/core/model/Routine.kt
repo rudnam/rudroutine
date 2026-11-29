@@ -1,5 +1,6 @@
 package com.rudnam.routine.core.model
 
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -12,10 +13,16 @@ data class AuthOptions(val google: Boolean, val demo: Boolean, val reset: Boolea
 
 data class Item(val id: Long, val name: String)
 
+/** Every day of the week, as the API numbers them: 1 (Monday) to 7 (Sunday), as [DayOfWeek.getValue]. */
+val EveryDay: Set<Int> = (1..7).toSet()
+
+/** Whether [weekdays] (1 Monday … 7 Sunday) include [day]'s day of the week. */
+fun onDay(weekdays: Set<Int>, day: LocalDate): Boolean = day.dayOfWeek.value in weekdays
+
 /**
  * A routine: an ordered checklist ticked once a day. From [startsAt] it's the
  * one the app opens to; at [nudgeAt] (if set) the phone reminds you once, if
- * it isn't done.
+ * it isn't done. It's on the days of the week in [weekdays] only.
  */
 data class Routine(
     val id: Long,
@@ -23,6 +30,7 @@ data class Routine(
     val startsAt: LocalTime,
     val nudgeAt: LocalTime?,
     val items: List<Item>,
+    val weekdays: Set<Int> = EveryDay,
 )
 
 data class DayItem(val id: Long, val name: String, val done: Boolean)
@@ -35,6 +43,7 @@ data class DayRoutine(
     val nudgeAt: LocalTime?,
     val off: Boolean,
     val items: List<DayItem>,
+    val weekdays: Set<Int> = EveryDay,
 ) {
     val doneCount: Int get() = items.count { it.done }
 
@@ -55,6 +64,8 @@ data class Today(
     val routines: List<DayRoutine>,
     /** When the user's day starts (04:00 by default); routines are in the day's order from it. */
     val dayStartsAt: LocalTime = LocalTime.of(4, 0),
+    /** The routines not on [day]'s day of the week. */
+    val resting: List<Routine> = emptyList(),
 ) {
     val current: DayRoutine? get() = routines.firstOrNull { it.id == currentRoutineId } ?: routines.firstOrNull()
 
@@ -73,17 +84,26 @@ data class Today(
         return routines.lastOrNull { (minutes(it.startsAt) - start + 1440) % 1440 <= at } ?: routines.first()
     }
 
-    /** As it is at [now]: on a new day, the same routines with nothing ticked or set aside yet. */
+    /**
+     * As it is at [now]: on a new day, the routines on that day of the week
+     * (from today's and the resting ones) with nothing ticked or set aside yet.
+     */
     fun asOf(now: LocalDateTime): Today {
         val d = dayAt(now)
         if (d <= day) return this
-        return copy(day = d, routines = routines.map { r -> r.copy(off = false, items = r.items.map { it.copy(done = false) }) })
+        val all = routines.map { r -> r.copy(off = false, items = r.items.map { it.copy(done = false) }) } +
+            resting.map { r -> DayRoutine(r.id, r.name, r.startsAt, r.nudgeAt, false, r.items.map { DayItem(it.id, it.name, false) }, r.weekdays) }
+        val start = minutes(dayStartsAt)
+        val on = all.filter { onDay(it.weekdays, d) }.sortedBy { (minutes(it.startsAt) - start + 1440) % 1440 }
+        val rest = all.filterNot { onDay(it.weekdays, d) }.map { r -> Routine(r.id, r.name, r.startsAt, r.nudgeAt, r.items.map { Item(it.id, it.name) }, r.weekdays) }
+        return copy(day = d, routines = on, resting = rest)
     }
 
     private fun minutes(t: LocalTime) = t.hour * 60 + t.minute
 }
 
-data class DayResult(val day: LocalDate, val done: Int, val total: Int, val off: Boolean) {
+/** A day in a routine's history; [rest] is a day of the week it isn't on ([off] is true then too). */
+data class DayResult(val day: LocalDate, val done: Int, val total: Int, val off: Boolean, val rest: Boolean = false) {
     val all: Boolean get() = total > 0 && done == total
 }
 
@@ -92,6 +112,12 @@ data class Missed(val itemId: Long, val name: String, val missed: Int, val of: I
 data class RoutineHistory(val id: Long, val name: String, val days: List<DayResult>, val mostMissed: List<Missed>)
 
 data class History(val from: LocalDate, val to: LocalDate, val routines: List<RoutineHistory>)
+
+/**
+ * An app (Claude, Claude Code, …) connected to the account over MCP: set up
+ * on the website (Settings › Claude), listed and disconnected anywhere.
+ */
+data class Connection(val id: Long, val name: String, val since: LocalDate, val lastUsed: LocalDate?, val readOnly: Boolean)
 
 /** When a day starts, and in which time zone. */
 data class DaySettings(val timeZone: String, val dayStartsAt: LocalTime)

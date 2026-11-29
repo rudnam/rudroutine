@@ -83,3 +83,39 @@ func (s Settings) current(rs []Routine, t time.Time) int64 {
 	}
 	return id
 }
+
+// AllWeekdays is every day of the week as a weekday mask: bit 0 is Monday,
+// bit 6 Sunday.
+const AllWeekdays = 0x7f
+
+// weekdayBit is a day's bit in a weekday mask.
+func weekdayBit(day time.Time) int { return 1 << ((int(day.Weekday()) + 6) % 7) }
+
+// onDay says whether a routine is on a day of the week.
+func (r Routine) onDay(day time.Time) bool { return r.weekdays&weekdayBit(day) != 0 }
+
+// weekdayList is a mask's days as ISO numbers, 1 (Monday) to 7 (Sunday).
+func weekdayList(mask int) []int {
+	out := []int{}
+	for i := 0; i < 7; i++ {
+		if mask&(1<<i) != 0 {
+			out = append(out, i+1)
+		}
+	}
+	return out
+}
+
+// WeekdayMask reads ISO day numbers, 1 (Monday) to 7 (Sunday), as a mask.
+func WeekdayMask(days []int) (int, error) {
+	mask := 0
+	for _, d := range days {
+		if d < 1 || d > 7 {
+			return 0, fmt.Errorf("weekdays must be numbers from 1 (Monday) to 7 (Sunday)")
+		}
+		mask |= 1 << (d - 1)
+	}
+	if mask == 0 {
+		return 0, fmt.Errorf("a routine needs at least one day of the week")
+	}
+	return mask, nil
+}

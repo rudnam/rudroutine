@@ -17,6 +17,8 @@ import (
 
 const (
 	maxNameLen = 60
+	// maxNewItems is the most items a routine can be created with.
+	maxNewItems = 50
 	// EditableDays is how far back a day can still be changed.
 	EditableDays = 30
 	// MaxHistory is the most days a history covers.
@@ -65,6 +67,10 @@ type TodayResponse struct {
 	// CurrentRoutineID is the routine whose time it is (0 if there are none).
 	CurrentRoutineID int64        `json:"current_routine_id"`
 	Routines         []DayRoutine `json:"routines"`
+	// Resting are the routines not on this day of the week (their
+	// weekdays), with their items: the phone sets their reminders for the
+	// days they're on, and shows them on such a day before it can ask.
+	Resting []Routine `json:"resting"`
 	// DayStartsAt and TimeZone are the user's settings, so a client (the
 	// phone's widget) can tell when the day or the routine moves on.
 	DayStartsAt string `json:"day_starts_at"`
@@ -93,7 +99,7 @@ func (h *Handler) today(w http.ResponseWriter, r *http.Request) error {
 
 // DayView is a day's routines, with which one it's time for at now.
 func (s *Store) DayView(ctx context.Context, userID int64, st Settings, day, now time.Time) (TodayResponse, error) {
-	rs, err := s.Day(ctx, userID, st, day)
+	rs, resting, err := s.Day(ctx, userID, st, day)
 	if err != nil {
 		return TodayResponse{}, err
 	}
@@ -106,6 +112,7 @@ func (s *Store) DayView(ctx context.Context, userID int64, st Settings, day, now
 		Now:              now.In(st.loc).Format("15:04"),
 		CurrentRoutineID: st.current(plain, now),
 		Routines:         rs,
+		Resting:          resting,
 		DayStartsAt:      st.DayStartsAt,
 		TimeZone:         st.TimeZone,
 	}, nil
@@ -239,6 +246,21 @@ type routineInput struct {
 	Name     string  `json:"name"`
 	StartsAt string  `json:"starts_at"`
 	NudgeAt  *string `json:"nudge_at"`
+	// Weekdays, 1 (Monday) to 7 (Sunday): left out, every day for a new
+	// routine and unchanged for an existing one (older apps don't send it).
+	Weekdays *[]int `json:"weekdays"`
+}
+
+// weekdays is the mask asked for, or nil when it was left out.
+func (in routineInput) weekdays() (*int, error) {
+	if in.Weekdays == nil {
+		return nil, nil
+	}
+	mask, err := WeekdayMask(*in.Weekdays)
+	if err != nil {
+		return nil, httpx.Errorf(http.StatusBadRequest, "%s", err.Error())
+	}
+	return &mask, nil
 }
 
 func (in routineInput) parse() (name string, startsAt int, nudge *int, err error) {
@@ -261,8 +283,14 @@ func (in routineInput) parse() (name string, startsAt int, nudge *int, err error
 	return
 }
 
+// createInput is routineInput with the new routine's first items, if any.
+type createInput struct {
+	routineInput
+	Items []string `json:"items"`
+}
+
 func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
-	var in routineInput
+	var in createInput
 	if err := httpx.ReadJSON(w, r, httpx.MaxBody, &in); err != nil {
 		return err
 	}
@@ -270,14 +298,31 @@ func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if _, err := h.settingsFor(r); err != nil {
-		return err
-	}
-	id, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, nudge)
+	days, err := in.weekdays()
 	if err != nil {
 		return err
 	}
-	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: clockPtr(nudge), Items: []Item{}})
+	mask := AllWeekdays
+	if days != nil {
+		mask = *days
+	}
+	if len(in.Items) > maxNewItems {
+		return httpx.Errorf(http.StatusBadRequest, "a new routine can have up to %d items", maxNewItems)
+	}
+	items := make([]string, len(in.Items))
+	for i, n := range in.Items {
+		if items[i], err = cleanName(n); err != nil {
+			return err
+		}
+	}
+	if _, err := h.settingsFor(r); err != nil {
+		return err
+	}
+	id, made, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, nudge, mask, items)
+	if err != nil {
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: clockPtr(nudge), Weekdays: weekdayList(mask), Items: made})
 	return nil
 }
 
@@ -294,7 +339,11 @@ func (h *Handler) updateRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return noContent(w, h.store.UpdateRoutine(r.Context(), account.UserFrom(r).ID, id, name, startsAt, nudge), "no such routine")
+	days, err := in.weekdays()
+	if err != nil {
+		return err
+	}
+	return noContent(w, h.store.UpdateRoutine(r.Context(), account.UserFrom(r).ID, id, name, startsAt, nudge, days), "no such routine")
 }
 
 func (h *Handler) deleteRoutine(w http.ResponseWriter, r *http.Request) error {

@@ -33,6 +33,8 @@ export interface Routine {
   starts_at: string;
   /** HH:MM: the phone's one reminder if it isn't done by then; null for none. */
   nudge_at: string | null;
+  /** The days of the week it's on: 1 (Monday) to 7 (Sunday). */
+  weekdays: number[];
   items: Item[];
 }
 
@@ -60,6 +62,8 @@ export interface DayResult {
   done: number;
   total: number;
   off: boolean;
+  /** A day of the week the routine isn't on (off is true too). */
+  rest?: boolean;
 }
 
 export interface History {
@@ -108,6 +112,13 @@ export interface RoutineInput {
   name: string;
   starts_at: string;
   nudge_at: string | null;
+  /** Left out: every day for a new routine, unchanged for an existing one. */
+  weekdays?: number[];
+}
+
+/** A new routine can come with its first items, in order. */
+export interface NewRoutineInput extends RoutineInput {
+  items?: string[];
 }
 
 /** An error response from the API; message is safe to show the user. */
@@ -176,6 +187,9 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // A change sent as the page goes away (a removal whose "Undo" ran out as
+    // the tab closed, a tick just before) still reaches the server.
+    keepalive: true,
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
@@ -225,7 +239,7 @@ export const api = {
   history: (days = 35) => request<History>('GET', paths.history(days)),
 
   routines: () => request<Routine[]>('GET', paths.routines()),
-  createRoutine: (r: RoutineInput) => request<Routine>('POST', '/api/routines', r),
+  createRoutine: (r: NewRoutineInput) => request<Routine>('POST', '/api/routines', r),
   updateRoutine: (id: number, r: RoutineInput) => request<void>('PUT', `/api/routines/${id}`, r),
   deleteRoutine: (id: number) => request<void>('DELETE', `/api/routines/${id}`),
   addItem: (routineId: number, name: string) => request<Item>('POST', `/api/routines/${routineId}/items`, { name }),

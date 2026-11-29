@@ -2,6 +2,7 @@
 // installed to a home screen are sent on to /app/.
 import './styles.css';
 import './landing.css';
+import './theme';
 import { language, setLanguage } from './language';
 
 // The hero's widget and the five pictures below show one phone's routines.

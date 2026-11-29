@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import com.rudnam.routine.core.common.Dispatcher
 import com.rudnam.routine.core.common.RoutineDispatchers
 import com.rudnam.routine.core.model.DaySettings
+import com.rudnam.routine.core.model.EveryDay
 import com.rudnam.routine.core.model.History
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.model.Today
@@ -85,9 +86,16 @@ interface RoutineRepository {
 
     suspend fun routines(): Fetched<List<Routine>>
 
-    suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult
+    /** A new routine on [weekdays] (1 Monday … 7 Sunday), with its first [items] in order. */
+    suspend fun createRoutine(
+        name: String,
+        startsAt: LocalTime,
+        nudgeAt: LocalTime?,
+        items: List<String> = emptyList(),
+        weekdays: Set<Int> = EveryDay,
+    ): ChangeResult
 
-    suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult
+    suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?, weekdays: Set<Int>): ChangeResult
 
     suspend fun deleteRoutine(id: Long): ChangeResult
 
@@ -253,11 +261,14 @@ internal class ServerRoutineRepository @Inject constructor(
 
     private fun input(name: String, startsAt: LocalTime, nudgeAt: LocalTime?) = NetworkRoutineInput(name.trim(), startsAt.asClock(), nudgeAt?.asClock())
 
-    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?) =
-        changeRoutines { network.createRoutine(input(name, startsAt, nudgeAt)) }
+    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?, items: List<String>, weekdays: Set<Int>) =
+        changeRoutines {
+            val first = items.map { it.trim() }.filter { it.isNotEmpty() }
+            network.createRoutine(input(name, startsAt, nudgeAt).copy(items = first.ifEmpty { null }, weekdays = weekdays.sorted()))
+        }
 
-    override suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?) =
-        changeRoutines { network.updateRoutine(id, input(name, startsAt, nudgeAt)) }
+    override suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?, weekdays: Set<Int>) =
+        changeRoutines { network.updateRoutine(id, input(name, startsAt, nudgeAt).copy(weekdays = weekdays.sorted())) }
 
     override suspend fun deleteRoutine(id: Long) = changeRoutines { network.deleteRoutine(id) }
 

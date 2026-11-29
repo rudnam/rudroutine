@@ -1,5 +1,6 @@
 package com.rudnam.routine.core.network
 
+import com.rudnam.routine.core.network.model.NetworkConnection
 import com.rudnam.routine.core.network.model.NetworkAuthOptions
 import com.rudnam.routine.core.network.model.NetworkDeleteMe
 import com.rudnam.routine.core.network.model.NetworkHistory
@@ -46,6 +47,10 @@ interface RoutineNetworkDataSource {
     suspend fun removeItem(id: Long)
     suspend fun settings(): NetworkSettings
     suspend fun updateSettings(settings: NetworkSettings): NetworkSettings
+
+    // MCP connections (internal/mcp)
+    suspend fun connections(): List<NetworkConnection>
+    suspend fun disconnect(id: Long)
 }
 
 /** The session has ended (a 401 with a token): signed out. */

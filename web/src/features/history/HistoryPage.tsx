@@ -54,6 +54,12 @@ export function HistoryPage() {
             <p className="legend muted" aria-hidden="true">
               <span className="cell all" /> {t('all')} <span className="cell some" /> {t('some')}{' '}
               <span className="cell none" /> {t('none')} <span className="cell off" /> {t('not today')}
+              {r.days.some((d) => d.rest) && (
+                <>
+                  {' '}
+                  <span className="cell rest" /> {t('day off')}
+                </>
+              )}
             </p>
             {r.most_missed.length > 0 && (
               <div>
@@ -79,7 +85,10 @@ function Cell({ day, result, today, future }: { day: string; result?: DayResult;
   let kind = future ? 'future' : 'empty';
   let label = formatDay(day);
   if (result && !future) {
-    if (result.off) {
+    if (result.rest) {
+      kind = 'rest';
+      label += `: ${t('not on this day of the week')}`;
+    } else if (result.off) {
       kind = 'off';
       label += `: ${t('not today')}`;
     } else if (result.total > 0) {

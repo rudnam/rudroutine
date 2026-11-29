@@ -56,6 +56,15 @@ object RoutineIcons {
     const val calendar = "M4 6.5h16V20H4zM4 10.5h16M8.5 4v4M15.5 4v4"
     const val dot = "M12 12h.01"
     const val plus = "M12 5v14M5 12h14"
+
+    /** Settings: two sliders (not the sun of Today). */
+    const val sliders = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"
+
+    /** A clock face, for times that open a clock. */
+    const val clock = "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 1 0 0-17M12 7.5V12l3 2"
+
+    /** A drag handle: six dots (draw it with a heavier stroke). */
+    const val grip = "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"
     const val up = "M4 17l6-6 4 4 6-7M15 8h5v5"
     const val down = "M4 7l6 6 4-4 6 7M15 16h5v-5"
     const val budgets = "M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z"

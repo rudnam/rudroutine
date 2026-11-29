@@ -160,7 +160,7 @@ export function TodayPage({ demo }: { demo?: boolean }) {
       {today.routines.length === 0 && (
         <div className="card empty">
           <p>{t('No routines yet.')}</p>
-          <a className="button" href="#/routines">
+          <a className="button" href="#/routines?new">
             {t('Make a routine')}
           </a>
         </div>
@@ -196,7 +196,7 @@ export function TodayPage({ demo }: { demo?: boolean }) {
 }
 
 /** The sky at a routine's start time, for its colours: see .sky in styles.css. */
-function sky(startsAt: string): 'dawn' | 'day' | 'dusk' | 'night' {
+export function sky(startsAt: string): 'dawn' | 'day' | 'dusk' | 'night' {
   const hour = Number(startsAt.slice(0, 2));
   if (hour >= 4 && hour < 10) return 'dawn';
   if (hour >= 10 && hour < 16) return 'day';

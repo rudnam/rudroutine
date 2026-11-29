@@ -78,6 +78,8 @@ class OutboxTest {
         override suspend fun routines() = error("unexpected")
         override suspend fun createRoutine(input: com.rudnam.routine.core.network.model.NetworkRoutineInput) = error("unexpected")
         override suspend fun updateRoutine(id: Long, input: com.rudnam.routine.core.network.model.NetworkRoutineInput) = error("unexpected")
+        override suspend fun connections() = error("unexpected")
+        override suspend fun disconnect(id: Long) = error("unexpected")
         override suspend fun deleteRoutine(id: Long) = error("unexpected")
         override suspend fun addItem(routineId: Long, name: String) = error("unexpected")
         override suspend fun reorderItems(routineId: Long, itemIds: List<Long>) = error("unexpected")
