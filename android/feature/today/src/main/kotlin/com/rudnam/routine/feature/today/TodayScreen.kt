@@ -1,14 +1,12 @@
 package com.rudnam.routine.feature.today
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -62,9 +60,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -344,7 +344,7 @@ private fun Sun(sky: Sky, rise: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** The white sheet in the sky: the items, and "Not today" or the "done" line. */
+/** The white sheet in the sky: the items, and "Not today". */
 @Composable
 private fun Sheet(routine: DayRoutine, isToday: Boolean, actions: TodayViewModel?) {
     val colors = RoutineTheme.colors
@@ -367,15 +367,9 @@ private fun Sheet(routine: DayRoutine, isToday: Boolean, actions: TodayViewModel
                 if (i > 0) HorizontalDivider(color = colors.border)
                 ItemRow(item) { done -> actions?.setDone(item.id, done) }
             }
-            AnimatedVisibility(visible = routine.finished, enter = expandVertically() + fadeIn(tween(300, delayMillis = 150))) {
-                Text(
-                    stringResource(R.string.feature_today_finished, routine.name),
-                    Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colors.doneSoft.copy(alpha = 0.45f))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    color = colors.text,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
+            // Done: said to screen readers only; on screen, the ticks, count and sun say it.
+            val finished = if (routine.finished) stringResource(R.string.feature_today_finished, routine.name) else ""
+            Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite; contentDescription = finished })
             if (!routine.finished) {
                 TextButton(onClick = { actions?.setOff(routine.id, true) }, contentPadding = PaddingValues(horizontal = 0.dp)) {
                     Text(

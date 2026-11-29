@@ -61,7 +61,7 @@ open class RoutineWidget : AppWidgetProvider() {
         whileReceiving {
             // From a next-item widget: its tick fills in first, then the next item rolls up, as on the web.
             if (intent.getBooleanExtra(TodayWidget.EXTRA_FROM_NEXT, false)) {
-                WidgetUpdater.showTicked(context)
+                WidgetUpdater.showTicked(context, app.routines().today.value, app.session().currentToken() != null)
                 delay(TodayWidget.TICKED_MILLIS)
             }
             val repo = app.routines()
@@ -70,6 +70,10 @@ open class RoutineWidget : AppWidgetProvider() {
             repo.setDone(day, itemId, done)
             WidgetUpdater.update(context, repo.today.value, app.session().currentToken() != null)
         }
+    }
+
+    override fun onDeleted(context: Context, ids: IntArray) {
+        ids.forEach { WidgetUpdater.forget(context, it) }
     }
 
     /** Runs [block] after onReceive returns, keeping the broadcast alive until it's done. */
@@ -145,17 +149,23 @@ object WidgetUpdater {
     private val segments = listOf(R.id.seg_0, R.id.seg_1, R.id.seg_2, R.id.seg_3, R.id.seg_4, R.id.seg_5, R.id.seg_6, R.id.seg_7)
     private val hhmm = DateTimeFormatter.ofPattern("H:mm")
 
-    /** The next-item widgets' tick, filled: shown as a tap there is taken, before the next item comes. */
-    fun showTicked(context: Context) {
+    /**
+     * The next-item widgets' tick, filled: shown as a tap there is taken, before the next item comes.
+     * A whole update, not a partial one: a partial one is added to the widget's last update and the
+     * launcher applies the lot again, which would roll the item's name in on itself.
+     */
+    fun showTicked(context: Context, today: Today?, signedIn: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
+        val now = LocalDateTime.now()
         for (look in listOf(WidgetLook.NEXT, WidgetLook.STRIP)) {
             for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
-                val v = RemoteViews(context.packageName, look.layout)
-                v.setDisplayedChild(R.id.tick_flip, 1)
-                manager.partiallyUpdateAppWidget(id, v)
+                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id, Drawn(context, id), ticking = true))
             }
         }
     }
+
+    /** Forgets what a removed widget showed. */
+    fun forget(context: Context, widgetId: Int) = Drawn(context, widgetId).forget()
 
     fun update(context: Context, today: Today?, signedIn: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
@@ -163,7 +173,7 @@ object WidgetUpdater {
         for (look in WidgetLook.entries) {
             // One at a time: a list's items are tied to its widget's id.
             for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
-                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id))
+                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id, Drawn(context, id)))
             }
         }
     }
@@ -175,6 +185,8 @@ object WidgetUpdater {
         now: LocalDateTime,
         look: WidgetLook = WidgetLook.CARD,
         widgetId: Int = 0,
+        drawn: Drawn? = null,
+        ticking: Boolean = false,
     ): RemoteViews {
         val v = RemoteViews(context.packageName, look.layout)
         val open = PendingIntent.getActivity(
@@ -191,12 +203,12 @@ object WidgetUpdater {
         // A new day since the last fetch: the same routines, nothing ticked yet.
         val today = kept?.asOf(now)
         val routine = today?.currentAt(now)
-        sky(context, v, look, routine)
+        sky(context, v, look, routine, drawn)
         if (!signedIn || today == null || routine == null) {
             val message = context.getString(if (signedIn) R.string.widget_empty else R.string.widget_signed_out)
             title(v, look, context.getString(R.string.app_name), routine = null)
             meter(context, v, look, null)
-            if (look.list) footer(v, message) else next(v, look, message, at = 0, tick = null, done = false)
+            if (look.list) footer(v, message) else next(v, look, drawn, message, at = 0, tick = null, done = false)
             v.setOnClickPendingIntent(R.id.widget_root, open)
             return v
         }
@@ -206,16 +218,16 @@ object WidgetUpdater {
         if (look == WidgetLook.CARD) v.setTextViewText(R.id.`when`, context.getString(R.string.widget_from, routine.startsAt.format(hhmm)))
         if (routine.off) {
             val off = context.getString(R.string.widget_not_today)
-            if (look.list) footer(v, off) else next(v, look, off, at = 0, tick = null, done = false)
+            if (look.list) footer(v, off) else next(v, look, drawn, off, at = 0, tick = null, done = false)
             return v
         }
         if (!look.list) {
             val at = routine.items.indexOfFirst { !it.done }
             val item = routine.items.getOrNull(at)
             when {
-                routine.finished -> next(v, look, context.getString(R.string.widget_done, routine.name), at = routine.items.size, tick = null, done = true)
-                item == null -> next(v, look, context.getString(R.string.widget_empty), at = 0, tick = null, done = false)
-                else -> next(v, look, item.name, at, tick = tickIntent(context, today.day, item.id, done = true), done = false)
+                routine.finished -> next(v, look, drawn, context.getString(R.string.widget_done, routine.name), at = routine.items.size, tick = null, done = true)
+                item == null -> next(v, look, drawn, context.getString(R.string.widget_empty), at = 0, tick = null, done = false)
+                else -> next(v, look, drawn, item.name, at, tick = tickIntent(context, today.day, item.id, done = true), done = ticking)
             }
             if (routine.finished || item == null) v.setOnClickPendingIntent(R.id.next_row, open)
             return v
@@ -294,7 +306,7 @@ object WidgetUpdater {
     }
 
     /** The sky behind the widget (or its dot), the sun or moon, and the colour of the text on it. */
-    private fun sky(context: Context, v: RemoteViews, look: WidgetLook, routine: DayRoutine?) {
+    private fun sky(context: Context, v: RemoteViews, look: WidgetLook, routine: DayRoutine?, drawn: Drawn?) {
         val sky = routine?.let { Sky.at(it.startsAt) } ?: Sky.DAY
         when (look) {
             WidgetLook.GLASS -> v.setImageViewResource(R.id.dot, sky.dot)
@@ -302,10 +314,17 @@ object WidgetUpdater {
             else -> v.setInt(R.id.widget_root, "setBackgroundResource", sky.card)
         }
         if (look != WidgetLook.GLASS) {
-            v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
-            v.setImageViewResource(R.id.sun_up, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun_glow)
-            // Done: the bright sun (or moon) grows in, as on the web app's Today. Only a change animates.
-            v.setDisplayedChild(R.id.sun_flip, if (routine?.finished == true) 1 else 0)
+            val up = if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun_glow
+            val finished = if (routine?.finished == true) 1 else 0
+            // Done: the bright sun (or moon) grows in, as on the web app's Today. Only a change
+            // animates: unchanged, both views show what's shown, and which is in front doesn't matter.
+            if (drawn.changed("sun", finished)) {
+                v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+                v.setDisplayedChild(R.id.sun_flip, finished)
+            } else {
+                v.setImageViewResource(R.id.sun, if (finished == 1) up else if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+            }
+            v.setImageViewResource(R.id.sun_up, up)
         }
         if (look == WidgetLook.GLASS) return
         val ink = ink(context, sky)
@@ -370,12 +389,26 @@ object WidgetUpdater {
      * The next item, for the two next-item looks: its name, and the tick that ticks it.
      * The name is in one of two views, by where the item is ([at], its index): when the
      * next item moves on, the other one shows it, so it rolls up as the old one goes.
-     * Only a change animates, so a redraw for anything else leaves it still.
+     *
+     * Only a change animates. A flipper plays its animation whenever it's told which view
+     * to show, even the one it shows, and the launcher applies every update in full. So
+     * when nothing moved on, both views get the name and the flipper isn't told anything.
      */
-    private fun next(v: RemoteViews, look: WidgetLook, name: String, at: Int, tick: PendingIntent?, done: Boolean) {
-        v.setTextViewText(if (at % 2 == 0) R.id.next_name else R.id.next_name_alt, name)
-        v.setDisplayedChild(R.id.next_flip, at % 2)
-        v.setDisplayedChild(R.id.tick_flip, if (done) 1 else 0)
+    private fun next(v: RemoteViews, look: WidgetLook, drawn: Drawn?, name: String, at: Int, tick: PendingIntent?, done: Boolean) {
+        if (drawn.changed("next", at)) {
+            v.setTextViewText(if (at % 2 == 0) R.id.next_name else R.id.next_name_alt, name)
+            v.setDisplayedChild(R.id.next_flip, at % 2)
+        } else {
+            v.setTextViewText(R.id.next_name, name)
+            v.setTextViewText(R.id.next_name_alt, name)
+        }
+        val ticked = if (done) 1 else 0
+        if (drawn.changed("tick", ticked)) {
+            v.setImageViewResource(R.id.tick_off, R.drawable.widget_tick_off)
+            v.setDisplayedChild(R.id.tick_flip, ticked)
+        } else {
+            v.setImageViewResource(R.id.tick_off, if (done) R.drawable.widget_tick_on else R.drawable.widget_tick_off)
+        }
         v.setViewVisibility(R.id.tick_flip, if (tick == null && !done) View.GONE else View.VISIBLE)
         if (tick != null) {
             v.setOnClickPendingIntent(R.id.next_row, tick)
@@ -388,3 +421,28 @@ object WidgetUpdater {
         v.setTextViewText(R.id.footer, text)
     }
 }
+
+/**
+ * What a widget last showed in each of its flippers, kept so that a redraw that changes nothing
+ * doesn't play a flipper's animation again. Kept on disk: the app's process comes and goes.
+ */
+internal class Drawn(context: Context, private val widgetId: Int) {
+    private val prefs = context.getSharedPreferences("widget_drawn", Context.MODE_PRIVATE)
+
+    /** Whether [flipper] now shows something else than [shown] (or it isn't known), noting [shown]. */
+    fun changed(flipper: String, shown: Int): Boolean {
+        val key = "$widgetId.$flipper"
+        if (prefs.contains(key) && prefs.getInt(key, 0) == shown) return false
+        prefs.edit().putInt(key, shown).apply()
+        return true
+    }
+
+    fun forget() {
+        val edit = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("$widgetId.") }.forEach(edit::remove)
+        edit.apply()
+    }
+}
+
+/** Without a [Drawn] (a preview, a test), every flipper is told what to show. */
+private fun Drawn?.changed(flipper: String, shown: Int) = this?.changed(flipper, shown) ?: true

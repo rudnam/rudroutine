@@ -14,6 +14,7 @@ import com.rudnam.routine.R
 import com.rudnam.routine.core.testing.Sample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -160,6 +161,37 @@ class WidgetScreenshotTest {
             assertEquals(1 - before, v.findViewById<ViewFlipper>(R.id.next_flip).displayedChild)
             // The tick is empty again, ready for the next item.
             assertEquals(0, v.findViewById<ViewFlipper>(R.id.tick_flip).displayedChild)
+        }
+    }
+
+    @Test
+    fun `a tap rolls the next item in once, not the ticked one in on itself`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val ticked = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { if (it.name == "Stretch") it.copy(done = true) else it }) },
+        )
+        for ((id, look) in listOf(WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, id)
+            val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, id, drawn).apply(context, FrameLayout(context))
+            val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
+            val shown = { flip.getChildAt(flip.displayedChild) }
+            shown().clearAnimation()
+            // The tap: the tick fills, Stretch stays put.
+            WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, id, drawn, ticking = true).reapply(context, v)
+            assertEquals("Stretch", shownNext(v))
+            assertNull("$look rolled Stretch in again", shown().animation)
+            assertEquals(1, v.findViewById<ViewFlipper>(R.id.tick_flip).displayedChild)
+            // Then the next item rolls in, once: drawn again (the app and the tap both draw), it stays put.
+            WidgetUpdater.views(context, ticked, signedIn = true, at, look, id, drawn).reapply(context, v)
+            assertEquals("Tidy up a bit", shownNext(v))
+            assertNotNull(shown().animation)
+            shown().clearAnimation()
+            WidgetUpdater.views(context, ticked, signedIn = true, at, look, id, drawn).reapply(context, v)
+            assertEquals("Tidy up a bit", shownNext(v))
+            assertNull("$look rolled Tidy up a bit in again", shown().animation)
+            // Both views have the name, so a launcher that draws the widget anew shows it either way.
+            assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name).text)
+            assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name_alt).text)
         }
     }
 

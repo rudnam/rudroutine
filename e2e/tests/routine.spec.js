@@ -37,6 +37,8 @@ test('tick a routine, set one aside, and see it in history', async ({ page }) =>
 
   for (const item of ['Drink a glass of water', 'Stretch', 'Brush teeth', 'Wash face']) await morning.getByText(item).click();
   await expect(morning.getByRole('status')).toHaveText('Morning done.');
+  // Read to screen readers only: no "Morning done." line on screen.
+  expect((await morning.getByRole('status').boundingBox()).height).toBeLessThanOrEqual(1);
 
   // It's saved: a reload shows the same.
   await page.reload();
