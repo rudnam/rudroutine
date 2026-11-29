@@ -4,6 +4,7 @@
     <string name="tab_today">Today</string>
     <string name="tab_history">History</string>
     <string name="tab_routines">Routines</string>
+    <string name="tab_settings">Settings</string>
     <string name="widget_label">Today’s routine</string>
     <string name="widget_signed_out">Open RudRoutine to sign in.</string>
     <string name="widget_empty">No routines yet.</string>

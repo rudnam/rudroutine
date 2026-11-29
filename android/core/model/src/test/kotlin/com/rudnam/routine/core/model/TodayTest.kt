@@ -44,4 +44,17 @@ class TodayTest {
         assertEquals(day.plusDays(1), next.day)
         assertFalse(next.routines.any { r -> r.off || r.items.any { it.done } })
     }
+
+    @Test
+    fun `a new day brings in the routines on its day of the week and rests the others`() {
+        // 2026-11-28 is a Saturday (6); the gym is on Sundays only, and the evening not on Sundays.
+        val saturday = today.copy(
+            routines = today.routines.map { if (it.id == 2L) it.copy(weekdays = (1..6).toSet()) else it },
+            resting = listOf(Routine(3, "Gym", LocalTime.of(10, 0), LocalTime.of(11, 0), listOf(Item(31, "Shoes")), setOf(7))),
+        )
+        val sunday = saturday.asOf(at(day.plusDays(1), 6))
+        assertEquals(listOf(1L, 3L), sunday.routines.map { it.id })
+        assertEquals(listOf(2L), sunday.resting.map { it.id })
+        assertFalse(sunday.routines.any { r -> r.items.any { it.done } })
+    }
 }

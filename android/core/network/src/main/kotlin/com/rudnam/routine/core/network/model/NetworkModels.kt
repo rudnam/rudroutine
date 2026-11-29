@@ -62,8 +62,13 @@ data class NetworkRoutine(
     val name: String,
     @SerialName("starts_at") val startsAt: String,
     @SerialName("nudge_at") val nudgeAt: String? = null,
+    /** 1 (Monday) to 7 (Sunday); a server from before weekdays sends none: every day. */
+    val weekdays: List<Int> = EVERY_DAY,
     val items: List<NetworkItem> = emptyList(),
 )
+
+/** Every day of the week, as the API numbers them. */
+val EVERY_DAY = (1..7).toList()
 
 fun NetworkRoutine.asModel() = Routine(
     id = id,
@@ -71,6 +76,7 @@ fun NetworkRoutine.asModel() = Routine(
     startsAt = clock(startsAt),
     nudgeAt = nudgeAt?.let(::clock),
     items = items.map { Item(it.id, it.name) },
+    weekdays = weekdays.toSet(),
 )
 
 @Serializable
@@ -80,6 +86,8 @@ data class NetworkRoutineInput(
     @SerialName("nudge_at") val nudgeAt: String?,
     /** A new routine's first items, in order (POST only; left out when null). */
     val items: List<String>? = null,
+    /** 1 (Monday) to 7 (Sunday); left out (null), every day for a new routine and unchanged for an existing one. */
+    val weekdays: List<Int>? = null,
 )
 
 @Serializable
@@ -91,6 +99,7 @@ data class NetworkDayRoutine(
     val name: String,
     @SerialName("starts_at") val startsAt: String,
     @SerialName("nudge_at") val nudgeAt: String? = null,
+    val weekdays: List<Int> = EVERY_DAY,
     val off: Boolean = false,
     val items: List<NetworkDayItem> = emptyList(),
 )
@@ -101,6 +110,8 @@ data class NetworkToday(
     val now: String = "",
     @SerialName("current_routine_id") val currentRoutineId: Long = 0,
     val routines: List<NetworkDayRoutine> = emptyList(),
+    /** The routines not on this day of the week. */
+    val resting: List<NetworkRoutine> = emptyList(),
     @SerialName("day_starts_at") val dayStartsAt: String = "04:00",
     @SerialName("time_zone") val timeZone: String = "",
 )
@@ -117,8 +128,10 @@ fun NetworkToday.asModel() = Today(
             nudgeAt = r.nudgeAt?.let(::clock),
             off = r.off,
             items = r.items.map { DayItem(it.id, it.name, it.done) },
+            weekdays = r.weekdays.toSet(),
         )
     },
+    resting = resting.map { it.asModel() },
 )
 
 @Serializable
@@ -134,7 +147,7 @@ data class NetworkName(val name: String)
 data class NetworkOrder(@SerialName("item_ids") val itemIds: List<Long>)
 
 @Serializable
-data class NetworkDayResult(val day: String, val done: Int = 0, val total: Int = 0, val off: Boolean = false)
+data class NetworkDayResult(val day: String, val done: Int = 0, val total: Int = 0, val off: Boolean = false, val rest: Boolean = false)
 
 @Serializable
 data class NetworkMissed(@SerialName("item_id") val itemId: Long, val name: String, val missed: Int, val of: Int)
@@ -157,7 +170,7 @@ fun NetworkHistory.asModel() = History(
         RoutineHistory(
             id = r.id,
             name = r.name,
-            days = r.days.map { DayResult(LocalDate.parse(it.day), it.done, it.total, it.off) },
+            days = r.days.map { DayResult(LocalDate.parse(it.day), it.done, it.total, it.off, it.rest) },
             mostMissed = r.mostMissed.map { Missed(it.itemId, it.name, it.missed, it.of) },
         )
     },

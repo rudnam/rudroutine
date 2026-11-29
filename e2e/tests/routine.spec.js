@@ -10,6 +10,15 @@ async function openRoutine(page, name) {
   return card;
 }
 
+/** A routine's card on the Routines page, opened for editing. */
+async function openEditor(page, name) {
+  const card = page.getByRole('article', { name });
+  const summary = card.getByRole('button', { name: new RegExp(`^${name}`) });
+  if ((await summary.getAttribute('aria-expanded')) !== 'true') await summary.click();
+  await expect(card.getByLabel('Routine name')).toBeVisible();
+  return card;
+}
+
 /** The item names in a routine's editor, top to bottom. */
 const itemNames = (card) => card.getByLabel('Item name').evaluateAll((inputs) => inputs.map((i) => i.value));
 
@@ -69,7 +78,9 @@ test('tick something forgotten yesterday', async ({ page }) => {
 test('edit routines', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Routines' }).click();
-  const evening = page.getByRole('article', { name: 'Evening' });
+  // Folded, each says what it is.
+  await expect(page.getByRole('button', { name: /^Evening/ })).toContainText('Every day · 2 items');
+  const evening = await openEditor(page, 'Evening');
   await evening.getByLabel('New item').fill('Lay out clothes');
   await evening.getByRole('button', { name: 'Add' }).click();
   await expect(evening.getByLabel('Item name')).toHaveCount(3);
@@ -89,23 +100,84 @@ test('edit routines', async ({ page }) => {
   await expect.poll(() => itemNames(evening)).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
   await expect(handle).toBeFocused();
   await page.reload();
-  await expect.poll(() => itemNames(page.getByRole('article', { name: 'Evening' }))).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
-  await evening.getByRole('button', { name: 'Remove Shower' }).click();
-  await expect(evening.getByLabel('Item name')).toHaveCount(2);
+  await openEditor(page, 'Evening');
+  await expect.poll(() => itemNames(evening)).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
 
-  // The reminder can be turned off.
-  await expect(evening.getByText('Your phone reminds you once at 21:30')).toBeVisible();
+  // Enter saves a new name; Escape takes the typing back.
+  await evening.getByLabel('Item name').first().fill('Hot shower');
+  await evening.getByLabel('Item name').first().press('Enter');
+  await expect(evening.getByLabel('Item name').first()).not.toBeFocused();
+  await evening.getByLabel('Item name').nth(1).fill('Oops');
+  await evening.getByLabel('Item name').nth(1).press('Escape');
+  await expect(evening.getByLabel('Item name').nth(1)).toHaveValue('Lay out clothes');
+
+  // Taking an item out can be undone; then it goes for good.
+  await evening.getByRole('button', { name: 'Remove Hot shower' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Removed Hot shower' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(() => itemNames(evening)).toEqual(['Hot shower', 'Lay out clothes', 'Brush teeth']);
+  await evening.getByRole('button', { name: 'Remove Hot shower' }).click();
+  await expect(evening.getByLabel('Item name')).toHaveCount(2);
+  // Another change sends the removal at once, without waiting for the offer to run out.
+  await evening.getByRole('button', { name: 'Reorder Brush teeth' }).focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toHaveCount(0);
+  await expect.poll(() => itemNames(evening)).toEqual(['Brush teeth', 'Lay out clothes']);
+
+  // The reminder can be turned off; on the web it says where it comes from.
+  await expect(evening.getByText('The Android app reminds you once at 21:30')).toBeVisible();
   await evening.getByLabel('Remind me').uncheck();
   await expect(evening.getByText('No reminder.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Today' }).click();
   const today = await openRoutine(page, 'Evening');
   await expect(today.getByRole('checkbox')).toHaveCount(2);
-  await expect(today.getByRole('checkbox').first()).toHaveAccessibleName('Lay out clothes');
+  await expect(today.getByRole('checkbox').first()).toHaveAccessibleName('Brush teeth');
 
   await page.reload();
   await page.getByRole('link', { name: 'Routines' }).click();
-  await expect(page.getByRole('article', { name: 'Evening' }).getByText('No reminder.')).toBeVisible();
+  await expect((await openEditor(page, 'Evening')).getByText('No reminder.')).toBeVisible();
+});
+
+test('a routine only on some days of the week', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'Routines' }).click();
+  const evening = await openEditor(page, 'Evening');
+  const days = evening.getByRole('group', { name: 'Days of the week' });
+  // The user's today (a day starts at 04:00 in their time zone), as the picker names it.
+  const { day } = await (await page.request.get('/api/today')).json();
+  const todayName = new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { weekday: 'long', timeZone: 'UTC' });
+  // Off today.
+  await days.getByRole('button', { name: todayName }).click();
+  await expect(days.getByRole('button', { name: todayName })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: /^Evening/ })).not.toContainText('Every day');
+  // The last day on can't be turned off.
+  const on = await days.getByRole('button', { pressed: true }).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+  for (const n of on) await days.getByRole('button', { name: n }).click();
+  await expect(days.getByRole('button', { pressed: true })).toHaveCount(1);
+
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
+  await expect(page.getByText('Morning').first()).toBeVisible();
+  await expect(page.getByText('Evening')).toHaveCount(0);
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByRole('article', { name: 'Evening' }).locator('.cell.today')).toHaveAttribute('aria-label', /not on this day of the week/);
+});
+
+test('delete a routine, undo, then delete it for good', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await (await openEditor(page, 'Evening')).getByRole('button', { name: 'Delete routine' }).click();
+  await expect(page.getByRole('article', { name: 'Evening' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('article', { name: 'Evening' })).toBeVisible();
+  await (await openEditor(page, 'Evening')).getByRole('button', { name: 'Delete routine' }).click();
+  // Leaving the page sends it.
+  await page.getByRole('link', { name: 'Today' }).click();
+  await page.reload();
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await expect(page.getByRole('article', { name: 'Morning' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Evening' })).toHaveCount(0);
 });
 
 test('make a routine with its items', async ({ page }) => {
@@ -140,12 +212,13 @@ test('make a routine with its items', async ({ page }) => {
 
   await expect(form).toHaveCount(0);
   const gym = page.getByRole('article', { name: 'Gym' });
+  // Made, it opens.
   await expect(gym.getByLabel('Item name')).toHaveCount(4);
   await expect(gym.getByLabel('Item name').nth(3)).toHaveValue('Lock');
-  await expect(gym.getByText('Your phone reminds you once at 19:00')).toBeVisible();
+  await expect(gym.getByText('The Android app reminds you once at 19:00')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole('article', { name: 'Gym' }).getByLabel('Item name').first()).toHaveValue('Pack shoes');
+  await expect((await openEditor(page, 'Gym')).getByLabel('Item name').first()).toHaveValue('Pack shoes');
 
   // Cancel leaves nothing behind.
   await page.getByRole('button', { name: 'Add a routine' }).click();
@@ -157,13 +230,13 @@ test('make a routine with its items', async ({ page }) => {
 test('pick light or dark, or follow the device', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await signUp(page);
-  await page.getByRole('link', { name: 'Routines' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   const appearance = page.getByRole('article', { name: 'Appearance' });
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await expect(appearance.getByRole('radio', { name: 'Auto' })).toBeChecked();
   expect(await bg()).toBe('rgb(245, 240, 234)');
 
-  await appearance.getByText('Dark', { exact: true }).click();
+  await appearance.getByRole('radiogroup').getByText('Dark', { exact: true }).click();
   expect(await bg()).toBe('rgb(28, 21, 18)');
   // Kept in this browser.
   await page.reload();
@@ -172,15 +245,15 @@ test('pick light or dark, or follow the device', async ({ page }) => {
 
   // Light holds even on a dark device; Auto follows it.
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.getByRole('article', { name: 'Appearance' }).getByText('Light', { exact: true }).click();
+  await page.getByRole('article', { name: 'Appearance' }).getByRole('radiogroup').getByText('Light', { exact: true }).click();
   expect(await bg()).toBe('rgb(245, 240, 234)');
-  await page.getByRole('article', { name: 'Appearance' }).getByText('Auto', { exact: true }).click();
+  await page.getByRole('article', { name: 'Appearance' }).getByRole('radiogroup').getByText('Auto', { exact: true }).click();
   expect(await bg()).toBe('rgb(28, 21, 18)');
 });
 
 test('connect Claude with a token', async ({ page }) => {
   await signUp(page);
-  await page.getByRole('link', { name: 'Routines' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   const claude = page.getByRole('article', { name: 'Claude' });
   await expect(claude.getByTestId('mcp-url')).toHaveText(/\/mcp$/);
   await claude.getByRole('button', { name: 'Make a token instead' }).click();

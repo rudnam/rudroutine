@@ -14,10 +14,10 @@ It also does what the website can't: the **Today widget** and the **reminders**.
 | `app` | The activity, the tabs (`ui/RudRoutineApp.kt`), the widget (`widget/`) and the reminders (`nudge/`). |
 | `core:model` | Routines, days and history in plain Kotlin; `Today.currentAt` and `dayAt` work out the routine and the day on the phone, as the server does. |
 | `core:network` | The API (`RoutineNetworkDataSource`, Retrofit), signed in with a bearer token and `X-App-Client`; sends `X-Time-Zone`. |
-| `core:datastore` | The session token (sealed with an Android Keystore key) and preferences (the theme: Routines › Appearance). |
+| `core:datastore` | The session token (sealed with an Android Keystore key) and preferences (the theme: Settings › Appearance). |
 | `core:data` | Repositories. `RoutineRepository` keeps today on the phone, so the widget and the reminders work offline; a tick shows at once and is taken back if the server can't be reached. |
 | `core:designsystem`, `core:ui` | The look (from RudWallet, recoloured) and the server's messages in Japanese. |
-| `feature:signin`, `today`, `history`, `routines` | The pages. |
+| `feature:signin`, `today`, `history`, `routines` | The pages (`routines` has the Settings tab too). |
 
 ## The widgets
 
@@ -37,7 +37,7 @@ Ticks from every widget go to `TodayWidget`. `WidgetScreenshotTest` draws each o
 
 ## Reminders
 
-`nudge/Nudges.kt`: one alarm per routine with a reminder time (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone asks the server how the routine stands (the website or Claude may have ticked it) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
+`nudge/Nudges.kt`: one alarm per routine with a reminder time, on the days of the week it's on (`resting` in `/api/today` has the routines not on today, so their alarms are set too) (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone asks the server how the routine stands (the website or Claude may have ticked it) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
 
 ## Icon
 

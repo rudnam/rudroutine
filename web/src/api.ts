@@ -33,6 +33,8 @@ export interface Routine {
   starts_at: string;
   /** HH:MM: the phone's one reminder if it isn't done by then; null for none. */
   nudge_at: string | null;
+  /** The days of the week it's on: 1 (Monday) to 7 (Sunday). */
+  weekdays: number[];
   items: Item[];
 }
 
@@ -60,6 +62,8 @@ export interface DayResult {
   done: number;
   total: number;
   off: boolean;
+  /** A day of the week the routine isn't on (off is true too). */
+  rest?: boolean;
 }
 
 export interface History {
@@ -108,6 +112,8 @@ export interface RoutineInput {
   name: string;
   starts_at: string;
   nudge_at: string | null;
+  /** Left out: every day for a new routine, unchanged for an existing one. */
+  weekdays?: number[];
 }
 
 /** A new routine can come with its first items, in order. */

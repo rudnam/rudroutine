@@ -1,4 +1,4 @@
-// Light, dark, or the device's (auto): picked under Routines › Appearance
+// Light, dark, or the device's (auto): picked under Settings › Appearance
 // and kept in this browser, as the language is, so / and /app/ share it.
 // styles.css reads <html data-theme>; without it, it follows the device.
 

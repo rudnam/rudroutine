@@ -1,7 +1,7 @@
 // Package mcp lets an MCP client (Claude Desktop, Claude Code, or any other)
 // connect to a user's routines at /mcp, so Claude can see how they're going,
 // tick items and change routines. A client sends an access token as
-// "Authorization: Bearer <token>": one the user made in Routines → Claude,
+// "Authorization: Bearer <token>": one the user made in Settings → Claude,
 // or one the client got by
 // having the user sign in and approve it (OAuth, see oauth.go), which is how
 // Claude's connectors work.
@@ -167,7 +167,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, db.ErrNotFound) {
 		// Tells clients that can sign in (OAuth) where to start.
 		w.Header().Set("WWW-Authenticate", `Bearer realm="routine", resource_metadata="`+h.origin(r)+resourceMetadataPath+`"`)
-		httpx.WriteError(w, http.StatusUnauthorized, "make an access token in the app's Routines → Claude, and send it as a bearer token")
+		httpx.WriteError(w, http.StatusUnauthorized, "make an access token in the app's Settings → Claude, and send it as a bearer token")
 		return
 	}
 	if err != nil {

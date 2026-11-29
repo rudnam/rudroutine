@@ -54,6 +54,8 @@ object ServerText {
         "the password is incorrect" to "パスワードが違います",
         "a name must be 1 to {max} characters" to "名前は1〜{max}文字にしてください",
         "a new routine can have up to {max} items" to "新しいルーティンの項目は{max}個までです",
+        "weekdays must be numbers from 1 (Monday) to 7 (Sunday)" to "曜日は1（月曜）〜7（日曜）の数字にしてください",
+        "a routine needs at least one day of the week" to "ルーティンには曜日が1日以上必要です",
         "no such routine" to "ルーティンが見つかりません",
         "no such item" to "項目が見つかりません",
         "day must be today or one of the last {n} days" to "日付は今日か、過去{n}日以内にしてください",

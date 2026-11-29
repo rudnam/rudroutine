@@ -127,11 +127,11 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `internal/mailer/` | Sends the app's emails over SMTP (`SMTP_*`). |
 | `internal/demo/` | Fills a demo account with sample data: the starting routines and four weeks of history, in English or Japanese (`routine.FillSample`). |
 | `internal/routine/` | Feature: routines and their items, ticks per day, "not today", history, and each user's day settings (`day.go`: a day starts at `day_starts_at`, 04:00 by default, in the user's time zone). A new user starts with a morning and an evening routine. |
-| `internal/mcp/` | Feature: the MCP server at `/mcp`, as in RudWallet, so Claude can read and tick routines (`tools.go`), with access tokens made in Routines → Claude or got by signing in (OAuth 2.1, `oauth.go`). |
+| `internal/mcp/` | Feature: the MCP server at `/mcp`, as in RudWallet, so Claude can read and tick routines (`tools.go`), with access tokens made in Settings → Claude or got by signing in (OAuth 2.1, `oauth.go`). |
 | `android/` | The native Android app: Today, History, Routines, the Today widget and the reminders (android/README.md). |
 | `internal/server/` | Wires the features into one handler; serves the web app. Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
-| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below); `theme.ts` keeps the light, dark or auto theme picked in Routines › Appearance (in this browser, as the language is). |
+| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages (Today, History, Routines, Settings). `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below); `theme.ts` keeps the light, dark or auto theme picked in Settings › Appearance (in this browser, as the language is). |
 | `web/landing.html`, `web/src/landing.*` | The introduction page at `/`. Its Japanese is in each element's `data-ja`. |
 | `e2e/` | Playwright browser tests, the throwaway stack that `verify.sh` and `preview.sh` use, and `seed/`, the preview's sample data. |
 | `.claude/` | Claude Code hooks: make Docker work in cloud sessions, and stop this folder's preview when a session ends. |
@@ -171,13 +171,13 @@ The language follows the device until someone picks one (the picker in the top b
 | POST | `/api/password/forgot` | – | Body `{email}`. `204` whether or not an account uses it; if one does, a link to `/app/#/reset?token=…` is emailed (at most one a minute). `404` without the `SMTP_*` settings. Rate-limited like sign-in. |
 | POST | `/api/password/reset` | – | Body `{token, password}`, the token from that link (single use, an hour). Sets the password, confirms the email, ends every other session and signs in: returns `/api/me`'s answer. `400` if the link expired or was used. |
 | POST | `/api/auth/app-token` | – | For an Android app: trades the one-time code from Google sign-in in the phone's browser for a session token (`internal/account/app.go`). |
-| GET | `/api/today?day=` | user | `{day, now, current_routine_id, routines: [{id, name, starts_at, nudge_at, off, items: [{id, name, done}]}], day_starts_at, time_zone}`: today's routines in the day's order (or `day`, YYYY-MM-DD, up to 30 days back). The first call sets a new user up, in the `X-Time-Zone` the client sends and the `Accept-Language` language. |
+| GET | `/api/today?day=` | user | `{day, now, current_routine_id, routines: [{id, name, starts_at, nudge_at, weekdays, off, items: [{id, name, done}]}], resting: [{id, name, starts_at, nudge_at, weekdays, items}], day_starts_at, time_zone}`: today's routines (those on that day of the week; `resting` are the others) in the day's order (or `day`, YYYY-MM-DD, up to 30 days back). The first call sets a new user up, in the `X-Time-Zone` the client sends and the `Accept-Language` language. |
 | PUT | `/api/checks` | user | `204`. Body `{item_id, day?, done}`: ticks or unticks an item, today unless `day` (up to 30 days back). |
 | PUT | `/api/days-off` | user | `204`. Body `{routine_id, day?, off}`: "not today" for a routine, or takes it back. |
-| GET | `/api/history?days=35` | user | `{from, to, routines: [{id, name, days: [{day, done, total, off}], most_missed: [{item_id, name, missed, of}]}]}`, from the day the user started at the earliest |
-| GET | `/api/routines` | user | `[{id, name, starts_at, nudge_at, items: [{id, name}]}]` |
-| POST | `/api/routines` | user | `201` and the routine. Body `{name, starts_at, nudge_at, items}` (times HH:MM; `nudge_at` null for no reminder; `items`, optional, up to 50 names: its first items, in order). |
-| PUT | `/api/routines/{id}` | user | `204`. Body as for POST. |
+| GET | `/api/history?days=35` | user | `{from, to, routines: [{id, name, days: [{day, done, total, off, rest}], most_missed: [{item_id, name, missed, of}]}]}`, from the day the user started at the earliest |
+| GET | `/api/routines` | user | `[{id, name, starts_at, nudge_at, weekdays, items: [{id, name}]}]`; `weekdays` are the days of the week it's on, 1 (Monday) to 7 (Sunday) |
+| POST | `/api/routines` | user | `201` and the routine. Body `{name, starts_at, nudge_at, weekdays, items}` (times HH:MM; `nudge_at` null for no reminder; `weekdays` optional, every day when left out; `items`, optional, up to 50 names: its first items, in order). |
+| PUT | `/api/routines/{id}` | user | `204`. Body as for POST, without `items`; `weekdays` left out stays as it was. |
 | DELETE | `/api/routines/{id}` | user | `204`. Deletes it with its history. |
 | POST | `/api/routines/{id}/items` | user | `201` and the item, added at the end. Body `{name}`. |
 | PUT | `/api/routines/{id}/order` | user | `204`. Body `{item_ids}`, exactly the routine's items; `409` if they've changed. |

@@ -10,4 +10,5 @@
     <string name="feature_history_not_today">お休み</string>
     <string name="feature_history_empty">ルーティンはまだありません。</string>
     <string name="feature_history_offline">サーバーに接続できません。少ししてからお試しください。</string>
+    <string name="feature_history_rest">この曜日はなし</string>
 </resources>

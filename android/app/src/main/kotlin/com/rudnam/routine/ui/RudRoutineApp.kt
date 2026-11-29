@@ -40,7 +40,9 @@ import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.feature.history.navigation.HistoryRoute
 import com.rudnam.routine.feature.history.navigation.historyScreen
 import com.rudnam.routine.feature.routines.navigation.RoutinesRoute
+import com.rudnam.routine.feature.routines.navigation.SettingsRoute
 import com.rudnam.routine.feature.routines.navigation.routinesScreen
+import com.rudnam.routine.feature.routines.navigation.settingsScreen
 import com.rudnam.routine.feature.signin.navigation.SignInRoute
 import com.rudnam.routine.feature.signin.navigation.signInScreen
 import com.rudnam.routine.feature.today.navigation.TodayRoute
@@ -50,15 +52,16 @@ import com.rudnam.routine.update.UpdateNotice
 import kotlin.math.sign
 import kotlin.reflect.KClass
 
-/** A tab at the bottom: Today, History, Routines (the website's tab bar). */
+/** A tab at the bottom: Today, History, Routines, Settings (the website's tab bar). */
 private enum class Tab(val route: Any, val routeClass: KClass<*>, val label: Int, val icon: String) {
     Today(TodayRoute, TodayRoute::class, R.string.tab_today, RoutineIcons.today),
     History(HistoryRoute, HistoryRoute::class, R.string.tab_history, RoutineIcons.calendar),
     Routines(RoutinesRoute, RoutinesRoute::class, R.string.tab_routines, RoutineIcons.records),
+    Settings(SettingsRoute, SettingsRoute::class, R.string.tab_settings, RoutineIcons.sliders),
 }
 
 /**
- * The app: signing in when nobody is; otherwise three tabs. It follows the
+ * The app: signing in when nobody is; otherwise four tabs. It follows the
  * session, so signing in or out (here, or by the server) switches between them.
  * Above the tabs, a newer build from Play is offered ([updates]).
  */
@@ -91,6 +94,7 @@ fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
                 todayScreen(snackbar, onMakeRoutine = { go(nav, Tab.Routines) })
                 historyScreen()
                 routinesScreen(snackbar)
+                settingsScreen(snackbar)
             }
         }
     }

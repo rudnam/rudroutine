@@ -21,9 +21,13 @@ type Routine struct {
 	// NudgeAt (HH:MM) is when the phone reminds you, if it isn't done by
 	// then; null for no reminder.
 	NudgeAt *string `json:"nudge_at"`
-	Items   []Item  `json:"items"`
+	// Weekdays are the days of the week it's on, 1 (Monday) to 7 (Sunday).
+	// On other days it isn't part of the day at all.
+	Weekdays []int  `json:"weekdays"`
+	Items    []Item `json:"items"`
 
 	startsAt int
+	weekdays int // mask: bit 0 is Monday
 }
 
 type Item struct {
@@ -136,7 +140,7 @@ func (s *Store) UpdateSettings(ctx context.Context, userID int64, zone string, d
 // them, each with its items in order.
 func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Routine, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, starts_at, nudge_at FROM routines WHERE user_id = $1 ORDER BY starts_at, id`, userID)
+		`SELECT id, name, starts_at, nudge_at, weekdays FROM routines WHERE user_id = $1 ORDER BY starts_at, id`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -146,10 +150,11 @@ func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Rout
 	for rows.Next() {
 		var r Routine
 		var nudge sql.NullInt64
-		if err := rows.Scan(&r.ID, &r.Name, &r.startsAt, &nudge); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.startsAt, &nudge, &r.weekdays); err != nil {
 			return nil, err
 		}
 		r.StartsAt = clock(r.startsAt)
+		r.Weekdays = weekdayList(r.weekdays)
 		if nudge.Valid {
 			n := clock(int(nudge.Int64))
 			r.NudgeAt = &n
@@ -188,7 +193,8 @@ func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Rout
 }
 
 // CreateRoutine adds a routine, with its first items in order, in one go.
-func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, nudge *int, items []string) (int64, []Item, error) {
+// weekdays is a weekday mask (AllWeekdays for every day).
+func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, nudge *int, weekdays int, items []string) (int64, []Item, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, nil, err
@@ -196,8 +202,8 @@ func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, st
 	defer tx.Rollback()
 	var id int64
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO routines (user_id, name, starts_at, nudge_at) VALUES ($1, $2, $3, $4) RETURNING id`,
-		userID, name, startsAt, nudge).Scan(&id); err != nil {
+		`INSERT INTO routines (user_id, name, starts_at, nudge_at, weekdays) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+		userID, name, startsAt, nudge, weekdays).Scan(&id); err != nil {
 		return 0, nil, err
 	}
 	out := make([]Item, len(items))
@@ -212,10 +218,11 @@ func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, st
 	return id, out, tx.Commit()
 }
 
-func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, nudge *int) error {
+// UpdateRoutine changes a routine; weekdays (a mask) only when it isn't nil.
+func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, nudge *int, weekdays *int) error {
 	return affected(s.db.ExecContext(ctx,
-		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = $5 WHERE id = $1 AND user_id = $2`,
-		id, userID, name, startsAt, nudge))
+		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = $5, weekdays = COALESCE($6, weekdays) WHERE id = $1 AND user_id = $2`,
+		id, userID, name, startsAt, nudge, weekdays))
 }
 
 // DeleteRoutine deletes a routine with its items and history.
@@ -315,11 +322,21 @@ type DayItem struct {
 	Done bool `json:"done"`
 }
 
-// Day returns the user's routines on a day, with what was ticked.
-func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Time) ([]DayRoutine, error) {
-	rs, err := s.Routines(ctx, userID, st)
+// Day returns the user's routines on a day (those on that day of the
+// week), with what was ticked, and the ones resting that day.
+func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Time) ([]DayRoutine, []Routine, error) {
+	all, err := s.Routines(ctx, userID, st)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	rs := make([]Routine, 0, len(all))
+	resting := []Routine{}
+	for _, r := range all {
+		if r.onDay(day) {
+			rs = append(rs, r)
+		} else {
+			resting = append(resting, r)
+		}
 	}
 	done := map[int64]bool{}
 	if err := s.each(ctx, func(rows *sql.Rows) error {
@@ -328,7 +345,7 @@ func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Tim
 		done[id] = true
 		return err
 	}, `SELECT item_id FROM routine_checks WHERE user_id = $1 AND day = $2`, userID, day.Format(dayLayout)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	off := map[int64]bool{}
 	if err := s.each(ctx, func(rows *sql.Rows) error {
@@ -337,7 +354,7 @@ func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Tim
 		off[id] = true
 		return err
 	}, `SELECT routine_id FROM routine_days_off WHERE user_id = $1 AND day = $2`, userID, day.Format(dayLayout)); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out := make([]DayRoutine, len(rs))
 	for i, r := range rs {
@@ -346,7 +363,7 @@ func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Tim
 			out[i].Items[j] = DayItem{Item: it, Done: done[it.ID]}
 		}
 	}
-	return out, nil
+	return out, resting, nil
 }
 
 // SetCheck ticks or unticks an item on a day.
@@ -417,6 +434,9 @@ type DayResult struct {
 	Done  int    `json:"done"`
 	Total int    `json:"total"`
 	Off   bool   `json:"off"`
+	// Rest is a day of the week the routine isn't on (its weekdays). Off
+	// is also true then, so apps that don't know Rest show it as set aside.
+	Rest bool `json:"rest,omitempty"`
 }
 
 type Missed struct {
@@ -517,6 +537,9 @@ func (s *Store) History(ctx context.Context, userID int64, st Settings, from, to
 		for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
 			ds := d.Format(dayLayout)
 			res := DayResult{Day: ds, Off: off[key{r.ID, ds}]}
+			if !r.onDay(d) {
+				res.Off, res.Rest = true, true
+			}
 			for _, it := range items {
 				if it.routine != r.ID || d.Before(it.from) || (!it.until.IsZero() && !d.Before(it.until)) {
 					continue

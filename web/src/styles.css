@@ -3,7 +3,7 @@
 @font-face { font-family: 'Inter'; src: url('./fonts/inter-variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 /* Design tokens. Change these to restyle the app. Each colour is
-   light-dark(light, dark): the page follows the device, unless Routines ›
+   light-dark(light, dark): the page follows the device, unless Settings ›
    Appearance picked one (theme.ts sets <html data-theme>).
    "Sky": the routine you're on is painted the colour of the sky at its start
    time (see .sky below). Everything else is the icon's latte: espresso ink on
@@ -110,6 +110,12 @@ select.language {
   border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
 }
 @media (max-width: 480px) { .account .muted { display: none; } }
+/* Four tabs on a phone: icons, and the current one's name. */
+@media (max-width: 719px) {
+  /* Hidden, but still the link's name for screen readers. */
+  .tabbar a:not([aria-current='page']) .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tabbar a { padding: 10px 14px; }
+}
 .block { display: block; }
 
 /* Signing in: Google, "or", and the demo. */
@@ -263,6 +269,7 @@ button.folded:hover { background: var(--sunken); }
 .cell.none { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); }
 .cell.off { background: repeating-linear-gradient(45deg, var(--sunken), var(--sunken) 3px, var(--border) 3px, var(--border) 5px); }
 .cell.empty { background: var(--sunken); opacity: 0.5; }
+.cell.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.45; }
 .cell.future { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.6; }
 .cell.today { outline: 2px solid var(--text); outline-offset: 1px; }
 .legend { margin: 0; font-size: 0.75rem; }
@@ -292,6 +299,42 @@ input.plain { background: none; padding: 8px 6px; }
 }
 .edit-items li.dragging + li { border-top-color: var(--border); }
 
+/* A routine on the Routines page: a row saying what it is, which opens
+   into its editor. */
+.card.editor { padding: 0; }
+button.routine-summary {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 18px 20px;
+  background: none; color: var(--text); font-weight: 400; border-radius: var(--radius);
+}
+button.routine-summary:hover { background: var(--sunken); }
+.editor.open > button.routine-summary { border-radius: var(--radius) var(--radius) 0 0; }
+.routine-summary .routine-name { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+.routine-summary .swatch { width: 18px; height: 18px; }
+.chevron { display: grid; color: var(--muted); transition: transform 0.2s var(--snap); }
+.editor.open .chevron { transform: rotate(180deg); }
+.editor-body { padding: 4px 20px 20px; animation: unfold 0.2s var(--snap); }
+.editor-body > button.link.danger { margin-left: -6px; }
+
+/* The days of the week a routine is on: seven round toggles. */
+.weekdays { display: flex; gap: 6px; flex-wrap: wrap; }
+.weekdays button {
+  width: 40px; height: 40px; padding: 0; border-radius: 50%; font-weight: 600; font-size: 0.875rem;
+  background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--border);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.weekdays button:hover:not(.on) { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.weekdays button.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* "Removed Shower · Undo": above the phone's tab bar, at the bottom on a computer. */
+.toast {
+  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  bottom: calc(92px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 440px);
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 16px;
+  background: var(--text); color: var(--surface); box-shadow: var(--shadow); animation: rise 0.2s var(--ease-out);
+}
+.toast button.link { color: light-dark(#f2b79a, #b9552f); font-weight: 700; padding: 8px 12px; }
+@media (min-width: 720px) { .toast { bottom: 28px; } }
+
 /* Adding a routine: a dashed slot where the next card goes, which opens
    into the form. */
 button.add-routine {
@@ -307,8 +350,12 @@ button.add-routine:active { transform: scale(0.99); }
 .draft-items { list-style: none; margin: 0; padding: 0; font-weight: 400; font-size: 1rem; }
 .draft-items li { gap: 10px; padding: 2px 0; border-bottom: 1px solid var(--border); animation: rise 0.2s var(--ease-out); }
 .draft-items li:first-child { border-top: 1px solid var(--border); }
-.draft-n { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--sunken); color: var(--muted); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .draft-items .icon-button { color: var(--muted); width: 34px; height: 34px; }
+.draft-items .grip { cursor: grab; touch-action: none; margin-left: -8px; }
+.draft-items .grip .icon { stroke-width: 3.2; }
+.draft-items li { position: relative; background: var(--surface); }
+.draft-items.reordering li { transition: transform 0.16s var(--snap); }
+.draft-items li.dragging { z-index: 2; transition: none; border-radius: var(--radius-sm); box-shadow: var(--shadow); }
 .draft-items .icon-button .icon { width: 16px; height: 16px; }
 .field .hint-text { font-weight: 400; }
 /* The routine just made lights up once. */

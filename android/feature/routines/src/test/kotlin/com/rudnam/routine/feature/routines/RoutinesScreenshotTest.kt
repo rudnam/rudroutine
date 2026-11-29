@@ -29,8 +29,9 @@ class RoutinesScreenshotTest {
 
     @Test
     fun routines() {
-        val state = RoutinesUiState(routines = Sample.routines, settings = DaySettings("Asia/Tokyo", LocalTime.of(4, 0)))
-        compose.setContent { RoutineTheme { RoutinesScreen(state, Me("francis@example.com", true, false, false), actions = null) } }
+        // Folded, and one opened to edit.
+        val state = RoutinesUiState(routines = Sample.routines)
+        compose.setContent { RoutineTheme { RoutinesScreen(state, actions = null, startOpen = setOf(Sample.routines.first().id)) } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/routines.png")
     }
 
@@ -39,7 +40,7 @@ class RoutinesScreenshotTest {
         compose.setContent {
             RoutineTheme(darkTheme = true) {
                 Surface(color = RoutineTheme.colors.surface) {
-                    NewRoutineForm(onCancel = {}, onCreate = { _, _, _, _, _ -> }, autoFocus = false)
+                    NewRoutineForm(onCancel = {}, onCreate = { _, _ -> }, autoFocus = false)
                 }
             }
         }
@@ -48,5 +49,12 @@ class RoutinesScreenshotTest {
         compose.onNodeWithText("Towel").assertExists()
         compose.onNodeWithText("Create routine").assertIsEnabled()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/new-routine.png")
+    }
+
+    @Test
+    fun settings() {
+        val state = SettingsUiState(settings = DaySettings("Asia/Tokyo", LocalTime.of(4, 0)))
+        compose.setContent { RoutineTheme { SettingsScreen(state, Me("francis@example.com", true, false, false), actions = null, language = "en") } }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings.png")
     }
 }

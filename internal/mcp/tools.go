@@ -96,6 +96,14 @@ func name(s string) (string, error) {
 	return s, nil
 }
 
+func weekdaysArg(days []int) (int, error) {
+	mask, err := routine.WeekdayMask(days)
+	if err != nil {
+		return 0, toolErrorf("%s", err.Error())
+	}
+	return mask, nil
+}
+
 func clockArg(s, what string) (int, error) {
 	m, ok := routine.ParseClock(s)
 	if !ok {
@@ -166,6 +174,7 @@ var toolList = []*tool{
 			"starts_at": clockSchema("When it becomes the routine the app opens to."),
 			"nudge_at":  clockSchema("When the phone reminds, if it isn't done. Omit for no reminder."),
 			"items":     map[string]any{"type": "array", "items": map[string]any{"type": "string", "maxLength": 60}, "maxItems": 30},
+			"weekdays":  weekdaysSchema,
 		}, "name", "starts_at"),
 		Annotations: map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
 		run:         createRoutine,
@@ -173,12 +182,13 @@ var toolList = []*tool{
 	{
 		Name:        "update_routine",
 		Title:       "Change a routine",
-		Description: "Renames a routine or changes when it starts or reminds. Give only what changes; nudge_at \"\" turns the reminder off.",
+		Description: "Renames a routine or changes when it starts, reminds, or which days of the week it's on. Give only what changes; nudge_at \"\" turns the reminder off.",
 		InputSchema: object(map[string]any{
 			"routine_id": map[string]any{"type": "integer"},
 			"name":       map[string]any{"type": "string", "maxLength": 60},
 			"starts_at":  clockSchema("When it becomes the routine the app opens to."),
 			"nudge_at":   map[string]any{"type": "string", "description": "HH:MM for the reminder, or \"\" for none."},
+			"weekdays":   weekdaysSchema,
 		}, "routine_id"),
 		Annotations: changes,
 		run:         updateRoutine,
@@ -232,6 +242,13 @@ var tools = func() map[string]*tool {
 	}
 	return m
 }()
+
+// weekdaysSchema is the days of the week a routine is on.
+var weekdaysSchema = map[string]any{
+	"type": "array", "minItems": 1, "maxItems": 7,
+	"items":       map[string]any{"type": "integer", "minimum": 1, "maximum": 7},
+	"description": "The days of the week it's on: 1 (Monday) to 7 (Sunday). Omit for every day (or, when changing, to leave them as they are).",
+}
 
 // ---------- The tools ----------
 
@@ -332,6 +349,7 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 		StartsAt string   `json:"starts_at"`
 		NudgeAt  string   `json:"nudge_at"`
 		Items    []string `json:"items"`
+		Weekdays []int    `json:"weekdays"`
 	}
 	if err := decode(args, &in); err != nil {
 		return nil, err
@@ -365,7 +383,13 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 		return nil, err
 	}
 	ctx := c.r.Context()
-	id, _, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, nudge, items)
+	mask := routine.AllWeekdays
+	if in.Weekdays != nil {
+		if mask, err = weekdaysArg(in.Weekdays); err != nil {
+			return nil, err
+		}
+	}
+	id, _, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, nudge, mask, items)
 	if err != nil {
 		return nil, err
 	}
@@ -378,9 +402,18 @@ func updateRoutine(c *call, args json.RawMessage) (any, error) {
 		Name      *string `json:"name"`
 		StartsAt  *string `json:"starts_at"`
 		NudgeAt   *string `json:"nudge_at"`
+		Weekdays  []int   `json:"weekdays"`
 	}
 	if err := decode(args, &in); err != nil {
 		return nil, err
+	}
+	var days *int
+	if in.Weekdays != nil {
+		mask, err := weekdaysArg(in.Weekdays)
+		if err != nil {
+			return nil, err
+		}
+		days = &mask
 	}
 	st, err := c.settings()
 	if err != nil {
@@ -417,7 +450,7 @@ func updateRoutine(c *call, args json.RawMessage) (any, error) {
 			nudge = &m
 		}
 	}
-	if err := c.h.routines.UpdateRoutine(c.r.Context(), c.userID, r.ID, n, start, nudge); err != nil {
+	if err := c.h.routines.UpdateRoutine(c.r.Context(), c.userID, r.ID, n, start, nudge, days); err != nil {
 		return nil, notFound(err, "routine")
 	}
 	return routineByID(c, st, r.ID)

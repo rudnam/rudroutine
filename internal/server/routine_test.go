@@ -35,6 +35,7 @@ type historyJSON struct {
 			Done  int    `json:"done"`
 			Total int    `json:"total"`
 			Off   bool   `json:"off"`
+			Rest  bool   `json:"rest"`
 		} `json:"days"`
 		MostMissed []struct {
 			ItemID int64  `json:"item_id"`
@@ -254,6 +255,76 @@ func TestCreatingARoutineWithItems(t *testing.T) {
 		return
 	}
 	t.Errorf("no Gym routine today: %+v", td.Routines)
+}
+
+func TestWeekdays(t *testing.T) {
+	ts := newTestServer(t)
+	c := newClient(t, ts)
+	c.signup("a@example.com")
+	td := today(t, c)
+	day, _ := time.Parse("2006-01-02", td.Day)
+	iso := (int(day.Weekday())+6)%7 + 1 // today, 1 (Monday) to 7 (Sunday)
+	other := iso%7 + 1                  // tomorrow's day of the week
+
+	var r struct {
+		ID       int64
+		Weekdays []int `json:"weekdays"`
+	}
+	body := map[string]any{"name": "Gym", "starts_at": "18:00", "nudge_at": nil, "weekdays": []int{other}}
+	if code := c.do("POST", "/api/routines", body, &r); code != 201 || len(r.Weekdays) != 1 || r.Weekdays[0] != other {
+		t.Fatalf("create on one day: %d %+v", code, r)
+	}
+	has := func(td todayJSON) bool {
+		for _, x := range td.Routines {
+			if x.ID == r.ID {
+				return true
+			}
+		}
+		return false
+	}
+	if has(today(t, c)) {
+		t.Errorf("a routine for another day of the week is on today")
+	}
+	var raw struct {
+		Resting []struct{ ID int64 } `json:"resting"`
+	}
+	if c.do("GET", "/api/today", nil, &raw); len(raw.Resting) != 1 || raw.Resting[0].ID != r.ID {
+		t.Errorf("resting today: %+v", raw.Resting)
+	}
+	// Left out (as older apps do), the days stay as they were.
+	path := fmt.Sprintf("/api/routines/%d", r.ID)
+	if code := c.do("PUT", path, map[string]any{"name": "Gym", "starts_at": "18:30", "nudge_at": nil}, nil); code != 204 {
+		t.Fatalf("update without weekdays: %d", code)
+	}
+	if has(today(t, c)) {
+		t.Errorf("an update without weekdays put it on every day")
+	}
+	var h historyJSON
+	c.do("GET", "/api/history?days=1", nil, &h)
+	for _, rh := range h.Routines {
+		if rh.ID == r.ID && (len(rh.Days) != 1 || !rh.Days[0].Rest || !rh.Days[0].Off) {
+			t.Errorf("today in its history: %+v", rh.Days)
+		}
+	}
+	if code := c.do("PUT", path, map[string]any{"name": "Gym", "starts_at": "18:30", "nudge_at": nil, "weekdays": []int{iso, other}}, nil); code != 204 {
+		t.Fatalf("update with weekdays: %d", code)
+	}
+	if !has(today(t, c)) {
+		t.Errorf("on today now, but not shown")
+	}
+	for _, bad := range [][]int{{}, {0}, {8}} {
+		if code := c.do("PUT", path, map[string]any{"name": "Gym", "starts_at": "18:30", "weekdays": bad}, nil); code != 400 {
+			t.Errorf("weekdays %v: %d, want 400", bad, code)
+		}
+	}
+	var all []struct {
+		ID       int64
+		Weekdays []int `json:"weekdays"`
+	}
+	c.do("GET", "/api/routines", nil, &all)
+	if len(all) == 0 || len(all[0].Weekdays) != 7 {
+		t.Errorf("routines made before have every day: %+v", all)
+	}
 }
 
 func TestEditingRoutines(t *testing.T) {

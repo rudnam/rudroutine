@@ -19,6 +19,7 @@ import com.rudnam.routine.app
 import com.rudnam.routine.core.data.repository.Fetched
 import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.Today
+import com.rudnam.routine.core.model.onDay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,19 +48,24 @@ object Nudges {
         val known = context.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE)
         val before = known.getStringSet(KEY_IDS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
         val routines = today?.routines.orEmpty()
+        // Today's routines and the ones resting today (not on this day of the week): each reminds on its own days.
+        val all = routines.map { Triple(it.id, it.nudgeAt, it.weekdays) } + today?.resting.orEmpty().map { Triple(it.id, it.nudgeAt, it.weekdays) }
         // Routines gone, or whose reminder was turned off: no alarm.
-        (before - routines.filter { it.nudgeAt != null }.map { it.id }.toSet()).forEach { alarms.cancel(pending(context, it)) }
-        for (r in routines) {
-            val at = r.nudgeAt ?: continue
-            var next = now.toLocalDate().atTime(at)
-            if (!next.isAfter(now)) next = next.plusDays(1)
+        (before - all.filter { it.second != null }.map { it.first }.toSet()).forEach { alarms.cancel(pending(context, it)) }
+        for ((id, at, weekdays) in all) {
+            if (at == null || today == null) continue
+            // The next reminder time on a day it's on (the user's day, which starts at 04:00, not midnight).
+            val next = (0L..7L).map { now.toLocalDate().plusDays(it).atTime(at) }
+                .firstOrNull { it.isAfter(now) && onDay(weekdays, today.dayAt(it)) } ?: continue
             val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             // Inexact by a few minutes at most, and needs no special permission; fine for a nudge.
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending(context, r.id))
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending(context, id))
+        }
+        for (r in routines) {
             // A reminder showing for a routine that's since been done or set aside goes.
             if (today != null && r.settled) NotificationManagerCompat.from(context).cancel(notificationId(r.id))
         }
-        known.edit().putStringSet(KEY_IDS, routines.filter { it.nudgeAt != null }.map { it.id.toString() }.toSet()).apply()
+        known.edit().putStringSet(KEY_IDS, all.filter { it.second != null }.map { it.first.toString() }.toSet()).apply()
     }
 
     fun cancelAll(context: Context) {
