@@ -21,3 +21,6 @@ android/.gradle/
 # Claude Code: worktrees of parallel sessions, and personal settings
 .claude/worktrees/
 .claude/settings.local.json
+
+# CI results fetched by ./ci-results.sh
+/ci-results/
