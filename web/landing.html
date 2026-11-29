@@ -45,7 +45,7 @@
     <div class="landing-try">
       <div class="home-screen">
         <div class="status-bar" aria-hidden="true"><span>6:12</span><span class="status-icons"><i></i><i></i><i></i></span></div>
-      <article class="sky routine main" data-sky="dawn" id="try-routine" aria-labelledby="try-title">
+      <article class="sky routine main as-widget" data-sky="dawn" id="try-routine" aria-labelledby="try-title">
         <header class="sky-head">
           <p class="when" data-ja="06:00から">From 06:00</p>
           <div class="row routine-head"><h2 class="grow" id="try-title" data-ja="朝">Morning</h2></div>
@@ -80,6 +80,35 @@
     <div class="reveal"><h3><span class="num">1</span> <span data-ja="お知らせは最大1回">reminder, at most</span></h3><p class="muted" data-ja="終わっていないときだけ。">Only if it isn’t done.</p></div>
     <div class="reveal"><h3><span class="num">0</span> <span data-ja="連続記録はなし">streaks to protect</span></h3><p class="muted" data-ja="よく抜ける項目がわかるだけ。">Just the item you skip most.</p></div>
     <div class="reveal"><h3><span class="num">04:00</span> <span data-ja="1日の区切りは朝4時">is when a day ends</span></h3><p class="muted" data-ja="0時半に済ませても、その夜の分。">Done at 00:30 still counts.</p></div>
+  </section>
+
+  <section class="landing-section" aria-labelledby="widgets-title">
+    <div class="landing-head reveal">
+      <h2 id="widgets-title" data-ja="ウィジェットは5種類。">Five widgets to choose from.</h2>
+      <p class="landing-lead" data-ja="ホーム画面に合うものを。どれもタップでチェックでき、時間に合わせて切り替わります。">Pick what suits your home screen. Each ticks with a tap and changes with the time of day.</p>
+    </div>
+    <div class="widget-wall reveal">
+      <figure class="wg-fig wg-card-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky routine as-widget" data-sky="dawn"><div class="sky-head"><p class="when" data-ja="06:00から">From 06:00</p><h3 data-ja="朝">Morning</h3><div class="progress"><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="count">2 / 5</span></div></div><div class="sheet"><ul class="items"><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></span></li><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></span></li></ul></div></div></div>
+        <figcaption><strong data-ja="今日のルーティン">Today’s routine</strong> <span data-ja="その時間の空の色で。">In the colour of its sky.</span></figcaption>
+      </figure>
+      <figure class="wg-fig wg-band-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="wg-band"><div class="sky wg-band-top" data-sky="dawn"><div class="sky-head"><h3 data-ja="朝">Morning</h3><div class="progress"><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="count">2 / 5</span></div></div></div><ul class="items"><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></span></li><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></span></li></ul></div></div>
+        <figcaption><strong data-ja="ライト">Light</strong> <span data-ja="上に空の色の帯があるシンプルなカード。">A plain card with the sky across the top.</span></figcaption>
+      </figure>
+      <figure class="wg-fig wg-next-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky wg-next" data-sky="dawn"><h3 data-ja="朝">Morning</h3><p class="wg-next-count"><b>2</b> / 5</p><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><div class="wg-chip"><span class="tick"></span><span><b data-ja="ストレッチ">Stretch</b><small data-ja="タップでチェック">Tap to tick</small></span></div></div></div>
+        <figcaption><strong data-ja="次の項目">Next item</strong> <span data-ja="進み具合と次の項目。">How far you are, and the next item.</span></figcaption>
+      </figure>
+      <figure class="wg-fig wg-glass-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="wg-glass"><div class="wg-glass-head"><i class="swatch"></i><span class="grow" data-ja="朝">Morning</span><span>2 / 5</span></div><ul class="wg-glass-items"><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></span></li><li><span class="item done"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></span></li><li><span class="item"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></span></li></ul></div></div>
+        <figcaption><strong data-ja="透過">See-through</strong> <span data-ja="壁紙の上に透けて。">Over your wallpaper.</span></figcaption>
+      </figure>
+      <figure class="wg-fig wg-strip-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky wg-strip" data-sky="dawn"><div class="grow"><p class="wg-strip-label" data-ja="朝 · 2 / 5">Morning · 2 / 5</p><p class="wg-strip-name" data-ja="ストレッチ">Stretch</p><span class="meter"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div><span class="wg-tap"><span class="tick"></span></span></div></div>
+        <figcaption><strong data-ja="次の項目（ワイド）">Next item, wide</strong> <span data-ja="1行で、次の項目と大きなチェック。">One row: the next item and a big tick.</span></figcaption>
+      </figure>
+    </div>
   </section>
 
   <section class="landing-section" aria-labelledby="skies-title">

@@ -22,3 +22,12 @@ test('the routine on the introduction can be ticked', async ({ page }) => {
   await page.getByRole('button', { name: '日本語' }).click();
   await expect(page.getByRole('article', { name: '朝' }).getByRole('checkbox', { name: 'ストレッチ' })).toBeChecked();
 });
+
+test('the introduction shows each of the Android widgets', async ({ page }) => {
+  await page.goto('/');
+  const widgets = page.getByRole('region', { name: 'Five widgets to choose from.' }).getByRole('figure');
+  await expect(widgets).toHaveCount(5);
+  for (const name of ['Today’s routine', 'Light', 'Next item', 'See-through', 'Next item, wide']) {
+    await expect(widgets.getByText(name, { exact: true })).toBeVisible();
+  }
+});
