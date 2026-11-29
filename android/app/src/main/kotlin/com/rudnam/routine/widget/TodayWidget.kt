@@ -189,7 +189,7 @@ object WidgetUpdater {
                 item == null -> next(context, v, look, context.getString(R.string.widget_empty), hint = null, tick = null, done = false)
                 else -> next(
                     context, v, look, item.name, hint = context.getString(R.string.widget_tap_to_tick),
-                    tick = tickIntent(context, today.day, item.id, done = false), done = false,
+                    tick = tickIntent(context, today.day, item.id, done = true), done = false,
                 )
             }
             if (routine.finished || item == null) v.setOnClickPendingIntent(R.id.next_row, open)
@@ -251,7 +251,7 @@ object WidgetUpdater {
         return list.build()
     }
 
-    /** Ticks (or unticks) one item, from any widget: the broadcast goes to [TodayWidget]. */
+    /** Ticks ([done] true) or unticks one item, from any widget: the broadcast goes to [TodayWidget]. */
     private fun tickIntent(context: Context, day: LocalDate, itemId: Long, done: Boolean): PendingIntent {
         val tick = Intent(context, TodayWidget::class.java)
             .setAction(TodayWidget.ACTION_TICK)
