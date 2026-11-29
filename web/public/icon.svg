@@ -1,1 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#2f5d50"/><circle cx="256" cy="256" r="120" fill="#f7f6f2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512"><defs>
+<!-- RudRoutine's icon: a latte seen from above, with a tick poured in the milk foam. Lit from the top left, on terracotta.
+     android/icons/render.mjs draws every PNG icon from this file; the Android foreground is this without the tile. -->
+<radialGradient id="bg" cx="25%" cy="15%" r="110%"><stop offset="0" stop-color="#e07a50"/><stop offset="1" stop-color="#b9552f"/></radialGradient>
+<radialGradient id="cup" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3eee6"/><stop offset="1" stop-color="#d3c9b8"/></radialGradient>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbc1af"/><stop offset=".55" stop-color="#ebe4d9"/><stop offset="1" stop-color="#faf7f1"/></linearGradient>
+<linearGradient id="hdl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#ece6dc"/><stop offset="1" stop-color="#cfc5b4"/></linearGradient>
+<radialGradient id="latte" cx="46%" cy="48%" r="52%"><stop offset="0" stop-color="#c99260"/><stop offset=".55" stop-color="#b37742"/><stop offset=".85" stop-color="#93572b"/><stop offset="1" stop-color="#7a431d"/></radialGradient>
+<linearGradient id="milk" gradientUnits="userSpaceOnUse" x1="170" y1="230" x2="300" y2="320"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f6ead6"/></linearGradient>
+<linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="160" y1="300" x2="336" y2="176"><stop offset="0" stop-color="#fff"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#9a9a9a"/></linearGradient>
+<mask id="thin"><rect width="512" height="512" fill="url(#fade)"/></mask>
+<filter id="drop" x="-30%" y="-30%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dx="12" dy="20"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .1  0 0 0 0 .04  0 0 0 .42 0" result="a"/><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dx="2" dy="4"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .1  0 0 0 0 .04  0 0 0 .35 0" result="b"/><feMerge><feMergeNode in="a"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="b1"><feGaussianBlur stdDeviation="1.2"/></filter>
+<filter id="b5" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+<path id="tick" d="M150 248C145 228 166 214 185 226C199 236 213 252 225 265C230 270 236 268 240 262C262 228 292 196 324 174C332 169 340 178 334 185C303 222 273 268 252 306C241 326 213 334 197 316C181 298 164 279 156 266C152 260 150 254 150 248Z"/>
+<clipPath id="liq"><circle cx="236" cy="256" r="122"/></clipPath>
+<clipPath id="inTick"><use xlink:href="#tick"/></clipPath></defs>
+<rect id="tile" width="512" height="512" fill="url(#bg)"/>
+<g transform="translate(-13 0)">
+<g filter="url(#drop)"><path fill-rule="evenodd" fill="url(#hdl)" d="M360 226h62a30 30 0 0 1 0 60h-62zM392 245h28a11 11 0 0 1 0 22h-28z"/><circle cx="236" cy="256" r="150" fill="url(#cup)"/></g>
+<circle cx="236" cy="256" r="134" fill="url(#wall)" stroke="#b9ad99" stroke-opacity=".5" stroke-width="1.5"/>
+<path d="M114 196A146 146 0 0 1 196 116" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g clip-path="url(#liq)">
+ <circle cx="236" cy="256" r="122" fill="url(#latte)"/>
+ <g filter="url(#b12)" fill="#dcae7c" opacity=".45"><ellipse cx="170" cy="200" rx="34" ry="16" transform="rotate(-30 170 200)"/><ellipse cx="300" cy="300" rx="40" ry="14" transform="rotate(-40 300 300)"/><ellipse cx="190" cy="330" rx="26" ry="12" transform="rotate(20 190 330)"/><ellipse cx="300" cy="170" rx="22" ry="10"/></g>
+ <circle cx="236" cy="256" r="119" fill="none" stroke="#f6ead8" stroke-width="7" filter="url(#b1)"/>
+ <circle cx="236" cy="256" r="113" fill="none" stroke="#e0bf96" stroke-width="3" opacity=".6" filter="url(#b1)"/>
+ <path d="M332 182Q345 170 358 161" stroke="#f4e6d0" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".75"/>
+ <use xlink:href="#tick" fill="none" stroke="#5a2d10" stroke-width="14" opacity=".2" filter="url(#b5)"/>
+ <use xlink:href="#tick" fill="none" stroke="#d9b48a" stroke-width="3" opacity=".8"/>
+ <g mask="url(#thin)"><use xlink:href="#tick" fill="url(#milk)"/>
+  <g clip-path="url(#inTick)"><use xlink:href="#tick" fill="none" stroke="#ead3b2" stroke-width="7" filter="url(#b1)" opacity=".75"/>
+   <path d="M174 240Q200 270 222 296Q262 244 326 180" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" filter="url(#b5)" opacity=".7"/></g></g>
+ <g fill="#f8eedf"><circle cx="128" cy="276" r="2.6"/><circle cx="134" cy="288" r="1.6"/><circle cx="344" cy="244" r="2"/><circle cx="338" cy="300" r="1.4"/><circle cx="160" cy="176" r="1.8"/></g>
+ <path d="M140 222A100 100 0 0 1 206 152" stroke="#fff" stroke-width="10" stroke-linecap="round" fill="none" opacity=".16" filter="url(#b1)"/></g>
+</g></svg>

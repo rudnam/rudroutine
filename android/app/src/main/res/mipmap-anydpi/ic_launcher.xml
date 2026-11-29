@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 7: the mark on a rounded green tile. -->
+<!-- Android 7: the latte on a rounded terracotta tile. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -7,5 +7,5 @@
             <corners android:radius="20dp" />
         </shape>
     </item>
-    <item android:drawable="@drawable/ic_launcher_foreground" />
+    <item android:drawable="@mipmap/ic_launcher_foreground" />
 </layer-list>
