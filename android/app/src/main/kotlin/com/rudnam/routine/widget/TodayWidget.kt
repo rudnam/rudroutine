@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
@@ -49,7 +50,12 @@ open class RoutineWidget : AppWidgetProvider() {
         if (intent.action != TodayWidget.ACTION_TICK) return super.onReceive(context, intent)
         val itemId = intent.getLongExtra(TodayWidget.EXTRA_ITEM, 0)
         val day = intent.getStringExtra(TodayWidget.EXTRA_DAY)?.let(LocalDate::parse) ?: return
-        val done = intent.getBooleanExtra(TodayWidget.EXTRA_DONE, true)
+        // A checkbox row (Android 12 and later) says what it was toggled to; a tapped row, what it asks for.
+        val done = if (intent.hasExtra(AppWidgetManager.EXTRA_CHECKED)) {
+            intent.getBooleanExtra(AppWidgetManager.EXTRA_CHECKED, true)
+        } else {
+            intent.getBooleanExtra(TodayWidget.EXTRA_DONE, true)
+        }
         val app = context.app()
         whileReceiving {
             val repo = app.routines()
@@ -222,29 +228,33 @@ object WidgetUpdater {
         if (day != null && routine != null && !routine.off) {
             for (item in routine.items) {
                 val row = RemoteViews(context.packageName, if (glass) R.layout.widget_item_glass else R.layout.widget_item)
-                row.setTextViewText(R.id.item_name, item.name)
-                row.setTextColor(
-                    R.id.item_name,
-                    when {
-                        glass -> if (item.done) 0xB3FFFFFF.toInt() else 0xFFFFFFFF.toInt()
-                        else -> context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text)
-                    },
-                )
-                row.setImageViewResource(
-                    R.id.item_tick,
-                    when {
-                        glass -> if (item.done) R.drawable.widget_tick_on_glass else R.drawable.widget_tick_off_glass
-                        else -> if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
-                    },
-                )
-                row.setContentDescription(R.id.item, item.name + if (item.done) " ✓" else "")
-                row.setOnClickFillInIntent(
-                    R.id.item,
-                    Intent()
-                        .putExtra(TodayWidget.EXTRA_ITEM, item.id)
-                        .putExtra(TodayWidget.EXTRA_DAY, day.toString())
-                        .putExtra(TodayWidget.EXTRA_DONE, !item.done),
-                )
+                val color = when {
+                    glass -> if (item.done) 0xB3FFFFFF.toInt() else 0xFFFFFFFF.toInt()
+                    else -> context.getColor(if (item.done) R.color.widget_muted else R.color.widget_text)
+                }
+                val fillIn = Intent()
+                    .putExtra(TodayWidget.EXTRA_ITEM, item.id)
+                    .putExtra(TodayWidget.EXTRA_DAY, day.toString())
+                    .putExtra(TodayWidget.EXTRA_DONE, !item.done)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // layout-v31: the row is a checkbox, its tick animated (drawable/widget_tick_check*).
+                    row.setTextViewText(R.id.item, item.name)
+                    row.setTextColor(R.id.item, color)
+                    row.setCompoundButtonChecked(R.id.item, item.done)
+                    row.setOnCheckedChangeResponse(R.id.item, RemoteViews.RemoteResponse.fromFillInIntent(fillIn))
+                } else {
+                    row.setTextViewText(R.id.item_name, item.name)
+                    row.setTextColor(R.id.item_name, color)
+                    row.setImageViewResource(
+                        R.id.item_tick,
+                        when {
+                            glass -> if (item.done) R.drawable.widget_tick_on_glass else R.drawable.widget_tick_off_glass
+                            else -> if (item.done) R.drawable.widget_tick_on else R.drawable.widget_tick_off
+                        },
+                    )
+                    row.setContentDescription(R.id.item, item.name + if (item.done) " ✓" else "")
+                    row.setOnClickFillInIntent(R.id.item, fillIn)
+                }
                 list.addItem(item.id, row)
             }
         }
@@ -271,7 +281,12 @@ object WidgetUpdater {
             WidgetLook.BAND -> v.setInt(R.id.band, "setBackgroundResource", sky.band)
             else -> v.setInt(R.id.widget_root, "setBackgroundResource", sky.card)
         }
-        if (look != WidgetLook.GLASS) v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+        if (look != WidgetLook.GLASS) {
+            v.setImageViewResource(R.id.sun, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun)
+            v.setImageViewResource(R.id.sun_up, if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun_glow)
+            // Done: the bright sun (or moon) grows in, as on the web app's Today. Only a change animates.
+            v.setDisplayedChild(R.id.sun_flip, if (routine?.finished == true) 1 else 0)
+        }
         if (look == WidgetLook.GLASS) return
         val ink = ink(context, sky)
         if (look != WidgetLook.STRIP) v.setTextColor(R.id.title, ink)

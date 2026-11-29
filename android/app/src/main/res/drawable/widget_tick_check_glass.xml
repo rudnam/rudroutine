@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An item's tick on the see-through widget: the row's checkbox (Android 12 and later, layout-v31). Ticking animates
+     (widget_tick_draw_glass); unticking is instant. -->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/ticked" android:drawable="@drawable/widget_tick_on_glass" android:state_checked="true" />
+    <item android:id="@+id/unticked" android:drawable="@drawable/widget_tick_off_glass" />
+    <transition android:drawable="@drawable/widget_tick_draw_glass" android:fromId="@id/unticked" android:toId="@id/ticked" />
+</animated-selector>

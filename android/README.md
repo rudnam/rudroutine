@@ -33,7 +33,7 @@ There are five, each its own entry in the launcher's widget list, sized for a ho
 | Next item, wide | `StripWidget`, `widget_strip` | One row: the next item and a big round tick. |
 | Today's routine, see-through | `GlassWidget`, `widget_glass` | A light veil over the wallpaper, items in two columns (widgets can't blur what's behind them). |
 
-Ticks from every widget go to `TodayWidget`. `WidgetScreenshotTest` draws each one.
+Ticks from every widget go to `TodayWidget`. On Android 12 and later a list widget's rows are checkboxes (`layout-v31/widget_item*.xml`): the launcher ticks one at once, with the tick drawing itself in (`drawable/widget_tick_check*.xml`), then tells the app. When a routine is done, its sun (or moon) brightens in (a `ViewFlipper`, `anim/widget_sun_*.xml`) and "Morning done." fades in under the list. Widgets can animate only these ways: a change of state the launcher applies to views it already shows. `WidgetScreenshotTest` draws each one.
 
 ## Reminders
 
