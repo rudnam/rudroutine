@@ -96,3 +96,4 @@ app/src/main/assets/changelog.json
 # Signing: never in git.
 android.keystore
 signing-key.txt
+.kotlin/

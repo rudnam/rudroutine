@@ -4,6 +4,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_desc_band"
     android:initialLayout="@layout/widget_band"
+    android:previewLayout="@layout/widget_band_preview"
     android:minWidth="250dp"
     android:minHeight="180dp"
     android:minResizeWidth="180dp"

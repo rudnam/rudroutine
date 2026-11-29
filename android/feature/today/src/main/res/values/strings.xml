@@ -16,4 +16,6 @@
     <string name="feature_today_undo">Undo</string>
     <string name="feature_today_finished">%1$s done.</string>
     <string name="feature_today_offline">Can’t reach the server. Try again in a moment.</string>
+    <string name="feature_today_next_day">Next day</string>
+    <string name="feature_today_from">From %1$s</string>
 </resources>

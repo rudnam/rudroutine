@@ -33,6 +33,7 @@ espresso = "3.7.0"
 desugarJdkLibs = "2.1.5"
 work = "2.12.0"
 playAppUpdate = "2.1.0"
+coreRemoteViews = "1.1.0"
 
 [libraries]
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidxBrowser" }
@@ -40,7 +41,8 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-coordinatorlayout = { module = "androidx.coordinatorlayout:coordinatorlayout", version.ref = "coordinatorlayout" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
-androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
+androidx-core-remoteviews = { module = "androidx.core:core-remoteviews", version.ref = "coreRemoteViews" }
+androidx-core-splashscreen ={ module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-fragment-compose = { module = "androidx.fragment:fragment-compose", version.ref = "fragment" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragment" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

@@ -85,7 +85,20 @@ class WidgetScreenshotTest {
         val v = draw("band", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.BAND)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
         assertEquals("2 / 5", v.findViewById<TextView>(R.id.count).text)
-        assertEquals("Toilet", v.findViewById<TextView>(R.id.name_0).text)
+        // The launcher fills the list on a phone; here its rows are checked as they're built.
+        assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.BAND, Sample.day, Sample.today.routines.first()).itemCount)
+    }
+
+    @Test
+    fun `a long routine's items all go in the list, which scrolls`() {
+        val long = Sample.today.copy(
+            routines = Sample.today.routines.map { r ->
+                if (r.id != 1L) r else r.copy(items = (1L..14L).map { com.rudnam.routine.core.model.DayItem(100 + it, "Step $it", done = it <= 3) })
+            },
+        )
+        val v = draw("long", Sample.day.atTime(LocalTime.of(6, 30)), today = long)
+        assertEquals("3 / 14", v.findViewById<TextView>(R.id.count).text)
+        assertEquals(14, WidgetUpdater.listItems(context, WidgetLook.CARD, Sample.day, long.routines.first()).itemCount)
     }
 
     @Test
@@ -106,7 +119,7 @@ class WidgetScreenshotTest {
     fun `the see-through widget lists the items in two columns`() {
         val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
-        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.row_4).visibility)
+        assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.GLASS, Sample.day, Sample.today.routines.first()).itemCount)
     }
 
     @Test
@@ -114,6 +127,30 @@ class WidgetScreenshotTest {
         val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
         val v = draw("next-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done, look = WidgetLook.NEXT)
         assertEquals("Morning done.", v.findViewById<TextView>(R.id.next_name).text)
+    }
+
+    @Test
+    fun `the widget list shows a preview of each`() {
+        val previews = mapOf(
+            "card" to R.layout.widget_today_preview, "band" to R.layout.widget_band_preview, "next" to R.layout.widget_next_preview,
+            "strip" to R.layout.widget_strip_preview, "glass" to R.layout.widget_glass_preview,
+        )
+        val density = context.resources.displayMetrics.density
+        for ((name, layout) in previews) {
+            val parent = FrameLayout(context)
+            val view = android.view.LayoutInflater.from(context).inflate(layout, parent, false)
+            val (wdp, hdp) = if (name == "next") 150 to 150 else if (name == "strip") 380 to 76 else if (name == "glass") 380 to 190 else 300 to 300
+            val w = (wdp * density).toInt()
+            val h = (hdp * density).toInt()
+            parent.setBackgroundColor(0xFF5C6E95.toInt())
+            parent.addView(view, FrameLayout.LayoutParams(w, h))
+            parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            parent.layout(0, 0, w, h)
+            val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            parent.draw(Canvas(bitmap))
+            bitmap.captureRoboImage("build/outputs/roborazzi/widget-preview-$name.png")
+            if (name != "strip" && name != "next") assertEquals(View.VISIBLE, view.findViewById<View>(R.id.row_4).visibility)
+        }
     }
 
     @Test

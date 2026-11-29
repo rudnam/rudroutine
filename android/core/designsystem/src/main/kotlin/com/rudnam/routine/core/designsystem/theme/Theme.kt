@@ -51,45 +51,46 @@ data class RoutineColors(
     val doneSoft: Color,
 )
 
-// The website's tokens (web/src/styles.css): warm paper and ink, as in RudWallet, with a calm green for "done".
+// The website's tokens (web/src/styles.css), "Sky": indigo ink on cool grey; the only bright
+// colour is the sky behind the routine you're on (feature/today's Sky). The main action is ink.
 val LightRoutineColors = RoutineColors(
     isDark = false,
-    ground = Color(0xFFF5F3EC),
+    ground = Color(0xFFEEF1F5),
     surface = Color(0xFFFFFFFF),
-    sunken = Color(0xFFEFECE3),
-    text = Color(0xFF1F1E1D),
-    muted = Color(0xFF6F6C63),
-    border = Color(0xFFE4E0D5),
-    action = Color(0xFF3F6B4F),
+    sunken = Color(0xFFE4E8EE),
+    text = Color(0xFF1B1E3A),
+    muted = Color(0xFF5F6580),
+    border = Color(0xFFD8DCE6),
+    action = Color(0xFF1B1E3A),
     onAction = Color(0xFFFFFFFF),
     attention = Color(0xFFAD5130),
     attentionSoft = Color(0xFFF6E6DD),
-    danger = Color(0xFFB3261E),
-    positive = Color(0xFF3F7D55),
-    chart = Color(0xFF3F7D55),
+    danger = Color(0xFFB42318),
+    positive = Color(0xFF3A44A8),
+    chart = Color(0xFF3A44A8),
     cardMix = 1f,
-    done = Color(0xFF3F7D55),
-    doneSoft = Color(0xFFB9D6C0),
+    done = Color(0xFF3A44A8),
+    doneSoft = Color(0xFFB9C0EA),
 )
 
 val DarkRoutineColors = RoutineColors(
     isDark = true,
-    ground = Color(0xFF1F1E1C),
-    surface = Color(0xFF2A2927),
-    sunken = Color(0xFF242321),
-    text = Color(0xFFF0EEE6),
-    muted = Color(0xFFA6A39A),
-    border = Color(0xFF3A3936),
-    action = Color(0xFF8FC5A0),
-    onAction = Color(0xFF15231A),
+    ground = Color(0xFF14172B),
+    surface = Color(0xFF1D2140),
+    sunken = Color(0xFF191C36),
+    text = Color(0xFFECEEF8),
+    muted = Color(0xFF9CA2C2),
+    border = Color(0xFF2D3259),
+    action = Color(0xFFECEEF8),
+    onAction = Color(0xFF14172B),
     attention = Color(0xFFD97757),
     attentionSoft = Color(0xFF3D2C25),
-    danger = Color(0xFFF2B8B5),
-    positive = Color(0xFF8FC5A0),
-    chart = Color(0xFF8FC5A0),
+    danger = Color(0xFFF4A8A0),
+    positive = Color(0xFFA9B2FF),
+    chart = Color(0xFFA9B2FF),
     cardMix = 0.84f,
-    done = Color(0xFF8FC5A0),
-    doneSoft = Color(0xFF3D5A45),
+    done = Color(0xFFA9B2FF),
+    doneSoft = Color(0xFF4A5296),
 )
 
 private val LocalRoutineColors = staticCompositionLocalOf { LightRoutineColors }
@@ -133,12 +134,12 @@ private fun RoutineColors.asColorScheme(): ColorScheme {
     )
 }
 
-/** The design's radii: 16 for panels and cards, 12 for tiles. */
+/** The design's radii, as on the website: 22 for panels, 28 for the sky, 12 for fields and tiles. */
 private val RoutineShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 
