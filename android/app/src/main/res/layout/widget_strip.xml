@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 4 · Next item, wide (widget/TodayWidget.kt): one row, the next item and a big round tick. -->
+<!-- 4 · Next item, wide (widget/TodayWidget.kt): one row, the next item and a big round tick.
+     The sun peeks in between the two, clear of the text. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_sky_dawn">
-    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|start" android:layout_marginStart="-12dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
+    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|end" android:layout_marginEnd="74dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
         <ImageView android:id="@+id/sun" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun" />
         <ImageView android:id="@+id/sun_up" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun_glow" />
     </ViewFlipper>
@@ -31,15 +32,33 @@
                 android:textColor="@color/widget_text"
                 android:textSize="11sp"
                 android:textStyle="bold" />
-            <TextView
-                android:id="@+id/next_name"
+            <!-- The next item's name, in two: the new one rolls up as the old one goes (WidgetUpdater.next). -->
+            <ViewFlipper
+                android:id="@+id/next_flip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/widget_text"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:animateFirstView="false"
+                android:inAnimation="@anim/widget_next_in"
+                android:outAnimation="@anim/widget_next_out">
+                <TextView
+                    android:id="@+id/next_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/next_name_alt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/widget_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+            </ViewFlipper>
 
     <LinearLayout
         android:id="@+id/progress"
@@ -147,13 +166,11 @@
             android:layout_height="52dp"
             android:layout_marginStart="10dp"
             android:background="@drawable/widget_tap">
-            <ImageView
-                android:id="@+id/next_tick"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_tick_off" />
+            <!-- The tick: empty, then filled when tapped (it pops in), before the next item comes. -->
+            <ViewFlipper android:id="@+id/tick_flip" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_tick_in">
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_on" />
+            </ViewFlipper>
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>

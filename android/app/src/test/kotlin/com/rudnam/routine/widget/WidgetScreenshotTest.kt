@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.widget.ViewFlipper
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.rudnam.routine.R
@@ -93,6 +94,12 @@ class WidgetScreenshotTest {
         assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.BAND, Sample.day, Sample.today.routines.first()).itemCount)
     }
 
+    /** The next item's name as shown: the one of its two views in front. */
+    private fun shownNext(v: View): CharSequence {
+        val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
+        return (flip.getChildAt(flip.displayedChild) as TextView).text
+    }
+
     @Test
     fun `a long routine's items all go in the list, which scrolls`() {
         val long = Sample.today.copy(
@@ -109,14 +116,14 @@ class WidgetScreenshotTest {
     fun `the small widget offers the next item`() {
         val v = draw("next", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.NEXT)
         assertEquals("2", v.findViewById<TextView>(R.id.count_done).text)
-        assertEquals("Stretch", v.findViewById<TextView>(R.id.next_name).text)
+        assertEquals("Stretch", shownNext(v))
     }
 
     @Test
     fun `the wide strip offers the next item`() {
         val v = draw("strip", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.STRIP)
         assertEquals("Morning · 2 / 5", v.findViewById<TextView>(R.id.label).text)
-        assertEquals("Stretch", v.findViewById<TextView>(R.id.next_name).text)
+        assertEquals("Stretch", shownNext(v))
     }
 
     @Test
@@ -133,6 +140,26 @@ class WidgetScreenshotTest {
             val sent = shadowOf(tick).savedIntent
             assertEquals(13L, sent.getLongExtra(TodayWidget.EXTRA_ITEM, 0))
             assertEquals(true, sent.getBooleanExtra(TodayWidget.EXTRA_DONE, false))
+        }
+    }
+
+    @Test
+    fun `the next item moves on in the other of its two views, so it rolls up`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val ticked = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { if (it.name == "Stretch") it.copy(done = true) else it }) },
+        )
+        for (look in listOf(WidgetLook.NEXT, WidgetLook.STRIP)) {
+            val parent = FrameLayout(context)
+            val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, look).apply(context, parent)
+            val before = v.findViewById<ViewFlipper>(R.id.next_flip).displayedChild
+            assertEquals("Stretch", shownNext(v))
+            // As the launcher does with an update of the same layout: applied to the views it has.
+            WidgetUpdater.views(context, ticked, signedIn = true, at, look).reapply(context, v)
+            assertEquals("Tidy up a bit", shownNext(v))
+            assertEquals(1 - before, v.findViewById<ViewFlipper>(R.id.next_flip).displayedChild)
+            // The tick is empty again, ready for the next item.
+            assertEquals(0, v.findViewById<ViewFlipper>(R.id.tick_flip).displayedChild)
         }
     }
 
@@ -155,7 +182,7 @@ class WidgetScreenshotTest {
     fun `a finished routine says so on the small widget`() {
         val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
         val v = draw("next-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done, look = WidgetLook.NEXT)
-        assertEquals("Morning done.", v.findViewById<TextView>(R.id.next_name).text)
+        assertEquals("Morning done.", shownNext(v))
     }
 
     @Test

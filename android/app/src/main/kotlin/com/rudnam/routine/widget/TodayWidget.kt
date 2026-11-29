@@ -18,6 +18,7 @@ import com.rudnam.routine.core.model.Today
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -58,6 +59,11 @@ open class RoutineWidget : AppWidgetProvider() {
         }
         val app = context.app()
         whileReceiving {
+            // From a next-item widget: its tick fills in first, then the next item rolls up, as on the web.
+            if (intent.getBooleanExtra(TodayWidget.EXTRA_FROM_NEXT, false)) {
+                WidgetUpdater.showTicked(context)
+                delay(TodayWidget.TICKED_MILLIS)
+            }
             val repo = app.routines()
             // A tick on a day the phone hasn't fetched yet (just past the day's start): fetch it first.
             if (repo.today.value?.day != day) repo.refresh()
@@ -86,6 +92,9 @@ class TodayWidget : RoutineWidget() {
         const val EXTRA_ITEM = "item"
         const val EXTRA_DAY = "day"
         const val EXTRA_DONE = "done"
+        const val EXTRA_FROM_NEXT = "from_next"
+        /** How long a next-item widget shows its tick filled before the next item comes. */
+        const val TICKED_MILLIS = 200L
         const val ROWS = 8
     }
 }
@@ -136,6 +145,18 @@ object WidgetUpdater {
     private val segments = listOf(R.id.seg_0, R.id.seg_1, R.id.seg_2, R.id.seg_3, R.id.seg_4, R.id.seg_5, R.id.seg_6, R.id.seg_7)
     private val hhmm = DateTimeFormatter.ofPattern("H:mm")
 
+    /** The next-item widgets' tick, filled: shown as a tap there is taken, before the next item comes. */
+    fun showTicked(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        for (look in listOf(WidgetLook.NEXT, WidgetLook.STRIP)) {
+            for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
+                val v = RemoteViews(context.packageName, look.layout)
+                v.setDisplayedChild(R.id.tick_flip, 1)
+                manager.partiallyUpdateAppWidget(id, v)
+            }
+        }
+    }
+
     fun update(context: Context, today: Today?, signedIn: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
         val now = LocalDateTime.now()
@@ -175,7 +196,7 @@ object WidgetUpdater {
             val message = context.getString(if (signedIn) R.string.widget_empty else R.string.widget_signed_out)
             title(v, look, context.getString(R.string.app_name), routine = null)
             meter(context, v, look, null)
-            if (look.list) footer(v, message) else next(context, v, look, message, hint = null, tick = null, done = false)
+            if (look.list) footer(v, message) else next(v, look, message, at = 0, tick = null, done = false)
             v.setOnClickPendingIntent(R.id.widget_root, open)
             return v
         }
@@ -185,18 +206,16 @@ object WidgetUpdater {
         if (look == WidgetLook.CARD) v.setTextViewText(R.id.`when`, context.getString(R.string.widget_from, routine.startsAt.format(hhmm)))
         if (routine.off) {
             val off = context.getString(R.string.widget_not_today)
-            if (look.list) footer(v, off) else next(context, v, look, off, hint = null, tick = null, done = false)
+            if (look.list) footer(v, off) else next(v, look, off, at = 0, tick = null, done = false)
             return v
         }
         if (!look.list) {
-            val item = routine.items.firstOrNull { !it.done }
+            val at = routine.items.indexOfFirst { !it.done }
+            val item = routine.items.getOrNull(at)
             when {
-                routine.finished -> next(context, v, look, context.getString(R.string.widget_done, routine.name), hint = null, tick = null, done = true)
-                item == null -> next(context, v, look, context.getString(R.string.widget_empty), hint = null, tick = null, done = false)
-                else -> next(
-                    context, v, look, item.name, hint = context.getString(R.string.widget_tap_to_tick),
-                    tick = tickIntent(context, today.day, item.id, done = true), done = false,
-                )
+                routine.finished -> next(v, look, context.getString(R.string.widget_done, routine.name), at = routine.items.size, tick = null, done = true)
+                item == null -> next(v, look, context.getString(R.string.widget_empty), at = 0, tick = null, done = false)
+                else -> next(v, look, item.name, at, tick = tickIntent(context, today.day, item.id, done = true), done = false)
             }
             if (routine.finished || item == null) v.setOnClickPendingIntent(R.id.next_row, open)
             return v
@@ -268,6 +287,7 @@ object WidgetUpdater {
             .putExtra(TodayWidget.EXTRA_ITEM, itemId)
             .putExtra(TodayWidget.EXTRA_DAY, day.toString())
             .putExtra(TodayWidget.EXTRA_DONE, done)
+            .putExtra(TodayWidget.EXTRA_FROM_NEXT, true)
         // One request code per item and state, so each row's intent is its own.
         val code = (itemId * 2 + if (done) 0 else 1).toInt()
         return PendingIntent.getBroadcast(context, code, tick, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -303,6 +323,7 @@ object WidgetUpdater {
             WidgetLook.STRIP -> {
                 v.setTextColor(R.id.label, context.getColor(sky.label))
                 v.setTextColor(R.id.next_name, ink)
+                v.setTextColor(R.id.next_name_alt, ink)
             }
             WidgetLook.GLASS -> Unit
         }
@@ -345,15 +366,17 @@ object WidgetUpdater {
         }
     }
 
-    /** The next item, for the two next-item looks: its name, a hint, and the tick that ticks it. */
-    private fun next(context: Context, v: RemoteViews, look: WidgetLook, name: String, hint: String?, tick: PendingIntent?, done: Boolean) {
-        v.setTextViewText(R.id.next_name, name)
-        if (look == WidgetLook.NEXT) {
-            v.setTextViewText(R.id.next_hint, hint ?: "")
-            v.setViewVisibility(R.id.next_hint, if (hint == null) View.GONE else View.VISIBLE)
-        }
-        v.setImageViewResource(R.id.next_tick, if (done) R.drawable.widget_tick_on else R.drawable.widget_tick_off)
-        v.setViewVisibility(R.id.next_tick, if (tick == null && !done) View.GONE else View.VISIBLE)
+    /**
+     * The next item, for the two next-item looks: its name, and the tick that ticks it.
+     * The name is in one of two views, by where the item is ([at], its index): when the
+     * next item moves on, the other one shows it, so it rolls up as the old one goes.
+     * Only a change animates, so a redraw for anything else leaves it still.
+     */
+    private fun next(v: RemoteViews, look: WidgetLook, name: String, at: Int, tick: PendingIntent?, done: Boolean) {
+        v.setTextViewText(if (at % 2 == 0) R.id.next_name else R.id.next_name_alt, name)
+        v.setDisplayedChild(R.id.next_flip, at % 2)
+        v.setDisplayedChild(R.id.tick_flip, if (done) 1 else 0)
+        v.setViewVisibility(R.id.tick_flip, if (tick == null && !done) View.GONE else View.VISIBLE)
         if (tick != null) {
             v.setOnClickPendingIntent(R.id.next_row, tick)
             v.setContentDescription(R.id.next_row, name)

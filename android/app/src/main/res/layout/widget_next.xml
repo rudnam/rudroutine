@@ -160,18 +160,21 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="9dp">
-            <ImageView
-                android:id="@+id/next_tick"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/widget_tick_off" />
-            <LinearLayout
+            <!-- The tick: empty, then filled when tapped (it pops in), before the next item comes. -->
+            <ViewFlipper android:id="@+id/tick_flip" android:layout_width="22dp" android:layout_height="22dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_tick_in">
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_on" />
+            </ViewFlipper>
+            <!-- The next item's name, in two: the new one rolls up as the old one goes (WidgetUpdater.next). -->
+            <ViewFlipper
+                android:id="@+id/next_flip"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="9dp"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:animateFirstView="false"
+                android:inAnimation="@anim/widget_next_in"
+                android:outAnimation="@anim/widget_next_out">
                 <TextView
                     android:id="@+id/next_name"
                     android:layout_width="match_parent"
@@ -182,14 +185,15 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
                 <TextView
-                    android:id="@+id/next_hint"
+                    android:id="@+id/next_name_alt"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/widget_muted"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                    android:textColor="@color/widget_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </ViewFlipper>
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

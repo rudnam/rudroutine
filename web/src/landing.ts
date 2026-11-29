@@ -50,8 +50,8 @@ function drawRoutine() {
   all('.meter').forEach((m) => (m.innerHTML = '<i></i>'.repeat(r.items.length)));
   for (const list of all('[data-r-items]')) {
     const hidden = !!list.closest('[aria-hidden]'); // a picture: out of the Tab order
+    // Every item, as on Android: the list fills its widget and scrolls.
     list.innerHTML = r.items
-      .slice(0, Number(list.dataset.rItems))
       .map((it, i) =>
         `<li><label class="item"><input type="checkbox" data-item="${i}"${hidden ? ' tabindex="-1"' : ''}>${TICK}` +
         `<span class="grow" data-en="${it.en}" data-ja="${it.ja}">${ja() ? it.ja : it.en}</span></label></li>`,
@@ -73,6 +73,13 @@ function syncRoutine(just?: number) {
     const label = box.closest('label')!;
     label.classList.toggle('done', box.checked);
     label.classList.toggle('just', i === just && box.checked);
+    // A list scrolls to the item just ticked or unticked, so it doesn't change out of sight.
+    const list = label.closest<HTMLElement>('[data-r-items]');
+    if (i === just && list) {
+      const row = label.parentElement!;
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+      else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    }
   }
   all('.meter').forEach((m) => [...m.children].forEach((bar, i) => bar.classList.toggle('on', i < count)));
   for (const el of all('[data-done-count]')) {
@@ -89,12 +96,38 @@ function syncRoutine(just?: number) {
   // The sun (or moon) rises once it's done; the hero's "done" rises into place when it happens.
   all('[data-r-sky].sky').forEach((el) => el.classList.toggle('all-done', finished));
   const nextName = finished ? doneText : ja() ? next!.ja : next!.en;
-  all('[data-next-name]').forEach((el) => (el.textContent = nextName));
-  all('[data-next-hint]').forEach((el) => (el.hidden = finished));
+  // The next item was just ticked (from any widget): the next-item widgets show it.
+  const moved = just !== undefined && r.items[just].done && shownNext === (ja() ? r.items[just].ja : r.items[just].en);
+  showNext(nextName, moved);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-next-button]')) {
     button.classList.toggle('done', finished);
     button.disabled = finished;
   }
+}
+
+let shownNext = '';
+let swap = 0;
+/**
+ * Puts [name] in the next-item widgets. When the one they showed was just ticked
+ * ([ticked]), its tick fills in first, then the next item rolls up into its place.
+ */
+function showNext(name: string, ticked: boolean) {
+  clearTimeout(swap);
+  shownNext = name;
+  const buttons = all('[data-next-button]');
+  const put = (roll: boolean) => {
+    buttons.forEach((b) => b.classList.remove('ticked'));
+    for (const el of all('[data-next-name]')) {
+      el.textContent = name;
+      el.classList.remove('roll');
+      if (!roll) continue;
+      void el.offsetWidth; // restarts the roll
+      el.classList.add('roll');
+    }
+  };
+  if (!ticked || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(false);
+  buttons.forEach((b) => b.classList.add('ticked'));
+  swap = setTimeout(() => put(true), 200);
 }
 
 /** The routine whose time it is at [minute] (since 04:00): the last to have started, or else the first. */

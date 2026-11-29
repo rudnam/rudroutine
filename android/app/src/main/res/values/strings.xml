@@ -11,7 +11,6 @@
     <string name="widget_not_today">Not today</string>
     <string name="widget_done">%1$s done.</string>
     <string name="widget_from">From %1$s</string>
-    <string name="widget_tap_to_tick">Tap to tick</string>
     <!-- The five widgets, as the launcher's widget list names and describes them. -->
     <string name="widget_label_band">Today’s routine, light</string>
     <string name="widget_label_next">Next item</string>
