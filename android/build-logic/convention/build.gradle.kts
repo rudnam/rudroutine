@@ -13,6 +13,7 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.ksp.gradlePlugin)
+    compileOnly(libs.room.gradlePlugin)
 }
 
 gradlePlugin {
@@ -32,6 +33,10 @@ gradlePlugin {
         register("androidFeature") {
             id = "rudroutine.android.feature"
             implementationClass = "AndroidFeatureConventionPlugin"
+        }
+        register("androidRoom") {
+            id = "rudroutine.android.room"
+            implementationClass = "AndroidRoomConventionPlugin"
         }
         register("hilt") {
             id = "rudroutine.hilt"

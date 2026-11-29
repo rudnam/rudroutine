@@ -30,8 +30,8 @@ import java.time.ZoneId
 /**
  * The reminders: one per routine with a reminder time, at that time, and
  * only if it isn't done or set aside. Each is an alarm for its next time;
- * when it goes off, the phone asks the server how the routine stands
- * (the website or Claude may have ticked it) and stays quiet if it's done.
+ * when it goes off, the phone syncs (the website or Claude may have ticked
+ * it; offline, it goes by what it has) and stays quiet if it's done.
  * A notification already shown goes away once the routine is done.
  */
 object Nudges {

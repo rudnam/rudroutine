@@ -377,16 +377,29 @@ func (s *Store) SetCheck(ctx context.Context, userID, itemID int64, day time.Tim
 	if !exists {
 		return db.ErrNotFound
 	}
-	var err error
+	day1 := day.Format(dayLayout)
+	// The other row goes, so a phone sees the untick (sync.go).
 	if done {
-		_, err = s.db.ExecContext(ctx,
-			`INSERT INTO routine_checks (item_id, user_id, day) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
-			itemID, userID, day.Format(dayLayout))
-	} else {
-		_, err = s.db.ExecContext(ctx,
-			`DELETE FROM routine_checks WHERE item_id = $1 AND user_id = $2 AND day = $3`, itemID, userID, day.Format(dayLayout))
+		return s.inTx(ctx, func(tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO routine_checks (item_id, user_id, day) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+				itemID, userID, day1); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(ctx, `DELETE FROM routine_unchecks WHERE item_id = $1 AND day = $2`, itemID, day1)
+			return err
+		})
 	}
-	return err
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx,
+			`DELETE FROM routine_checks WHERE item_id = $1 AND user_id = $2 AND day = $3`, itemID, userID, day1); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO routine_unchecks (item_id, user_id, day) VALUES ($1, $2, $3)
+			 ON CONFLICT (item_id, day) DO UPDATE SET changed_at = now()`, itemID, userID, day1)
+		return err
+	})
 }
 
 // SetOff sets a routine aside for a day ("not today"), or takes that back.
@@ -399,16 +412,28 @@ func (s *Store) SetOff(ctx context.Context, userID, routineID int64, day time.Ti
 	if !exists {
 		return db.ErrNotFound
 	}
-	var err error
+	day1 := day.Format(dayLayout)
 	if off {
-		_, err = s.db.ExecContext(ctx,
-			`INSERT INTO routine_days_off (routine_id, user_id, day) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
-			routineID, userID, day.Format(dayLayout))
-	} else {
-		_, err = s.db.ExecContext(ctx,
-			`DELETE FROM routine_days_off WHERE routine_id = $1 AND user_id = $2 AND day = $3`, routineID, userID, day.Format(dayLayout))
+		return s.inTx(ctx, func(tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO routine_days_off (routine_id, user_id, day) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+				routineID, userID, day1); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(ctx, `DELETE FROM routine_days_on WHERE routine_id = $1 AND day = $2`, routineID, day1)
+			return err
+		})
 	}
-	return err
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx,
+			`DELETE FROM routine_days_off WHERE routine_id = $1 AND user_id = $2 AND day = $3`, routineID, userID, day1); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO routine_days_on (routine_id, user_id, day) VALUES ($1, $2, $3)
+			 ON CONFLICT (routine_id, day) DO UPDATE SET changed_at = now()`, routineID, userID, day1)
+		return err
+	})
 }
 
 // ---------- History ----------
@@ -594,6 +619,19 @@ func (s *Store) each(ctx context.Context, scan func(*sql.Rows) error, query stri
 		}
 	}
 	return rows.Err()
+}
+
+// inTx runs fn in a transaction, committed if it returns nil.
+func (s *Store) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // affected turns "no row changed" into db.ErrNotFound.

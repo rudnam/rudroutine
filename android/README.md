@@ -2,7 +2,7 @@
 
 A native app (Kotlin, Jetpack Compose, Material 3; Android's recommended architecture), built the way RudWallet's is: the same Gradle setup (`build-logic/` convention plugins, `gradle/libs.versions.toml`), Hilt, Retrofit, DataStore, and the same design system and sign-in, on RudRoutine's colours. It talks to the same server as the website (`web/`), which stays for browsers.
 
-It also does what the website can't: the **Today widget** and the **reminders**.
+It also does what the website can't: the **Today widget** and the **reminders**. And it's **offline-first**: the routines, ticks, days set aside, settings and history all live in a database on the phone, which the app, the widget and the reminders work from, connection or not; a sync keeps it in step with the server (below).
 
 - Package `com.rudnam.routine` (permanent once published), talking to https://routine.rudnam.com (`rudroutine.server` in `gradle.properties`; `-Prudroutine.server=http://10.0.2.2:8080` for a local server on the emulator).
 - App changes reach phones only with a new app build; server changes reach them at once, so keep the API compatible with builds still in use (add fields; don't rename or remove them).
@@ -14,14 +14,25 @@ It also does what the website can't: the **Today widget** and the **reminders**.
 | `app` | The activity, the tabs (`ui/RudRoutineApp.kt`), the widget (`widget/`) and the reminders (`nudge/`). |
 | `core:model` | Routines, days and history in plain Kotlin; `Today.currentAt` and `dayAt` work out the routine and the day on the phone, as the server does. |
 | `core:network` | The API (`RoutineNetworkDataSource`, Retrofit), signed in with a bearer token and `X-App-Client`; sends `X-Time-Zone`. |
+| `core:database` | The phone's routines (Room, `RoutineDatabase`): routines, items, ticks, days set aside and settings, each change marked `dirty` until the server has it. Schemas in `schemas/`: a new version adds a migration, never a destructive one, since unsynced changes live only here. |
 | `core:datastore` | The session token (sealed with an Android Keystore key) and preferences (the theme: Settings › Appearance). |
-| `core:data` | Repositories. `RoutineRepository` keeps today on the phone, so the widget and the reminders work offline; a tick shows at once and is taken back if the server can't be reached. |
+| `core:data` | Repositories. `RoutineRepository` reads and writes the phone's database and works out a day and the history there (`local/Days.kt`, as the server does); `sync/Syncer.kt` syncs it with the server. |
 | `core:designsystem`, `core:ui` | The look (from RudWallet, recoloured) and the server's messages in Japanese. |
 | `feature:signin`, `today`, `history`, `routines` | The pages (`routines` has the Settings tab too). |
 
+## Offline-first, and sync
+
+Every change (a tick, "not today", a new routine, an item renamed, a setting) is saved in `core:database` at once and shows everywhere; nothing waits for the server. `Syncer` then sends what the server hasn't had, in one `POST /api/sync` that also brings back what changed there (on the website, through Claude, on another phone) since the last revision the phone saw:
+
+- **When:** a couple of seconds after a change (WorkManager's `OutboxWorker`, once there's a connection, retrying until it works), on opening the app, from the widget, before a reminder decides whether to show, and every six hours.
+- **New things made offline** get a `uid` on the phone, so they keep who they are on the server. The phone's own row IDs never leave it.
+- **Clashes:** of two changes to the same thing, the later wins (by each device's clock, capped at the server's), and a deleted routine stays deleted. A change made while a sync is out is still `dirty`, so what comes back doesn't overwrite it; it goes with the next sync.
+- **Signing out** empties the database, and with it anything not synced yet (as RudWallet does).
+- **Updating from an older version:** the first sync sends what the old outbox held, by the old routes, then takes in everything.
+
 ## The widgets
 
-`widget/TodayWidget.kt`: the routine whose time it is, in the web app's "Sky" look (its panel is the colour of the sky at the routine's start time: dawn, day, dusk or night). They draw at once from what the phone has kept (a new day after 04:00 shows nothing ticked), then ask the server. While the app runs, every change to today redraws them all.
+`widget/TodayWidget.kt`: the routine whose time it is, in the web app's "Sky" look (its panel is the colour of the sky at the routine's start time: dawn, day, dusk or night). They draw at once from the phone's database (a new day after 04:00 shows nothing ticked), then sync. While the app runs, every change to today redraws them all.
 
 There are five, each its own entry in the launcher's widget list, sized for a home screen four or five icons wide:
 
@@ -37,7 +48,7 @@ Ticks from every widget go to `TodayWidget`. On Android 12 and later a list widg
 
 ## Reminders
 
-`nudge/Nudges.kt`: one alarm per routine with a reminder time, on the days of the week it's on (`resting` in `/api/today` has the routines not on today, so their alarms are set too) (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone asks the server how the routine stands (the website or Claude may have ticked it) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
+`nudge/Nudges.kt`: one alarm per routine with a reminder time, on the days of the week it's on (`resting` in `/api/today` has the routines not on today, so their alarms are set too) (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone syncs first (the website or Claude may have ticked it; offline, it goes by what it has) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
 
 ## Icon
 

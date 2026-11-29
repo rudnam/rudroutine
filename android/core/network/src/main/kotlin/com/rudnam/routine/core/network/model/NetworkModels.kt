@@ -204,3 +204,71 @@ fun NetworkConnection.asModel() = Connection(id, name, localDay(createdAt), last
 
 /** An RFC 3339 time as the day it was on this phone. */
 private fun localDay(iso: String): LocalDate = java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate()
+
+// ---------- Sync (POST /api/sync, internal/routine/sync.go) ----------
+// Times are RFC 3339 (UTC); days YYYY-MM-DD; routines and items are named by uid.
+
+@Serializable
+data class NetworkSyncRoutine(
+    val uid: String,
+    val name: String,
+    @SerialName("starts_at") val startsAt: String,
+    @SerialName("nudge_at") val nudgeAt: String? = null,
+    val weekdays: List<Int> = EVERY_DAY,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("changed_at") val changedAt: String,
+)
+
+@Serializable
+data class NetworkSyncItem(
+    val uid: String,
+    @SerialName("routine_uid") val routineUid: String,
+    val name: String,
+    val position: Int = 0,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("archived_at") val archivedAt: String? = null,
+    @SerialName("changed_at") val changedAt: String,
+)
+
+@Serializable
+data class NetworkSyncCheck(
+    @SerialName("item_uid") val itemUid: String,
+    val day: String,
+    val done: Boolean,
+    @SerialName("changed_at") val changedAt: String,
+)
+
+@Serializable
+data class NetworkSyncDayOff(
+    @SerialName("routine_uid") val routineUid: String,
+    val day: String,
+    val off: Boolean,
+    @SerialName("changed_at") val changedAt: String,
+)
+
+@Serializable
+data class NetworkSyncSettings(
+    @SerialName("time_zone") val timeZone: String,
+    @SerialName("day_starts_at") val dayStartsAt: String,
+    /** The day the user started; only from the server. */
+    val since: String? = null,
+    @SerialName("changed_at") val changedAt: String,
+)
+
+@Serializable
+data class NetworkSyncChanges(
+    val routines: List<NetworkSyncRoutine> = emptyList(),
+    val items: List<NetworkSyncItem> = emptyList(),
+    val checks: List<NetworkSyncCheck> = emptyList(),
+    @SerialName("days_off") val daysOff: List<NetworkSyncDayOff> = emptyList(),
+    @SerialName("deleted_routines") val deletedRoutines: List<String> = emptyList(),
+    val settings: NetworkSyncSettings? = null,
+)
+
+/** What the phone changed, and the last revision it has (null: send everything). */
+@Serializable
+data class NetworkSyncRequest(val since: Long?, val changes: NetworkSyncChanges)
+
+/** What changed after the phone's revision (everything, when [full]), up to [rev]. */
+@Serializable
+data class NetworkSyncResponse(val rev: Long, val full: Boolean = false, val changes: NetworkSyncChanges = NetworkSyncChanges())

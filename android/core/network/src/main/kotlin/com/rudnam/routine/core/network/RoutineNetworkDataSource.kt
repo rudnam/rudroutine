@@ -9,6 +9,8 @@ import com.rudnam.routine.core.network.model.NetworkMe
 import com.rudnam.routine.core.network.model.NetworkRoutine
 import com.rudnam.routine.core.network.model.NetworkRoutineInput
 import com.rudnam.routine.core.network.model.NetworkSettings
+import com.rudnam.routine.core.network.model.NetworkSyncRequest
+import com.rudnam.routine.core.network.model.NetworkSyncResponse
 import com.rudnam.routine.core.network.model.NetworkToday
 
 /**
@@ -47,6 +49,9 @@ interface RoutineNetworkDataSource {
     suspend fun removeItem(id: Long)
     suspend fun settings(): NetworkSettings
     suspend fun updateSettings(settings: NetworkSettings): NetworkSettings
+
+    /** Sends the phone's changes and gets back what changed on the server since [NetworkSyncRequest.since]. */
+    suspend fun sync(request: NetworkSyncRequest): NetworkSyncResponse
 
     // MCP connections (internal/mcp)
     suspend fun connections(): List<NetworkConnection>
