@@ -1,5 +1,6 @@
 package com.rudnam.routine.core.network.model
 
+import com.rudnam.routine.core.model.Connection
 import com.rudnam.routine.core.model.AuthOptions
 import com.rudnam.routine.core.model.DayItem
 import com.rudnam.routine.core.model.DayResult
@@ -188,3 +189,18 @@ fun NetworkSettings.asModel() = DaySettings(timeZone, clock(dayStartsAt))
 fun clock(s: String): LocalTime = LocalTime.parse(s)
 
 fun LocalTime.asClock(): String = "%02d:%02d".format(hour, minute)
+
+/** An MCP connection (GET /api/mcp/tokens). */
+@Serializable
+data class NetworkConnection(
+    val id: Long,
+    val name: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("last_used_at") val lastUsedAt: String? = null,
+    @SerialName("read_only") val readOnly: Boolean = false,
+)
+
+fun NetworkConnection.asModel() = Connection(id, name, localDay(createdAt), lastUsedAt?.let(::localDay), readOnly)
+
+/** An RFC 3339 time as the day it was on this phone. */
+private fun localDay(iso: String): LocalDate = java.time.OffsetDateTime.parse(iso).atZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate()

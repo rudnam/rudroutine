@@ -110,12 +110,6 @@ select.language {
   border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
 }
 @media (max-width: 480px) { .account .muted { display: none; } }
-/* Four tabs on a phone: icons, and the current one's name. */
-@media (max-width: 719px) {
-  /* Hidden, but still the link's name for screen readers. */
-  .tabbar a:not([aria-current='page']) .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tabbar a { padding: 10px 14px; }
-}
 .block { display: block; }
 
 /* Signing in: Google, "or", and the demo. */
@@ -147,6 +141,14 @@ select.language {
 /* The dark pill behind the current tab; App.tsx places it. */
 .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 999px; background: var(--text); }
 .tabbar.ready .tab-pill { transition: transform 0.24s var(--snap), width 0.24s var(--snap); }
+/* Four tabs on a phone, every one named (as Android's tab bar does): a
+   little tighter, so they fit at 360px. */
+@media (max-width: 719px) {
+  .tabbar { gap: 0; padding: 5px; }
+  .tabbar a { gap: 4px; padding: 9px 8px; font-size: 0.8125rem; letter-spacing: -0.01em; }
+  .tabbar a .icon { width: 16px; height: 16px; }
+  .tab-pill { top: 5px; bottom: 5px; }
+}
 
 /* Today */
 .day-bar { display: flex; align-items: center; gap: 2px; margin: 0 -4px -4px; color: var(--muted); }

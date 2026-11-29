@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -240,9 +241,8 @@ private fun AddRoutineButton(onClick: () -> Unit) {
 @Composable
 private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, actions: RoutinesViewModel?, autoScroll: AutoScroll?) {
     val colors = RoutineTheme.colors
-    var renaming by rememberSaveable { mutableStateOf(false) }
-    var renamingItem by rememberSaveable { mutableStateOf<Long?>(null) }
     var newItem by rememberSaveable(routine.id) { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     val meta = listOf(
         stringResource(R.string.feature_routines_from, clock.format(routine.startsAt)),
@@ -273,13 +273,17 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
                 Modifier.padding(start = RoutineSpacing.Panel, end = RoutineSpacing.Panel, bottom = RoutineSpacing.Panel),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.feature_routines_routine_name), Modifier.weight(1f))
-                    TextButton(onClick = { renaming = true }) {
-                        Text(routine.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                        Spacer(Modifier.width(6.dp))
-                        LineIcon(RoutineIcons.edit, contentDescription = stringResource(R.string.feature_routines_rename, routine.name), size = 16.dp)
-                    }
+                // Edited in place, as on the website: Done (or leaving the field) saves it.
+                NameField(routine.name, onRename = { actions?.rename(routine, it) }) { value, onValue, field ->
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = onValue,
+                        modifier = field.fillMaxWidth().padding(bottom = 8.dp),
+                        label = { Text(stringResource(R.string.feature_routines_routine_name)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                    )
                 }
                 TimeRow(stringResource(R.string.feature_routines_shows_from), routine.startsAt) { actions?.setStartsAt(routine, it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +316,12 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
                         HorizontalDivider(color = colors.border)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Grip(handle)
-                            Text(item.name, Modifier.weight(1f).clickable { renamingItem = item.id }.padding(vertical = 12.dp))
+                            InlineName(
+                                item.name,
+                                label = stringResource(R.string.feature_routines_item_name),
+                                onRename = { actions?.renameItem(item.id, it) },
+                                modifier = Modifier.weight(1f),
+                            )
                             IconButton(onClick = { actions?.removeItem(routine, item) }) {
                                 LineIcon(RoutineIcons.close, contentDescription = stringResource(R.string.feature_routines_remove, item.name), size = 18.dp)
                             }
@@ -342,21 +351,6 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
                 TextButton(onClick = { actions?.deleteRoutine(routine) }, contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.feature_routines_delete_routine), color = colors.danger)
                 }
-            }
-        }
-    }
-
-    if (renaming) {
-        NameDialog(stringResource(R.string.feature_routines_routine_name), routine.name, onDismiss = { renaming = false }) {
-            actions?.rename(routine, it)
-            renaming = false
-        }
-    }
-    renamingItem?.let { id ->
-        routine.items.firstOrNull { it.id == id }?.let { item ->
-            NameDialog(stringResource(R.string.feature_routines_item_name), item.name, onDismiss = { renamingItem = null }) {
-                actions?.renameItem(id, it)
-                renamingItem = null
             }
         }
     }

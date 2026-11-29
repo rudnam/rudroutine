@@ -63,4 +63,16 @@
     <string name="feature_routines_deleted">%1$sを削除しました</string>
     <string name="feature_routines_undo">元に戻す</string>
     <string name="feature_routines_language">言語</string>
+    <string name="feature_routines_claude_hint">朝のルーティンの調子をClaudeに聞いたり、やったことを伝えたりできます。</string>
+    <string name="feature_routines_claude_setup">Claudeはウェブサイトの「設定」→ Claude からつなぎます（パソコンが簡単です）。つないだものはここに出ます。</string>
+    <string name="feature_routines_claude_open">ウェブサイトを開く</string>
+    <string name="feature_routines_claude_demo">Claudeを使うには自分のアカウントが必要です。デモでは使えません。</string>
+    <string name="feature_routines_claude_none">まだ何もつないでいません。</string>
+    <string name="feature_routines_since">%1$sから</string>
+    <string name="feature_routines_last_used">最終利用 %1$s</string>
+    <string name="feature_routines_not_used">未使用</string>
+    <string name="feature_routines_read_only">読み取り専用</string>
+    <string name="feature_routines_disconnect">接続を解除</string>
+    <string name="feature_routines_disconnect_title">「%1$s」の接続を解除しますか？</string>
+    <string name="feature_routines_disconnect_text">ルーティンにアクセスできなくなります。</string>
 </resources>

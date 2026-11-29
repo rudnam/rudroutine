@@ -176,8 +176,7 @@ export function App() {
 /**
  * Today, History, Routines and Settings. It lives in the top bar: on a
  * computer it stays there, between the name and the account; on a phone the
- * CSS floats it at the bottom, where the thumb is, with only the current
- * tab's name showing beside the icons.
+ * CSS floats it at the bottom, where the thumb is.
  */
 function TabBar({ page }: { page: string }) {
   const tabs: { page: string; label: string; icon: IconName }[] = [

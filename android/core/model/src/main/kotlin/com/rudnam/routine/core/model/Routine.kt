@@ -113,5 +113,11 @@ data class RoutineHistory(val id: Long, val name: String, val days: List<DayResu
 
 data class History(val from: LocalDate, val to: LocalDate, val routines: List<RoutineHistory>)
 
+/**
+ * An app (Claude, Claude Code, …) connected to the account over MCP: set up
+ * on the website (Settings › Claude), listed and disconnected anywhere.
+ */
+data class Connection(val id: Long, val name: String, val since: LocalDate, val lastUsed: LocalDate?, val readOnly: Boolean)
+
 /** When a day starts, and in which time zone. */
 data class DaySettings(val timeZone: String, val dayStartsAt: LocalTime)

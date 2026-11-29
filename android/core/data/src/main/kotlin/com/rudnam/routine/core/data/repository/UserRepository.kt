@@ -1,5 +1,7 @@
 package com.rudnam.routine.core.data.repository
 
+import com.rudnam.routine.core.model.Connection
+import com.rudnam.routine.core.network.Server
 import com.rudnam.routine.core.common.Dispatcher
 import com.rudnam.routine.core.common.RoutineDispatchers
 import com.rudnam.routine.core.datastore.SessionStore
@@ -48,6 +50,15 @@ interface UserRepository {
      * (or, for an account that signs in with Google, its email).
      */
     suspend fun deleteAccount(confirm: String, withPassword: Boolean): ChangeResult
+
+    /** The apps connected over MCP (Claude and the like). */
+    suspend fun connections(): Fetched<List<Connection>>
+
+    /** Disconnects one: it can no longer reach the routines. */
+    suspend fun disconnect(id: Long): ChangeResult
+
+    /** The website's Settings page, where Claude is connected. */
+    val websiteSettings: String
 }
 
 internal class ServerUserRepository @Inject constructor(
@@ -55,8 +66,15 @@ internal class ServerUserRepository @Inject constructor(
     private val session: SessionStore,
     private val preferences: UserPreferencesRepository,
     private val events: SessionEvents,
+    private val server: Server,
     @Dispatcher(RoutineDispatchers.IO) private val io: CoroutineDispatcher,
 ) : UserRepository {
+    override val websiteSettings: String get() = server.resolve("/app/#/settings")
+
+    override suspend fun connections(): Fetched<List<Connection>> = fetch(io) { network.connections().map { it.asModel() } }
+
+    override suspend fun disconnect(id: Long): ChangeResult = change(io) { network.disconnect(id) }
+
     override val me: Flow<Me?> = preferences.me
 
     override suspend fun refreshMe() = withContext(io) {

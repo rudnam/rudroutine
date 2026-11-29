@@ -1,5 +1,12 @@
 package com.rudnam.routine.feature.routines
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -134,24 +141,58 @@ internal fun TimeButton(time: LocalTime, onPick: (LocalTime) -> Unit) {
     }
 }
 
+/**
+ * A name edited in place: Done, or leaving the field, saves it (a blank one
+ * goes back to what it was). [field] draws the text field from the value,
+ * its change handler, and the modifier that notices leaving it.
+ */
 @Composable
-internal fun NameDialog(label: String, start: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var value by rememberSaveable { mutableStateOf(start) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(label) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it.take(60) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (value.isNotBlank()) onSave(value) }),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(value) }, enabled = value.isNotBlank()) { Text(stringResource(R.string.feature_routines_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.feature_routines_cancel)) } },
-    )
+internal fun NameField(
+    name: String,
+    onRename: (String) -> Unit,
+    field: @Composable (value: String, onValue: (String) -> Unit, modifier: Modifier) -> Unit,
+) {
+    var value by remember(name) { mutableStateOf(name) }
+    var focused by remember { mutableStateOf(false) }
+    val save by rememberUpdatedState {
+        val v = value.trim()
+        if (v.isNotEmpty() && v != name) onRename(v) else value = name
+    }
+    field(value, { value = it.take(60) }, Modifier.onFocusChanged { f ->
+        if (focused && !f.isFocused) save()
+        focused = f.isFocused
+    })
+}
+
+/**
+ * An item's name in the editor's list, edited in place as on the website:
+ * tap it and type; the keyboard's Done (or tapping elsewhere) saves.
+ * Underlined while it's being edited.
+ */
+@Composable
+internal fun InlineName(name: String, label: String, onRename: (String) -> Unit, modifier: Modifier = Modifier) {
+    val colors = RoutineTheme.colors
+    val focus = LocalFocusManager.current
+    NameField(name, onRename) { value, onValue, noticeLeaving ->
+        var editing by remember { mutableStateOf(false) }
+        BasicTextField(
+            value = value,
+            onValueChange = onValue,
+            modifier = modifier
+                .then(noticeLeaving)
+                .onFocusChanged { editing = it.isFocused }
+                .semantics { contentDescription = label }
+                .drawBehind {
+                    if (editing) drawLine(colors.done, Offset(0f, size.height - 1.dp.toPx()), Offset(size.width, size.height - 1.dp.toPx()), 2.dp.toPx())
+                }
+                .padding(vertical = 12.dp),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.text),
+            cursorBrush = SolidColor(colors.done),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        )
+    }
 }
 
 @Composable

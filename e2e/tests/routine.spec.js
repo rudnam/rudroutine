@@ -309,8 +309,17 @@ test('moving between tabs slides the way the tabs go', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
-  // The tab bar stays clickable above the page, on a phone too.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // The tab bar stays clickable above the page, on a phone too, and every tab's name fits on a narrow one.
+  await page.setViewportSize({ width: 360, height: 780 });
+  const bar = await page.getByRole('navigation', { name: 'Pages' }).boundingBox();
+  expect(bar.x).toBeGreaterThanOrEqual(0);
+  expect(bar.x + bar.width).toBeLessThanOrEqual(360);
+  // Every tab, name and all, inside the bar.
+  for (const name of ['Today', 'History', 'Routines', 'Settings']) {
+    const tab = await page.getByRole('link', { name }).boundingBox();
+    expect(tab.x).toBeGreaterThanOrEqual(bar.x);
+    expect(tab.x + tab.width).toBeLessThanOrEqual(bar.x + bar.width);
+  }
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
   expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'back']);

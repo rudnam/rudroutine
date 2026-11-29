@@ -64,4 +64,16 @@
     <string name="feature_routines_deleted">Deleted %1$s</string>
     <string name="feature_routines_undo">Undo</string>
     <string name="feature_routines_language">Language</string>
+    <string name="feature_routines_claude_hint">Ask Claude how your mornings went, or tell it what you did.</string>
+    <string name="feature_routines_claude_setup">Connect Claude on the website, in Settings › Claude: it’s easiest on a computer. What’s connected shows here.</string>
+    <string name="feature_routines_claude_open">Open the website</string>
+    <string name="feature_routines_claude_demo">Claude needs an account of your own; it isn’t available in the demo.</string>
+    <string name="feature_routines_claude_none">Nothing connected yet.</string>
+    <string name="feature_routines_since">Since %1$s</string>
+    <string name="feature_routines_last_used">last used %1$s</string>
+    <string name="feature_routines_not_used">not used yet</string>
+    <string name="feature_routines_read_only">read-only</string>
+    <string name="feature_routines_disconnect">Disconnect</string>
+    <string name="feature_routines_disconnect_title">Disconnect %1$s?</string>
+    <string name="feature_routines_disconnect_text">It can no longer reach your routines.</string>
 </resources>
