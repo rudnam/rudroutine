@@ -1,5 +1,7 @@
 package com.rudnam.routine.widget
 
+import android.app.PendingIntent
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
@@ -10,9 +12,11 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.rudnam.routine.R
 import com.rudnam.routine.core.testing.Sample
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDateTime
@@ -116,10 +120,35 @@ class WidgetScreenshotTest {
     }
 
     @Test
+    fun `the next-item widgets' tap ticks the next item`() {
+        for (look in listOf(WidgetLook.NEXT, WidgetLook.STRIP)) {
+            WidgetUpdater.views(context, Sample.today, signedIn = true, Sample.day.atTime(LocalTime.of(6, 30)), look)
+            // The tap is the tick for Stretch (item 13), the first not done: done = true.
+            val tick = PendingIntent.getBroadcast(
+                context, 13 * 2,
+                Intent(context, TodayWidget::class.java).setAction(TodayWidget.ACTION_TICK),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            assertNotNull("$look has no tick for Stretch", tick)
+            val sent = shadowOf(tick).savedIntent
+            assertEquals(13L, sent.getLongExtra(TodayWidget.EXTRA_ITEM, 0))
+            assertEquals(true, sent.getBooleanExtra(TodayWidget.EXTRA_DONE, false))
+        }
+    }
+
+    @Test
     fun `the see-through widget lists the items in two columns`() {
         val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
         assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.GLASS, Sample.day, Sample.today.routines.first()).itemCount)
+    }
+
+    @Test
+    fun `a finished routine adds no line under a list widget's items`() {
+        val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
+        val v = draw("card-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done)
+        assertEquals("5 / 5", v.findViewById<TextView>(R.id.count).text)
+        assertEquals(View.GONE, v.findViewById<TextView>(R.id.footer).visibility)
     }
 
     @Test

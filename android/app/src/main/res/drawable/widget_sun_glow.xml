@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sun once the routine is done: brighter and wider, as in the web app's all-done sky. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient android:type="radial" android:gradientRadius="50%p" android:startColor="#FFFFF6D8" android:centerColor="#F2FFE7B0" android:endColor="#00FFD9A0" />
+    <size android:width="56dp" android:height="56dp" />
+</shape>

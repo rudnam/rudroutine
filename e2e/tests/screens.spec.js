@@ -14,6 +14,8 @@ for (const [name, viewport] of [
     // Without motion, the introduction's sections show at once instead of as
     // they scroll into view, so a full-page shot has them all.
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The introduction's widgets show the routine for the visitor's time: a morning, so shots compare.
+    await page.clock.setFixedTime(new Date(new Date().setHours(6, 30, 0, 0)));
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await shot('0-introduction');

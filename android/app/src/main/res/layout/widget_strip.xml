@@ -5,15 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_sky_dawn">
-    <ImageView
-        android:id="@+id/sun"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="-12dp"
-        android:layout_marginTop="-16dp"
-        android:importantForAccessibility="no"
-        android:src="@drawable/widget_sun" />
+    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|start" android:layout_marginStart="-12dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
+        <ImageView android:id="@+id/sun" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun" />
+        <ImageView android:id="@+id/sun_up" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun_glow" />
+    </ViewFlipper>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
