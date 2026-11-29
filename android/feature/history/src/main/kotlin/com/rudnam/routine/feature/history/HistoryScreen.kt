@@ -43,6 +43,7 @@ import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.designsystem.component.PageLoading
 import com.rudnam.routine.core.designsystem.component.ProblemMessage
 import com.rudnam.routine.core.designsystem.component.RoutinePanel
+import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.model.DayResult
 import com.rudnam.routine.core.model.History
@@ -71,7 +72,8 @@ sealed interface HistoryUiState {
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(private val repository: RoutineRepository) : ViewModel() {
-    private val _state = MutableStateFlow<HistoryUiState>(HistoryUiState.Loading)
+    // What was fetched before (or ahead, by Today) shows at once; load() refreshes it.
+    private val _state = MutableStateFlow<HistoryUiState>(repository.lastHistory?.let { HistoryUiState.Ready(it) } ?: HistoryUiState.Loading)
     val state: StateFlow<HistoryUiState> = _state.asStateFlow()
 
     fun load() {
@@ -98,8 +100,8 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}) {
         HistoryUiState.Problem -> ProblemMessage(stringResource(R.string.feature_history_offline), Modifier.padding(24.dp), onRetry)
         is HistoryUiState.Ready -> LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(RoutineSpacing.Gutter),
+            verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (state.history.routines.isEmpty()) {
@@ -116,7 +118,7 @@ private fun RoutineCard(routine: RoutineHistory, today: LocalDate) {
     val past = routine.days.filter { it.day < today && !it.off && it.total > 0 }
     val kept = past.count { it.all }
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(RoutineSpacing.InPanel)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(routine.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 if (past.isNotEmpty()) {

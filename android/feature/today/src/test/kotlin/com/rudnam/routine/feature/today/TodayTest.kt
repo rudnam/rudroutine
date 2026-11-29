@@ -34,6 +34,16 @@ class TodayTest {
     val compose = createComposeRule()
 
     @Test
+    fun `once today shows, the other tabs and the day before are fetched ahead`() = runTest {
+        val repo = FakeRoutineRepository()
+        TodayViewModel(repo)
+        assertNotNull(repo.lastHistory)
+        assertNotNull(repo.lastRoutines)
+        assertNotNull(repo.lastSettings)
+        assertNotNull(repo.lastDay(Sample.today.day.minusDays(1)))
+    }
+
+    @Test
     fun `a tick shows at once and is kept`() = runTest {
         val repo = FakeRoutineRepository()
         val vm = TodayViewModel(repo)

@@ -1,5 +1,13 @@
 package com.rudnam.routine.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -26,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import com.rudnam.routine.R
 import com.rudnam.routine.core.designsystem.icon.LineIcon
 import com.rudnam.routine.core.designsystem.icon.RoutineIcons
+import com.rudnam.routine.core.designsystem.theme.RoutineMotion
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.feature.history.navigation.HistoryRoute
 import com.rudnam.routine.feature.history.navigation.historyScreen
@@ -37,6 +47,7 @@ import com.rudnam.routine.feature.today.navigation.TodayRoute
 import com.rudnam.routine.feature.today.navigation.todayScreen
 import com.rudnam.routine.update.PlayUpdates
 import com.rudnam.routine.update.UpdateNotice
+import kotlin.math.sign
 import kotlin.reflect.KClass
 
 /** A tab at the bottom: Today, History, Routines (the website's tab bar). */
@@ -68,7 +79,15 @@ fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).statusBarsPadding()) {
             updates?.let { UpdateNotice(it) }
-            NavHost(nav, startDestination = TodayRoute, modifier = Modifier.fillMaxSize()) {
+            NavHost(
+                nav,
+                startDestination = TodayRoute,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { tabIn(direction(initialState, targetState)) },
+                exitTransition = { tabOut(direction(initialState, targetState)) },
+                popEnterTransition = { tabIn(direction(initialState, targetState)) },
+                popExitTransition = { tabOut(direction(initialState, targetState)) },
+            ) {
                 todayScreen(snackbar, onMakeRoutine = { go(nav, Tab.Routines) })
                 historyScreen()
                 routinesScreen(snackbar)
@@ -101,6 +120,30 @@ private fun TabBar(nav: NavHostController) {
         }
     }
 }
+
+/** 1 to a tab further right, -1 to one further left, 0 if either isn't a tab. */
+private fun direction(from: NavBackStackEntry, to: NavBackStackEntry): Int {
+    val a = Tab.entries.indexOfFirst { from.destination.hasRoute(it.routeClass) }
+    val b = Tab.entries.indexOfFirst { to.destination.hasRoute(it.routeClass) }
+    return if (a < 0 || b < 0) 0 else (b - a).sign
+}
+
+/*
+ * Another tab, as on the website: the old page fades out at once while the new one slides
+ * in a little from the side the tabs go, quick to start and gentle to land. (Navigation's
+ * own default is a 700 ms crossfade, which made every tab feel slow.)
+ */
+private const val TAB_IN = 240
+private const val TAB_IN_DELAY = 30
+private const val TAB_OUT = 90
+
+private fun tabIn(direction: Int): EnterTransition =
+    fadeIn(tween(TAB_IN - TAB_IN_DELAY, delayMillis = TAB_IN_DELAY, easing = RoutineMotion.EmphasizedDecelerate)) +
+        slideInHorizontally(tween(TAB_IN, easing = RoutineMotion.EmphasizedDecelerate)) { w -> direction * w / 16 }
+
+private fun tabOut(direction: Int): ExitTransition =
+    fadeOut(tween(TAB_OUT, easing = LinearEasing)) +
+        slideOutHorizontally(tween(TAB_OUT, easing = LinearEasing)) { w -> -direction * w / 32 }
 
 private fun go(nav: NavHostController, tab: Tab) {
     nav.navigate(tab.route) {

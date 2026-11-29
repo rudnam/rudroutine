@@ -79,6 +79,7 @@ import com.rudnam.routine.core.designsystem.component.rememberHaptics
 import com.rudnam.routine.core.designsystem.icon.LineIcon
 import com.rudnam.routine.core.designsystem.icon.RoutineIcons
 import com.rudnam.routine.core.designsystem.theme.RoutineMotion
+import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.designsystem.theme.figures
 import com.rudnam.routine.core.model.DayItem
@@ -148,8 +149,8 @@ private fun DayList(shown: Today, state: TodayUiState, actions: TodayViewModel?,
     val folded = others - opened.toSet()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(start = RoutineSpacing.Gutter, end = RoutineSpacing.Gutter, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (shown.routines.isEmpty()) {

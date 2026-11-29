@@ -58,6 +58,24 @@ class TodayViewModel @Inject constructor(private val repository: RoutineReposito
             val result = repository.refresh()
             local.update { it.copy(loading = false, problem = problemOf(result).takeIf { _ -> it.today == null && repository.today.value == null }) }
             local.value.pastDay?.let { load(it.day) }
+            if (result is Fetched.Done) prefetch(result.value.day)
+        }
+    }
+
+    private var prefetched = false
+
+    /**
+     * Once today is shown, fetches what the other tabs and the back arrow will want, once a
+     * run, so opening them draws at once rather than behind a spinner. They refresh themselves.
+     */
+    private fun prefetch(today: LocalDate) {
+        if (prefetched) return
+        prefetched = true
+        viewModelScope.launch {
+            repository.history()
+            repository.routines()
+            repository.settings()
+            repository.day(today.minusDays(1))
         }
     }
 
@@ -78,6 +96,8 @@ class TodayViewModel @Inject constructor(private val repository: RoutineReposito
     fun backToToday() = local.update { it.copy(pastDay = null) }
 
     private fun load(day: LocalDate) {
+        // A day fetched before shows at once, so the slide starts on the tap; it's fetched again below.
+        repository.lastDay(day)?.let { known -> if (known.day != repository.today.value?.day) local.update { it.copy(pastDay = known) } }
         viewModelScope.launch {
             when (val r = repository.day(day)) {
                 is Fetched.Done -> local.update { it.copy(pastDay = if (r.value.day == repository.today.value?.day) null else r.value) }

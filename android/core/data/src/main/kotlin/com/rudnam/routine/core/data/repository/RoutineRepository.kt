@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.LocalTime
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -67,6 +68,20 @@ interface RoutineRepository {
     suspend fun sendPending(): SyncResult
 
     suspend fun history(days: Int = 35): Fetched<History>
+
+    /**
+     * What the last fetches this run brought, so a page opened again (or fetched ahead
+     * by Today) draws at once and then refreshes, instead of showing a spinner. Null
+     * before the first fetch; gone when signed out.
+     */
+    val lastHistory: History? get() = null
+
+    val lastRoutines: List<Routine>? get() = null
+
+    val lastSettings: DaySettings? get() = null
+
+    /** A past day fetched before this run, to show at once while it's fetched again. */
+    fun lastDay(day: LocalDate): Today? = null
 
     suspend fun routines(): Fetched<List<Routine>>
 
@@ -145,7 +160,7 @@ internal class ServerRoutineRepository @Inject constructor(
         return fetch(io) {
             val t = withPending(network.today(day.toString()))
             if (t.day == raw?.day) keep(t)
-            t.asModel()
+            t.asModel().also { pastDays[day] = it }
         }
     }
 
@@ -214,9 +229,20 @@ internal class ServerRoutineRepository @Inject constructor(
 
     private val sendLock = Mutex()
 
-    override suspend fun history(days: Int): Fetched<History> = fetch(io) { network.history(days).asModel() }
+    @Volatile private var keptHistory: History? = null
+    @Volatile private var routineList: List<Routine>? = null
+    @Volatile private var daySettings: DaySettings? = null
+    private val pastDays = ConcurrentHashMap<LocalDate, Today>()
 
-    override suspend fun routines(): Fetched<List<Routine>> = fetch(io) { network.routines().map { it.asModel() } }
+    override val lastHistory: History? get() = keptHistory
+    override val lastRoutines: List<Routine>? get() = routineList
+    override val lastSettings: DaySettings? get() = daySettings
+
+    override fun lastDay(day: LocalDate): Today? = pastDays[day]
+
+    override suspend fun history(days: Int): Fetched<History> = fetch(io) { network.history(days).asModel().also { keptHistory = it } }
+
+    override suspend fun routines(): Fetched<List<Routine>> = fetch(io) { network.routines().map { it.asModel() }.also { routineList = it } }
 
     /** A change to the routines themselves: today is fetched again after it, so it shows everywhere. */
     private suspend fun changeRoutines(block: suspend () -> Unit): ChangeResult {
@@ -243,7 +269,7 @@ internal class ServerRoutineRepository @Inject constructor(
 
     override suspend fun removeItem(id: Long) = changeRoutines { network.removeItem(id) }
 
-    override suspend fun settings(): Fetched<DaySettings> = fetch(io) { network.settings().asModel() }
+    override suspend fun settings(): Fetched<DaySettings> = fetch(io) { network.settings().asModel().also { daySettings = it } }
 
     override suspend fun updateSettings(settings: DaySettings) =
         changeRoutines { network.updateSettings(NetworkSettings(settings.timeZone, settings.dayStartsAt.asClock())) }
@@ -251,6 +277,10 @@ internal class ServerRoutineRepository @Inject constructor(
     override fun forget() {
         // Signed out: what was waiting goes with the session, as in RudWallet.
         outbox.clear()
+        keptHistory = null
+        routineList = null
+        daySettings = null
+        pastDays.clear()
         raw = null
         _today.update { null }
         prefs.edit { remove(KEY) }

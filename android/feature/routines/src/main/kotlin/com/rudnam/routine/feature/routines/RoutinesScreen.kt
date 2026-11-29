@@ -61,6 +61,7 @@ import com.rudnam.routine.core.designsystem.component.ProblemMessage
 import com.rudnam.routine.core.designsystem.component.RoutinePanel
 import com.rudnam.routine.core.designsystem.icon.LineIcon
 import com.rudnam.routine.core.designsystem.icon.RoutineIcons
+import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.model.Me
 import com.rudnam.routine.core.model.Routine
@@ -96,8 +97,8 @@ internal fun RoutinesScreen(state: RoutinesUiState, me: Me?, actions: RoutinesVi
             val newName = stringResource(R.string.feature_routines_new_routine)
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(RoutineSpacing.Gutter),
+                verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (routines.any { it.nudgeAt != null }) item { NotificationsNotice() }
@@ -154,7 +155,7 @@ private fun NotificationsNotice() {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(RoutineSpacing.InPanel)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             content()
         }
@@ -170,7 +171,7 @@ private fun RoutineEditor(routine: Routine, actions: RoutinesViewModel?) {
     var newItem by rememberSaveable(routine.id) { mutableStateOf("") }
 
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(routine.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                 IconButton(onClick = { renaming = true }) { LineIcon(RoutineIcons.edit, contentDescription = stringResource(R.string.feature_routines_rename, routine.name), size = 20.dp) }
