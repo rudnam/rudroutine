@@ -247,7 +247,7 @@ private fun Progress(routine: DayRoutine, color: Color) {
 
 /** One segment per item (up to twelve; more share them), filling from the left as they're ticked. */
 @Composable
-private fun Meter(routine: DayRoutine, ink: Color, modifier: Modifier = Modifier) {
+private fun Meter(routine: DayRoutine, ink: Color, fillColor: Color, modifier: Modifier = Modifier) {
     val shown = minOf(routine.items.size, 12)
     if (shown == 0) return
     val filled = Math.round(routine.doneCount * shown / routine.items.size.toFloat())
@@ -257,7 +257,7 @@ private fun Meter(routine: DayRoutine, ink: Color, modifier: Modifier = Modifier
             Canvas(Modifier.weight(1f).height(6.dp)) {
                 val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
                 drawRoundRect(ink.copy(alpha = 0.18f), cornerRadius = r)
-                if (fill > 0f) drawRoundRect(ink, size = Size(size.width * fill, size.height), cornerRadius = r)
+                if (fill > 0f) drawRoundRect(fillColor, size = Size(size.width * fill, size.height), cornerRadius = r)
             }
         }
     }
@@ -275,7 +275,9 @@ private fun SkyCard(
     val colors = RoutineTheme.colors
     val sky = Sky.at(routine.startsAt)
     val lightInk = sky.inkIsLight(colors.isDark)
-    val ink = if (lightInk) Color(0xFFF1F2FB) else Color(0xFF1B1E3A)
+    val ink = if (lightInk) Color(0xFFF1F2FB) else colors.text
+    // What's done is terracotta; on a dark sky, its light shade so it shows.
+    val meter = if (lightInk) Color(0xFFE8906A) else colors.done
     val label = if (colors.isDark) sky.labelDark else sky.label
     val finished = routine.finished
     // When the last item is ticked, the sky warms and the sun (or moon) rises. Animated only on
@@ -315,7 +317,7 @@ private fun SkyCard(
                         }
                     }
                     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!routine.off) Meter(routine, ink, Modifier.width(220.dp).padding(end = 10.dp))
+                        if (!routine.off) Meter(routine, ink, meter, Modifier.width(220.dp).padding(end = 10.dp))
                         Progress(routine, color = ink)
                     }
                 }
@@ -392,7 +394,7 @@ private fun Sheet(routine: DayRoutine, isToday: Boolean, actions: TodayViewModel
 private fun ItemRow(item: DayItem, onChange: (Boolean) -> Unit) {
     val colors = RoutineTheme.colors
     val haptics = rememberHaptics()
-    val fill by animateColorAsState(if (item.done) colors.text else colors.surface, tween(180), label = "tick")
+    val fill by animateColorAsState(if (item.done) colors.done else colors.surface, tween(180), label = "tick")
     val check by animateFloatAsState(
         if (item.done) 1f else 0f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
@@ -413,7 +415,7 @@ private fun ItemRow(item: DayItem, onChange: (Boolean) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(28.dp).clip(CircleShape).background(fill).border(2.dp, if (item.done) colors.text else colors.border, CircleShape),
+            Modifier.size(28.dp).clip(CircleShape).background(fill).border(2.dp, if (item.done) colors.done else colors.border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (check > 0.01f) {
