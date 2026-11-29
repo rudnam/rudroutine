@@ -61,7 +61,7 @@
 .try-note svg { width: 34px; height: 22px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Four numbers, between rules. */
-.landing-numbers { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
+.landing-numbers { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--border); }
 .landing-numbers > div { padding: 40px 24px 48px; display: flex; flex-direction: column; gap: 8px; }
 .landing-numbers > div:first-child { padding-left: 0; }
 .landing-numbers > div + div { border-left: 1px solid var(--border); }
@@ -84,7 +84,6 @@
 .widget-wall label.item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wg-fig figcaption { color: #fff; font-size: 0.875rem; line-height: 1.45; }
 .wg-fig figcaption strong { display: block; font-size: 0.9375rem; }
-.wg-fig figcaption span { opacity: 0.85; }
 
 /* Light: a plain card with the sky across the top. */
 .wg-band { border-radius: 20px; overflow: hidden; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
@@ -139,7 +138,7 @@
 .landing .wg-tap .tick { width: 28px; height: 28px; }
 
 /* The time on the phone: a day from 04:00 to 04:00, coloured by the sky of
-   the routine whose time it is, with each routine's start marked. */
+   the routine whose time it is. */
 .time-scrub { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-width: 560px; }
 .time-scrub-head { display: flex; align-items: baseline; gap: 12px; }
 .time-scrub-head label { font-weight: 600; }
@@ -153,12 +152,6 @@
 #phone-time::-moz-range-track { height: 12px; border-radius: 6px; background: var(--day); }
 #phone-time::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -8px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25), inset 0 0 0 2px var(--text); }
 #phone-time::-moz-range-thumb { width: 24px; height: 24px; border: 2px solid var(--text); border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
-.time-marks { position: relative; height: 1.2em; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.time-marks span { position: absolute; top: 0; transform: translateX(-50%); }
-.time-marks .mark-dawn { left: 8.33%; }
-.time-marks .mark-day { left: 35.42%; }
-.time-marks .mark-dusk { left: 58.33%; }
-.time-marks .mark-night { left: 66.67%; }
 
 .landing-section { padding: 88px 0; border-top: 1px solid var(--border); }
 .landing-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px; max-width: 36em; }
@@ -172,17 +165,16 @@
 
 @media (max-width: 760px) {
   .landing-hero { grid-template-columns: 1fr; gap: 40px; padding: 12px 0 64px; }
-  .landing-numbers { grid-template-columns: 1fr 1fr; }
-  .landing-numbers > div { padding: 28px 16px 32px 0; }
-  .landing-numbers > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--border); }
-  .landing-numbers > div:nth-child(odd) { border-left: 0; }
-  .landing-numbers > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  /* One per row, the number beside what it means. */
+  .landing-numbers { grid-template-columns: 1fr; }
+  .landing-numbers > div { padding: 22px 0; gap: 4px; }
+  .landing-numbers > div + div { border-left: 0; border-top: 1px solid var(--border); }
+  .landing-numbers h3 { flex-direction: row; align-items: center; gap: 12px; }
+  .landing-numbers .num { font-size: 2.5rem; min-width: 3.2em; }
+  .landing-numbers p { padding-left: calc(2.5rem * 3.2 + 12px); }
   .widget-wall { grid-template-columns: 1fr; padding: 20px 16px; gap: 28px; border-radius: 28px; }
   .widget-wall .wg-fig { grid-column: auto; }
-  /* 18:00 and 20:00 are close: one ends at its mark, the other starts at it. */
-  .time-marks .mark-dusk { transform: translateX(-100%); }
-  .time-marks .mark-night { transform: none; }
-  .landing-section, .landing-close { padding: 64px 0; }
+      .landing-section, .landing-close { padding: 64px 0; }
 }
 
 /* The privacy policy (privacy.html): one readable column. */
