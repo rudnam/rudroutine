@@ -99,7 +99,12 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 @Composable
-fun RoutinesDestination(snackbar: SnackbarHostState, viewModel: RoutinesViewModel = hiltViewModel()) {
+fun RoutinesDestination(
+    snackbar: SnackbarHostState,
+    startAdding: Boolean = false,
+    onStartedAdding: () -> Unit = {},
+    viewModel: RoutinesViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
     val offline = stringResource(R.string.feature_routines_offline)
@@ -123,11 +128,17 @@ fun RoutinesDestination(snackbar: SnackbarHostState, viewModel: RoutinesViewMode
         val result = snackbar.showSnackbar(removedText, actionLabel = undo, duration = SnackbarDuration.Long)
         if (result == SnackbarResult.ActionPerformed) viewModel.undo() else viewModel.removalShown(removal)
     }
-    RoutinesScreen(state, viewModel)
+    RoutinesScreen(state, viewModel, startAdding = startAdding, onStartedAdding = onStartedAdding)
 }
 
 @Composable
-internal fun RoutinesScreen(state: RoutinesUiState, actions: RoutinesViewModel?, startOpen: Set<Long> = emptySet()) {
+internal fun RoutinesScreen(
+    state: RoutinesUiState,
+    actions: RoutinesViewModel?,
+    startOpen: Set<Long> = emptySet(),
+    startAdding: Boolean = false,
+    onStartedAdding: () -> Unit = {},
+) {
     val routines = state.routines
     when {
         routines == null && state.problem -> ProblemMessage(stringResource(R.string.feature_routines_offline), Modifier.padding(24.dp), onRetry = { actions?.load() })
@@ -136,6 +147,13 @@ internal fun RoutinesScreen(state: RoutinesUiState, actions: RoutinesViewModel?,
             val list = rememberLazyListState()
             val autoScroll = remember(list) { AutoScroll(list) }
             var adding by rememberSaveable { mutableStateOf(false) }
+            // Today's "Make a routine": the sheet opens, once.
+            LaunchedEffect(startAdding) {
+                if (startAdding) {
+                    adding = true
+                    onStartedAdding()
+                }
+            }
             // Which routines are open for editing (the one just made opens).
             var open by rememberSaveable { mutableStateOf(startOpen.toList()) }
             // The routines there were before one was made: the new one is the one not among them.

@@ -22,7 +22,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -74,6 +76,8 @@ fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
     }
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
+    // Today's "Make a routine" opens Routines with the new-routine sheet up.
+    var makeRoutine by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = RoutineTheme.colors.ground,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -91,9 +95,12 @@ fun RudRoutineApp(signedIn: Boolean, updates: PlayUpdates? = null) {
                 popEnterTransition = { tabIn(direction(initialState, targetState)) },
                 popExitTransition = { tabOut(direction(initialState, targetState)) },
             ) {
-                todayScreen(snackbar, onMakeRoutine = { go(nav, Tab.Routines) })
+                todayScreen(snackbar, onMakeRoutine = {
+                    makeRoutine = true
+                    go(nav, Tab.Routines)
+                })
                 historyScreen()
-                routinesScreen(snackbar)
+                routinesScreen(snackbar, startAdding = { makeRoutine }, onStartedAdding = { makeRoutine = false })
                 settingsScreen(snackbar)
             }
         }

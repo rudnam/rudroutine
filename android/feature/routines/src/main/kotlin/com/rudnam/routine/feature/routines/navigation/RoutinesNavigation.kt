@@ -10,6 +10,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object RoutinesRoute
 
-fun NavGraphBuilder.routinesScreen(snackbar: SnackbarHostState) {
-    composable<RoutinesRoute> { RoutinesDestination(snackbar) }
+/**
+ * [startAdding]: Today's "Make a routine" came here, so the new-routine sheet
+ * opens; [onStartedAdding] says it did, so it opens only once.
+ */
+fun NavGraphBuilder.routinesScreen(snackbar: SnackbarHostState, startAdding: () -> Boolean = { false }, onStartedAdding: () -> Unit = {}) {
+    composable<RoutinesRoute> { RoutinesDestination(snackbar, startAdding(), onStartedAdding) }
 }
