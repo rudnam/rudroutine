@@ -39,6 +39,10 @@ Ticks from every widget go to `TodayWidget`. `WidgetScreenshotTest` draws each o
 
 `nudge/Nudges.kt`: one alarm per routine with a reminder time (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone asks the server how the routine stands (the website or Claude may have ticked it) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
 
+## Icon
+
+One drawing, `web/public/icon.svg` (a latte seen from above, with a tick poured in the foam, on terracotta), is the icon everywhere. A vector drawable can't draw the foam or the soft shadows, so `./icons.sh` draws it into PNGs, in Docker: the web icons, `store_icon.png` (the Play listing's 512px icon, uploaded by hand), the launcher's foreground in each `mipmap-*` (the cup without its tile; `drawable/ic_launcher_gradient` is the tile), which the splash screen shows too, and the sign-in screen's logo. Run it after changing the SVG. `drawable/ic_launcher_monochrome` (Android 13's themed icon, and the reminder's notification icon) is drawn by hand: the cup, its handle and the tick in outline.
+
 ## Build
 
 You need a JDK 21 (`JAVA_HOME`) and the Android SDK (`ANDROID_HOME`) with platform 37, as for RudWallet.
