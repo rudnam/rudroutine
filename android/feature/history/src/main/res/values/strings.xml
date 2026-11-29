@@ -11,4 +11,5 @@
     <string name="feature_history_empty">No routines yet.</string>
     <string name="feature_history_offline">Can’t reach the server. Try again in a moment.</string>
     <string name="feature_history_rest">not on this day of the week</string>
+    <string name="feature_history_rest_legend">day off</string>
 </resources>

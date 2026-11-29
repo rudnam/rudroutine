@@ -165,7 +165,8 @@ class RoutinesViewModel @Inject constructor(
             commitRemoval()
             _state.update { it.copy(removal = removal) }
             removalJob = launch {
-                delay(UNDO_FOR)
+                // Only if the screen isn't there to send it when its "Undo" goes away.
+                delay(UNDO_FOR + 2_000)
                 removalJob = null // so sending it doesn't cancel this very job
                 commitRemoval()
             }
@@ -183,7 +184,11 @@ class RoutinesViewModel @Inject constructor(
                     if (r.id != removal.routineId) r else r.copy(items = r.items.toMutableList().apply { add(removal.index.coerceIn(0, size), removal.item) })
                 }
             }
-            is Removal.OfRoutine -> show { list -> (list + removal.routine).sortedBy { it.startsAt } }
+            is Removal.OfRoutine -> {
+                show { list -> list + removal.routine }
+                // Back in its place in the day, which the server knows (a day starts at 04:00, not midnight).
+                load()
+            }
         }
     }
 
@@ -210,7 +215,7 @@ class RoutinesViewModel @Inject constructor(
         /** createRoutine's answer when the server can't be reached. */
         const val OFFLINE = "offline"
 
-        /** How long "Undo" is offered before a removal is sent. */
+        /** How long "Undo" is offered before a removal is sent: 6 seconds, as on the website. */
         const val UNDO_FOR = 6_000L
     }
 }

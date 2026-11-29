@@ -9,7 +9,7 @@ import { NewRoutine } from './NewRoutine';
 import { RoutineEditor } from './RoutineEditor';
 import { useUndo } from './undo';
 
-/** In the server's order: by start time. */
+/** Near the server's order (by start time) until the list is fetched again: the server's goes by the user's day. */
 function sorted(rs: Routine[]): Routine[] {
   return [...rs].sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id - b.id);
 }
@@ -78,7 +78,10 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
     undo.offer({
       message: t('Deleted {routine}', { routine: routine.name }),
       commit: () => api.deleteRoutine(routine.id),
-      undo: () => setRoutines((prev) => sorted([...(prev ?? []), routine])),
+      undo: () => {
+        setRoutines((prev) => sorted([...(prev ?? []), routine]));
+        load(); // back in its place in the day, which the server knows (a day starts at 04:00)
+      },
     });
   }
 
@@ -120,6 +123,7 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
           onCancel={() => setAdding(false)}
           onMade={(r) => {
             setRoutines((prev) => sorted([...(prev ?? []), r]));
+            load(); // in the server's order: the day's, from when it starts
             setOpen((prev) => new Set(prev).add(r.id));
             setMade(r.id);
             setAdding(false);

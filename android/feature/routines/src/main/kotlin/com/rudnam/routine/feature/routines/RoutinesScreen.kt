@@ -95,6 +95,7 @@ import com.rudnam.routine.core.model.EveryDay
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.ui.serverText
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
@@ -125,7 +126,10 @@ fun RoutinesDestination(
     val undo = stringResource(R.string.feature_routines_undo)
     LaunchedEffect(removal) {
         if (removal == null || removedText == null) return@LaunchedEffect
-        val result = snackbar.showSnackbar(removedText, actionLabel = undo, duration = SnackbarDuration.Long)
+        // Offered for as long as the website offers it; gone unpressed (or timed out), it's sent.
+        val result = withTimeoutOrNull(RoutinesViewModel.UNDO_FOR) {
+            snackbar.showSnackbar(removedText, actionLabel = undo, duration = SnackbarDuration.Indefinite)
+        }
         if (result == SnackbarResult.ActionPerformed) viewModel.undo() else viewModel.removalShown(removal)
     }
     RoutinesScreen(state, viewModel, startAdding = startAdding, onStartedAdding = onStartedAdding)
