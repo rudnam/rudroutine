@@ -10,7 +10,6 @@
     <string name="widget_not_today">今日はなし</string>
     <string name="widget_done">%1$sのルーティン完了。</string>
     <string name="widget_from">%1$sから</string>
-    <string name="widget_tap_to_tick">タップでチェック</string>
     <string name="widget_label_band">今日のルーティン（ライト）</string>
     <string name="widget_label_next">次の項目</string>
     <string name="widget_label_strip">次の項目（ワイド）</string>

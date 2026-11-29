@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The item just ticked goes up and out as the next one comes. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="150" android:interpolator="@android:anim/accelerate_interpolator">
+    <translate android:fromYDelta="0" android:toYDelta="-35%" />
+    <alpha android:fromAlpha="1" android:toAlpha="0" />
+</set>

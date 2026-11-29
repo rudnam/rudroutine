@@ -79,8 +79,30 @@
 .wg-glass-fig, .wg-strip-fig { grid-column: span 6; }
 .wg-slot > * { max-width: min(100%, 400px); }
 /* As on Android, a name too long for its row ends in "…". */
-.widget-wall :is(li, label.item) { min-width: 0; }
-.widget-wall label.item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.landing :is(.as-widget, .widget-wall) :is(li, label.item) { min-width: 0; }
+.landing :is(.as-widget, .widget-wall) label.item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As on Android, a widget keeps its size whatever the routine: its list
+   fills the room the widget has, and scrolls when there are more items. */
+.landing [data-r-items] { position: relative; --row: 43px; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.landing [data-r-items] li { height: var(--row); box-sizing: border-box; }
+.landing [data-r-items] label.item { height: 100%; padding-block: 0; }
+/* Each widget at its default size (targetCellWidth x targetCellHeight in
+   android/app/src/main/res/xml/widget_*_info.xml) on a phone whose home
+   screen is four icons wide, a common grid: n x m cells there are about
+   (83n - 17) x (115m - 14) dp, a CSS px being a dp. The 5-wide widgets get
+   the whole row, 4 cells; the heights are close to Android's own reference
+   ((118m - 16) dp, developer.android.com, "Determine a size for your widget"). */
+.landing .wg-card-fig .as-widget, .landing .wg-band { --cells-w: 4; --cells-h: 3; }
+/* The one at the top is that widget too, as wide as its phone. */
+.landing #try-routine { height: calc(3 * 115px - 14px); }
+.landing .wg-next { --cells-w: 2; --cells-h: 2; }
+.landing .wg-glass { --cells-w: 4; --cells-h: 2; }
+.landing .wg-strip { --cells-w: 4; --cells-h: 1; }
+.landing .wg-card-fig .as-widget, .landing :is(.wg-band, .wg-next, .wg-glass, .wg-strip) {
+  box-sizing: border-box; width: min(100%, calc(var(--cells-w) * 83px - 17px)); max-width: none; height: calc(var(--cells-h) * 115px - 14px);
+}
+.landing :is(.as-widget.routine, .wg-band, .wg-glass) { display: flex; flex-direction: column; }
+.landing .as-widget .sheet { flex: 1 1 0; min-height: 0; }
 .wg-fig figcaption { color: #fff; font-size: 0.875rem; line-height: 1.45; }
 .wg-fig figcaption strong { display: block; font-size: 0.9375rem; }
 
@@ -98,7 +120,9 @@
 .wg-glass-head { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; font-weight: 700; }
 .wg-glass-head .swatch { width: 16px; height: 16px; }
 .wg-glass-head span:last-child { font-size: 0.75rem; }
-.wg-glass-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.wg-glass-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: var(--row); column-gap: 14px; }
+/* Two columns: four items take two rows. */
+.landing .wg-glass-items { --row: 36px; align-content: start; }
 .landing .wg-glass label.item { padding: 7px 0; color: #fff; }
 .landing .wg-glass .tick { border-color: rgb(255 255 255 / 0.6); }
 .landing .wg-glass label.item.done .tick { background: #fff; border-color: #fff; }
@@ -106,29 +130,37 @@
 .landing .wg-glass label.item.done .grow { color: rgb(255 255 255 / 0.8); }
 
 /* Next item: how far you are, and the next item to tick. */
-.wg-next { width: 170px; height: 170px; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.wg-next { border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .wg-next::before { width: 44px; height: 44px; right: 8px; --sun-top: 6px; }
 .wg-next > * { position: relative; z-index: 1; }
 .landing .wg-next h3 { font-size: 1.05rem; margin: 0; padding-right: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .landing .wg-next-count { font-size: 0.875rem; font-weight: 600; line-height: 1.1; }
 .wg-next-count b { font-size: 1.75rem; }
-.wg-next .meter, .wg-strip .meter { width: 100%; }
+.wg-next .meter { width: 100%; }
+/* As in widget_strip.xml, the meter takes under half the row (1 : 1.2 with the space after it). */
+.wg-strip .meter { width: calc(100% / 2.2); }
 /* The next-item widgets' tap: a button, but not the page's pill. */
 .landing :is(.wg-chip, .wg-tap) { font: inherit; font-weight: 400; cursor: pointer; }
 .landing :is(.wg-chip, .wg-tap):disabled { opacity: 1; cursor: default; }
 .landing :is(.wg-chip, .wg-tap).done .tick { background: var(--done); border-color: var(--done); }
 .landing :is(.wg-chip, .wg-tap).done .tick path { stroke-dashoffset: 0; }
+/* Tapped: it gives under the finger, its tick fills in, then the next item rolls up (landing.ts). */
+.landing :is(.wg-chip, .wg-tap) { transition: transform 0.15s var(--ease-out); }
+.landing :is(.wg-chip, .wg-tap):not(:disabled):active { transform: scale(0.94); }
+.landing :is(.wg-chip, .wg-tap).ticked .tick { background: var(--done); border-color: var(--done); animation: pop 0.2s var(--spring); }
+.landing :is(.wg-chip, .wg-tap).ticked .tick path { stroke-dashoffset: 0; }
+.landing [data-next-name].roll { animation: roll 0.18s var(--ease-out); }
+.landing .wg-next-count b.roll { display: inline-block; animation: roll 0.18s var(--ease-out); }
 .landing .wg-chip { margin-top: auto; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; }
 .wg-chip > span:last-child { min-width: 0; }
-.wg-chip b, .wg-chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-chip b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-chip b { display: block; font-size: 0.8125rem; }
-.wg-chip small { display: block; font-size: 0.6875rem; color: var(--muted); }
 
 /* Next item, wide: one row, the next item and a big round tick. */
 .wg-strip { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 10px 8px 10px 16px; }
-.wg-strip::before { width: 56px; height: 56px; right: auto; left: -12px; --sun-top: -16px; }
-/* At night the moon peeks in at the corner too, mostly out of the widget. */
-.landing .wg-strip[data-sky='night']::before { top: -14px; left: -10px; right: auto; }
+.wg-strip::before { width: 56px; height: 56px; right: 74px; --sun-top: -16px; }
+/* At night the moon, in the same gap. */
+.landing .wg-strip[data-sky='night']::before { top: 6px; right: 86px; }
 .wg-strip > * { position: relative; z-index: 1; }
 .landing .wg-strip-label { font-size: 0.6875rem; font-weight: 700; line-height: 1.3; color: var(--sky-label); }
 .landing .wg-strip-name { font-size: 1.05rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
