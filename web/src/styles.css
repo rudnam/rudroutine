@@ -26,6 +26,8 @@
   --space: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Quick to start, gentle to land: for things that move into place. */
+  --snap: cubic-bezier(0.16, 1, 0.3, 1);
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   color-scheme: light dark;
   font-family: var(--sans);
@@ -143,14 +145,15 @@ select.language {
 .tabbar a {
   position: relative; display: flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 999px;
   color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.875rem; white-space: nowrap;
-  transition: color 0.2s;
+  transition: color 0.15s;
 }
+.tabbar a:active { transform: scale(0.96); }
 .tabbar a .icon { width: 18px; height: 18px; }
 .tabbar a:hover:not([aria-current]) { color: var(--text); }
 .tabbar a[aria-current='page'] { color: var(--surface); }
 /* The dark pill behind the current tab; App.tsx places it. */
 .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 999px; background: var(--text); }
-.tabbar.ready .tab-pill { transition: transform 0.3s var(--spring), width 0.3s var(--spring); }
+.tabbar.ready .tab-pill { transition: transform 0.24s var(--snap), width 0.24s var(--snap); }
 
 /* Today */
 .day-bar { display: flex; align-items: center; gap: 2px; margin: 0 -4px -4px; color: var(--muted); }
@@ -309,15 +312,36 @@ code.address { display: block; padding: 10px 14px; background: var(--bg); border
 
 /* Motion. Only ever in answer to something done: a tick, a routine opened,
    another day, another tab. */
-.sky.unfolding { animation: unfold 0.35s var(--ease-out); }
-.day-content.from-back { animation: from-left 0.28s var(--ease-out); }
-.day-content.from-forward { animation: from-right 0.28s var(--ease-out); }
+.sky.unfolding { animation: unfold 0.24s var(--snap); }
+.day-content.from-back { animation: from-left 0.22s var(--snap); }
+.day-content.from-forward { animation: from-right 0.22s var(--snap); }
+
+/* Another tab: the page slides the way the tabs go (router.ts sets
+   data-nav), the old one fading as it leaves. The top bar holds still, so
+   only the tab pill moves there; clicks go straight through to the new page. */
+.page { view-transition-name: page; }
+/* Naming them makes each its own layer: the top bar (with the phone's tab
+   bar in it) must stay above the page. */
+.topbar { view-transition-name: topbar; position: relative; z-index: 10; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-old(topbar), ::view-transition-old(tabbar) { display: none; }
+::view-transition-new(root), ::view-transition-new(topbar), ::view-transition-new(tabbar) { animation: none; }
+::view-transition-group(topbar), ::view-transition-group(tabbar) { animation: none; }
+::view-transition-group(page) { animation-duration: 0s; }
+::view-transition-old(page) { animation: page-out 0.09s linear both; }
+::view-transition-new(page) { animation: page-in 0.22s var(--snap) 0.03s both; }
+html[data-nav='forward'] { --nav-from: 24px; --nav-to: -12px; }
+html[data-nav='back'] { --nav-from: -24px; --nav-to: 12px; }
+@keyframes page-out { to { opacity: 0; transform: translateX(var(--nav-to, 0)); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--nav-from, 0)) translateY(var(--nav-rise, 0)); } }
+html:not([data-nav='forward'], [data-nav='back']) { --nav-rise: 8px; }
 @keyframes pop { from { transform: scale(0.8); } to { transform: none; } }
 @keyframes roll { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes unfold { from { transform: translateY(-10px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes from-left { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes from-right { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes unfold { from { transform: translateY(-8px) scale(0.985); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-left { from { transform: translateX(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-right { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

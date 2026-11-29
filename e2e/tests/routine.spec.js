@@ -130,3 +130,25 @@ test('tabs opened before draw at once, and show changes made since', async ({ pa
   await expect(calendar.locator('.cell.today')).toHaveAttribute('aria-label', /1 of 5 done/);
   expect(await page.evaluate(() => window.sawLoading)).toBe(false);
 });
+
+test('moving between tabs slides the way the tabs go', async ({ page }) => {
+  await signUp(page);
+  await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
+  // Records the direction of each move as it starts (router.ts sets it).
+  await page.evaluate(() => {
+    window.moves = [];
+    new MutationObserver(() => {
+      const nav = document.documentElement.dataset.nav;
+      if (nav) window.moves.push(nav);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-nav'] });
+  });
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  // The tab bar stays clickable above the page, on a phone too.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
+  expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'back']);
+});

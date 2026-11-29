@@ -42,6 +42,8 @@ export function TodayPage({ demo }: { demo?: boolean }) {
         setToday(data);
         if (!d) setActualToday(data.day);
         setError('');
+        // The day before, ready for the back arrow.
+        api.today(shiftDay(data.day, -1)).catch(() => {});
       } catch (err) {
         setError(errorMessage(err));
       }
@@ -113,6 +115,9 @@ export function TodayPage({ demo }: { demo?: boolean }) {
     setMoved(direction);
     setJustTicked(null);
     setDay(d);
+    // A day seen or fetched before shows at once; load() then refreshes it.
+    const known = cached.today(d ?? undefined);
+    if (known) setToday(known);
   }
 
   return (
