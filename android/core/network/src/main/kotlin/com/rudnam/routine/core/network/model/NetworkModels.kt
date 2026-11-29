@@ -78,6 +78,8 @@ data class NetworkRoutineInput(
     val name: String,
     @SerialName("starts_at") val startsAt: String,
     @SerialName("nudge_at") val nudgeAt: String?,
+    /** A new routine's first items, in order (POST only; left out when null). */
+    val items: List<String>? = null,
 )
 
 @Serializable

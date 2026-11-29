@@ -5,18 +5,29 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -24,28 +35,43 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -55,6 +81,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.rudnam.routine.core.datastore.Appearance
 import com.rudnam.routine.core.designsystem.component.Notice
 import com.rudnam.routine.core.designsystem.component.PageLoading
 import com.rudnam.routine.core.designsystem.component.ProblemMessage
@@ -66,8 +93,10 @@ import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.model.Me
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.ui.serverText
+import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 private val clock: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -75,6 +104,7 @@ private val clock: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 fun RoutinesDestination(snackbar: SnackbarHostState, viewModel: RoutinesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val me by viewModel.me.collectAsStateWithLifecycle()
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
     val offline = stringResource(R.string.feature_routines_offline)
     val message = state.message?.let { serverText(it) } ?: offline.takeIf { state.offline }
@@ -84,28 +114,43 @@ fun RoutinesDestination(snackbar: SnackbarHostState, viewModel: RoutinesViewMode
             snackbar.showSnackbar(message)
         }
     }
-    RoutinesScreen(state, me, viewModel)
+    RoutinesScreen(state, me, viewModel, appearance)
 }
 
 @Composable
-internal fun RoutinesScreen(state: RoutinesUiState, me: Me?, actions: RoutinesViewModel?) {
+internal fun RoutinesScreen(state: RoutinesUiState, me: Me?, actions: RoutinesViewModel?, appearance: Appearance = Appearance.System) {
     val routines = state.routines
     when {
         routines == null && state.problem -> ProblemMessage(stringResource(R.string.feature_routines_offline), Modifier.padding(24.dp), onRetry = { actions?.load() })
         routines == null -> PageLoading(Modifier.fillMaxSize())
         else -> {
-            val newName = stringResource(R.string.feature_routines_new_routine)
+            val list = rememberLazyListState()
+            var adding by rememberSaveable { mutableStateOf(false) }
+            // The routines there were before one was made: the new one is the one not among them.
+            var before by remember { mutableStateOf<Set<Long>?>(null) }
+            val notice = routines.any { it.nudgeAt != null }
+            LaunchedEffect(routines) {
+                val known = before ?: return@LaunchedEffect
+                val i = routines.indexOfFirst { it.id !in known }
+                if (i >= 0) {
+                    before = null
+                    list.animateScrollToItem(i + if (notice) 1 else 0)
+                }
+            }
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = list,
                 contentPadding = PaddingValues(RoutineSpacing.Gutter),
                 verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (routines.any { it.nudgeAt != null }) item { NotificationsNotice() }
+                if (notice) item { NotificationsNotice() }
                 items(routines, key = { it.id }) { RoutineEditor(it, actions) }
+                item { AddRoutineButton { adding = true } }
                 item {
-                    OutlinedButton(onClick = { actions?.addRoutine(newName) }, Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-                        Text(stringResource(R.string.feature_routines_add_routine))
+                    Section(stringResource(R.string.feature_routines_appearance)) {
+                        AppearancePicker(appearance) { actions?.setAppearance(it) }
+                        Text(stringResource(R.string.feature_routines_appearance_hint), style = MaterialTheme.typography.bodySmall, color = RoutineTheme.colors.muted)
                     }
                 }
                 state.settings?.let { s ->
@@ -134,6 +179,198 @@ internal fun RoutinesScreen(state: RoutinesUiState, me: Me?, actions: RoutinesVi
                     }
                 }
             }
+            if (adding) {
+                NewRoutineSheet(
+                    onDismiss = { adding = false },
+                    onCreate = { name, startsAt, nudgeAt, items, onResult ->
+                        before = routines.map { it.id }.toSet()
+                        actions?.createRoutine(name, startsAt, nudgeAt, items, onResult) ?: onResult(null)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Where the next routine goes: a quiet, full-width slot with a plus. */
+@Composable
+private fun AddRoutineButton(onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 60.dp),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        LineIcon(RoutineIcons.plus, contentDescription = null, size = 20.dp)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.feature_routines_add_routine))
+    }
+}
+
+/** Light, dark, or the phone's, side by side. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppearancePicker(picked: Appearance, onPick: (Appearance) -> Unit) {
+    val choices = listOf(
+        Appearance.System to R.string.feature_routines_theme_auto,
+        Appearance.Light to R.string.feature_routines_theme_light,
+        Appearance.Dark to R.string.feature_routines_theme_dark,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        choices.forEachIndexed { i, (appearance, label) ->
+            SegmentedButton(
+                selected = picked == appearance,
+                onClick = { onPick(appearance) },
+                shape = SegmentedButtonDefaults.itemShape(i, choices.size),
+            ) { Text(stringResource(label)) }
+        }
+    }
+}
+
+/** Making a routine, in a sheet over the list: nothing is saved until "Create routine". */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewRoutineSheet(
+    onDismiss: () -> Unit,
+    onCreate: (String, LocalTime, LocalTime?, List<String>, (String?) -> Unit) -> Unit,
+) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = RoutineTheme.colors.surface) {
+        NewRoutineForm(
+            onCancel = { scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() } },
+            onCreate = { name, startsAt, nudgeAt, items, onResult ->
+                onCreate(name, startsAt, nudgeAt, items) { problem ->
+                    onResult(problem)
+                    if (problem == null) scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss() }
+                }
+            },
+        )
+    }
+}
+
+/** The next whole hour: when a new routine shows from, until it's changed. */
+private fun nextHour(): LocalTime = LocalTime.now().truncatedTo(ChronoUnit.HOURS).plusHours(1)
+
+/**
+ * The new routine's name, when it shows, its reminder and its first items.
+ * [onCreate]'s last argument is told null once it's made, or why not.
+ */
+@Composable
+internal fun NewRoutineForm(
+    onCancel: () -> Unit,
+    onCreate: (String, LocalTime, LocalTime?, List<String>, (String?) -> Unit) -> Unit,
+    autoFocus: Boolean = true,
+) {
+    val colors = RoutineTheme.colors
+    var name by rememberSaveable { mutableStateOf("") }
+    var startsAt by rememberSaveable { mutableStateOf(nextHour()) }
+    var nudgeAt by rememberSaveable { mutableStateOf<LocalTime?>(null) }
+    val items = rememberSaveable(saver = listSaver<SnapshotStateList<String>, String>(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf() }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val offline = stringResource(R.string.feature_routines_offline)
+    val nameFocus = remember { FocusRequester() }
+    val itemFocus = remember { FocusRequester() }
+    if (autoFocus) LaunchedEffect(Unit) { nameFocus.requestFocus() }
+
+    fun addDraft() {
+        draft.trim().takeIf { it.isNotEmpty() }?.let { items += it }
+        draft = ""
+    }
+
+    fun create() {
+        if (name.isBlank() || busy) return
+        // Typed but not added yet: it's still meant to be in it.
+        val all = items.toList() + listOfNotNull(draft.trim().takeIf { it.isNotEmpty() })
+        busy = true
+        problem = null
+        onCreate(name.trim(), startsAt, nudgeAt, all) { refusal ->
+            busy = false
+            problem = refusal?.let { if (it == RoutinesViewModel.OFFLINE) offline else it }
+        }
+    }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(RoutineSpacing.InPanel),
+    ) {
+        Text(stringResource(R.string.feature_routines_new_routine), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(60) },
+            modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).testTag("new-routine-name"),
+            label = { Text(stringResource(R.string.feature_routines_name)) },
+            placeholder = { Text(stringResource(R.string.feature_routines_name_hint)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { itemFocus.requestFocus() }),
+        )
+        Column {
+            TimeRow(stringResource(R.string.feature_routines_shows_from), startsAt) { startsAt = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.feature_routines_reminder), Modifier.weight(1f))
+                nudgeAt?.let { at -> TimeButton(at) { nudgeAt = it } }
+                Switch(
+                    checked = nudgeAt != null,
+                    onCheckedChange = { on -> nudgeAt = if (on) startsAt.plusHours(1) else null },
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            Text(
+                nudgeAt?.let { stringResource(R.string.feature_routines_reminder_on, clock.format(it)) }
+                    ?: stringResource(R.string.feature_routines_shows_hint, clock.format(startsAt)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted,
+            )
+        }
+        Text(stringResource(R.string.feature_routines_items), style = MaterialTheme.typography.titleSmall)
+        if (items.isNotEmpty()) {
+            Column {
+                items.forEachIndexed { i, item ->
+                    HorizontalDivider(color = colors.border)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(24.dp).background(colors.sunken, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = colors.muted)
+                        }
+                        Text(item, Modifier.weight(1f))
+                        IconButton(onClick = { items.removeAt(i) }) {
+                            LineIcon(RoutineIcons.close, contentDescription = stringResource(R.string.feature_routines_remove, item), size = 18.dp, tint = colors.muted)
+                        }
+                    }
+                }
+                HorizontalDivider(color = colors.border)
+            }
+        }
+        OutlinedTextField(
+            value = draft,
+            onValueChange = { typed ->
+                // A pasted list (one item per line) becomes that many items.
+                if ('\n' in typed) {
+                    val lines = typed.lines().map { it.replace(Regex("^\\s*(?:[-*•]|\\d+[.)])\\s*"), "").trim().take(60) }.filter { it.isNotEmpty() }
+                    items += lines
+                    draft = ""
+                } else {
+                    draft = typed.take(60)
+                }
+            },
+            modifier = Modifier.fillMaxWidth().focusRequester(itemFocus).testTag("new-routine-item"),
+            placeholder = { Text(stringResource(if (items.isEmpty()) R.string.feature_routines_item_example else R.string.feature_routines_add_another)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            // Done adds the item and keeps the keyboard up for the next one.
+            keyboardActions = KeyboardActions(onDone = { addDraft() }),
+            trailingIcon = {
+                IconButton(onClick = { addDraft() }, enabled = draft.isNotBlank()) {
+                    LineIcon(RoutineIcons.plus, contentDescription = stringResource(R.string.feature_routines_add), size = 20.dp)
+                }
+            },
+        )
+        Text(stringResource(R.string.feature_routines_items_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        problem?.let { Text(serverText(it), color = colors.danger, style = MaterialTheme.typography.bodyMedium) }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.feature_routines_cancel)) }
+            Button(onClick = { create() }, enabled = name.isNotBlank() && !busy) { Text(stringResource(R.string.feature_routines_create)) }
         }
     }
 }
@@ -182,7 +419,7 @@ private fun RoutineEditor(routine: Routine, actions: RoutinesViewModel?) {
                 routine.nudgeAt?.let { at -> TimeButton(at) { actions?.setNudge(routine, it) } }
                 Switch(
                     checked = routine.nudgeAt != null,
-                    onCheckedChange = { on -> actions?.setNudge(routine, if (on) LocalTime.of(9, 0) else null) },
+                    onCheckedChange = { on -> actions?.setNudge(routine, if (on) routine.startsAt.plusHours(1) else null) },
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }

@@ -187,12 +187,29 @@ func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Rout
 	return out, nil
 }
 
-func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, nudge *int) (int64, error) {
+// CreateRoutine adds a routine, with its first items in order, in one go.
+func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, nudge *int, items []string) (int64, []Item, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer tx.Rollback()
 	var id int64
-	err := s.db.QueryRowContext(ctx,
+	if err := tx.QueryRowContext(ctx,
 		`INSERT INTO routines (user_id, name, starts_at, nudge_at) VALUES ($1, $2, $3, $4) RETURNING id`,
-		userID, name, startsAt, nudge).Scan(&id)
-	return id, err
+		userID, name, startsAt, nudge).Scan(&id); err != nil {
+		return 0, nil, err
+	}
+	out := make([]Item, len(items))
+	for i, n := range items {
+		out[i].Name = n
+		if err := tx.QueryRowContext(ctx,
+			`INSERT INTO routine_items (routine_id, user_id, name, position) VALUES ($1, $2, $3, $4) RETURNING id`,
+			id, userID, n, i).Scan(&out[i].ID); err != nil {
+			return 0, nil, err
+		}
+	}
+	return id, out, tx.Commit()
 }
 
 func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, nudge *int) error {

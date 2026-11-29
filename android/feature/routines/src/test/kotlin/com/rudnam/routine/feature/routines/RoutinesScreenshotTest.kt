@@ -1,6 +1,11 @@
 package com.rudnam.routine.feature.routines
 
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
@@ -27,5 +32,21 @@ class RoutinesScreenshotTest {
         val state = RoutinesUiState(routines = Sample.routines, settings = DaySettings("Asia/Tokyo", LocalTime.of(4, 0)))
         compose.setContent { RoutineTheme { RoutinesScreen(state, Me("francis@example.com", true, false, false), actions = null) } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/routines.png")
+    }
+
+    @Test
+    fun newRoutine() {
+        compose.setContent {
+            RoutineTheme(darkTheme = true) {
+                Surface(color = RoutineTheme.colors.surface) {
+                    NewRoutineForm(onCancel = {}, onCreate = { _, _, _, _, _ -> }, autoFocus = false)
+                }
+            }
+        }
+        compose.onNodeWithTag("new-routine-name").performTextInput("Gym")
+        compose.onNodeWithTag("new-routine-item").performTextInput("Pack shoes\nFill water bottle\nTowel\n")
+        compose.onNodeWithText("Towel").assertExists()
+        compose.onNodeWithText("Create routine").assertIsEnabled()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/new-routine.png")
     }
 }

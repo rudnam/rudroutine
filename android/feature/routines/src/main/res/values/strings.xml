@@ -35,4 +35,17 @@
     <string name="feature_routines_notifications_off">Reminders need notifications, which are off for RudRoutine.</string>
     <string name="feature_routines_allow_notifications">Allow notifications</string>
     <string name="feature_routines_offline">Can’t reach the server. Try again in a moment.</string>
+    <string name="feature_routines_name">Name</string>
+    <string name="feature_routines_name_hint">Morning, Gym, Before bed…</string>
+    <string name="feature_routines_shows_hint">It shows on Today from %1$s.</string>
+    <string name="feature_routines_items">Items</string>
+    <string name="feature_routines_add_another">Add another</string>
+    <string name="feature_routines_item_example">e.g. Drink water</string>
+    <string name="feature_routines_items_hint">Add them one at a time, or paste a list. You can change them later.</string>
+    <string name="feature_routines_create">Create routine</string>
+    <string name="feature_routines_appearance">Appearance</string>
+    <string name="feature_routines_theme_auto">Auto</string>
+    <string name="feature_routines_theme_light">Light</string>
+    <string name="feature_routines_theme_dark">Dark</string>
+    <string name="feature_routines_appearance_hint">Auto follows your phone.</string>
 </resources>

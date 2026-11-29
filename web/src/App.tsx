@@ -155,6 +155,7 @@ export function App() {
             ) : route.page === 'routines' ? (
               <RoutinesPage
                 me={session.me}
+                startNew={route.params.has('new')}
                 onDeleted={() =>
                   setSession({ status: 'signed-out', notice: { message: t('Your account and everything in it were deleted.'), ok: true } })
                 }

@@ -117,8 +117,10 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
 
     override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList.also { lastRoutines = it })
 
-    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult {
-        routineList = routineList + Routine((routineList.maxOfOrNull { it.id } ?: 0) + 1, name, startsAt, nudgeAt, emptyList())
+    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?, items: List<String>): ChangeResult {
+        val id = (routineList.maxOfOrNull { it.id } ?: 0) + 1
+        val made = items.mapIndexed { i, n -> Item(id * 1000 + i, n) }
+        routineList = routineList + Routine(id, name, startsAt, nudgeAt, made)
         return nextResult
     }
 

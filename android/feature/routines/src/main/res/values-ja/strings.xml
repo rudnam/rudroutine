@@ -35,4 +35,17 @@
     <string name="feature_routines_notifications_off">リマインダーには通知が必要ですが、RudRoutineの通知がオフになっています。</string>
     <string name="feature_routines_allow_notifications">通知を許可</string>
     <string name="feature_routines_offline">サーバーに接続できません。少ししてからお試しください。</string>
+    <string name="feature_routines_name">名前</string>
+    <string name="feature_routines_name_hint">朝、ジム、寝る前…</string>
+    <string name="feature_routines_shows_hint">%1$sから「今日」に表示されます。</string>
+    <string name="feature_routines_items">項目</string>
+    <string name="feature_routines_add_another">さらに追加</string>
+    <string name="feature_routines_item_example">例: 水を飲む</string>
+    <string name="feature_routines_items_hint">ひとつずつ追加するか、リストを貼り付けます。あとから変更できます。</string>
+    <string name="feature_routines_create">ルーティンを作成</string>
+    <string name="feature_routines_appearance">外観</string>
+    <string name="feature_routines_theme_auto">自動</string>
+    <string name="feature_routines_theme_light">ライト</string>
+    <string name="feature_routines_theme_dark">ダーク</string>
+    <string name="feature_routines_appearance_hint">「自動」はスマホの設定に合わせます。</string>
 </resources>

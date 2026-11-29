@@ -110,6 +110,11 @@ export interface RoutineInput {
   nudge_at: string | null;
 }
 
+/** A new routine can come with its first items, in order. */
+export interface NewRoutineInput extends RoutineInput {
+  items?: string[];
+}
+
 /** An error response from the API; message is safe to show the user. */
 export class ApiError extends Error {
   constructor(
@@ -225,7 +230,7 @@ export const api = {
   history: (days = 35) => request<History>('GET', paths.history(days)),
 
   routines: () => request<Routine[]>('GET', paths.routines()),
-  createRoutine: (r: RoutineInput) => request<Routine>('POST', '/api/routines', r),
+  createRoutine: (r: NewRoutineInput) => request<Routine>('POST', '/api/routines', r),
   updateRoutine: (id: number, r: RoutineInput) => request<void>('PUT', `/api/routines/${id}`, r),
   deleteRoutine: (id: number) => request<void>('DELETE', `/api/routines/${id}`),
   addItem: (routineId: number, name: string) => request<Item>('POST', `/api/routines/${routineId}/items`, { name }),

@@ -131,7 +131,7 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `android/` | The native Android app: Today, History, Routines, the Today widget and the reminders (android/README.md). |
 | `internal/server/` | Wires the features into one handler; serves the web app. Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
-| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below). |
+| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below); `theme.ts` keeps the light, dark or auto theme picked in Routines › Appearance (in this browser, as the language is). |
 | `web/landing.html`, `web/src/landing.*` | The introduction page at `/`. Its Japanese is in each element's `data-ja`. |
 | `e2e/` | Playwright browser tests, the throwaway stack that `verify.sh` and `preview.sh` use, and `seed/`, the preview's sample data. |
 | `.claude/` | Claude Code hooks: make Docker work in cloud sessions, and stop this folder's preview when a session ends. |
@@ -176,7 +176,7 @@ The language follows the device until someone picks one (the picker in the top b
 | PUT | `/api/days-off` | user | `204`. Body `{routine_id, day?, off}`: "not today" for a routine, or takes it back. |
 | GET | `/api/history?days=35` | user | `{from, to, routines: [{id, name, days: [{day, done, total, off}], most_missed: [{item_id, name, missed, of}]}]}`, from the day the user started at the earliest |
 | GET | `/api/routines` | user | `[{id, name, starts_at, nudge_at, items: [{id, name}]}]` |
-| POST | `/api/routines` | user | `201` and the routine. Body `{name, starts_at, nudge_at}` (times HH:MM; `nudge_at` null for no reminder). |
+| POST | `/api/routines` | user | `201` and the routine. Body `{name, starts_at, nudge_at, items}` (times HH:MM; `nudge_at` null for no reminder; `items`, optional, up to 50 names: its first items, in order). |
 | PUT | `/api/routines/{id}` | user | `204`. Body as for POST. |
 | DELETE | `/api/routines/{id}` | user | `204`. Deletes it with its history. |
 | POST | `/api/routines/{id}/items` | user | `201` and the item, added at the end. Body `{name}`. |

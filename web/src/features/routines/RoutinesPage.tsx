@@ -1,15 +1,25 @@
 // Routines: what's in each one, when it starts, and when the phone reminds
 // you. Changes save as you make them; there's no Save button.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
 import { api, cached, errorMessage, type Me, type Routine, type Settings } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
+import { setTheme, theme, type Theme } from '../../theme';
 import { ClaudeSettings } from '../claude/ClaudeSettings';
 
-export function RoutinesPage({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
+export function RoutinesPage({ me, onDeleted, startNew = false }: { me: Me; onDeleted: () => void; startNew?: boolean }) {
   const demo = me.demo;
   const [routines, setRoutines] = useState<Routine[] | null>(cached.routines);
   const [error, setError] = useState('');
+  // Today's "Make a routine" opens the form (#/routines?new); with no routines, it's always open.
+  const [adding, setAdding] = useState(startNew);
+  // The routine just made, scrolled to and lit up once.
+  const [made, setMade] = useState<number | null>(null);
+
+  useEffect(() => {
+    // A reload shouldn't open the form again.
+    if (startNew) history.replaceState(null, '', '#/routines');
+  }, [startNew]);
 
   async function load() {
     try {
@@ -34,9 +44,6 @@ export function RoutinesPage({ me, onDeleted }: { me: Me; onDeleted: () => void 
     }
   }
 
-  async function addRoutine() {
-    await run(() => api.createRoutine({ name: t('New routine'), starts_at: '12:00', nudge_at: null }), true);
-  }
 
   if (!routines) {
     return error ? <p role="alert" className="error">{error}</p> : <p className="muted">{t('Loading…')}</p>;
@@ -56,11 +63,27 @@ export function RoutinesPage({ me, onDeleted }: { me: Me; onDeleted: () => void 
           run={run}
           onChange={(next) => setRoutines((prev) => prev?.map((x) => (x.id === r.id ? next : x)) ?? null)}
           onDeleted={() => setRoutines((prev) => prev?.filter((x) => x.id !== r.id) ?? null)}
+          justMade={r.id === made}
         />
       ))}
-      <button type="button" className="secondary" onClick={addRoutine}>
-        {t('Add a routine')}
-      </button>
+      {adding || routines.length === 0 ? (
+        <NewRoutine
+          canCancel={routines.length > 0}
+          onCancel={() => setAdding(false)}
+          onMade={(r) => {
+            // In the server's order: by start time.
+            setRoutines((prev) => [...(prev ?? []), r].sort((a, b) => a.starts_at.localeCompare(b.starts_at) || a.id - b.id));
+            setMade(r.id);
+            setAdding(false);
+          }}
+        />
+      ) : (
+        <button type="button" className="add-routine" onClick={() => setAdding(true)}>
+          <Icon name="plus" />
+          {t('Add a routine')}
+        </button>
+      )}
+      <Appearance />
       <DaySettings />
       <ClaudeSettings demo={demo} />
       {!demo && <AccountSettings me={me} onDeleted={onDeleted} />}
@@ -73,14 +96,20 @@ function RoutineEditor({
   run,
   onChange,
   onDeleted,
+  justMade = false,
 }: {
   routine: Routine;
   run: (change: () => Promise<unknown>, reload?: boolean) => Promise<void>;
   onChange: (r: Routine) => void;
   onDeleted: () => void;
+  justMade?: boolean;
 }) {
   const [name, setName] = useState(routine.name);
   const [newItem, setNewItem] = useState('');
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (justMade) card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [justMade]);
 
   function save(next: Routine) {
     onChange(next);
@@ -113,7 +142,7 @@ function RoutineEditor({
   }
 
   return (
-    <article className="card stack editor" aria-label={routine.name}>
+    <article className={`card stack editor${justMade ? ' just-made' : ''}`} aria-label={routine.name} ref={card}>
       <input
         className="title-input"
         aria-label={t('Routine name')}
@@ -139,7 +168,7 @@ function RoutineEditor({
               className="switch"
               aria-label={t('Remind me')}
               checked={routine.nudge_at !== null}
-              onChange={(e) => save({ ...routine, nudge_at: e.target.checked ? '09:00' : null })}
+              onChange={(e) => save({ ...routine, nudge_at: e.target.checked ? addHour(routine.starts_at) : null })}
             />
             {routine.nudge_at !== null && (
               <input
@@ -186,6 +215,212 @@ function RoutineEditor({
       <button type="button" className="link danger" onClick={remove}>
         {t('Delete routine')}
       </button>
+    </article>
+  );
+}
+
+/** HH:MM an hour later, round the clock: where a reminder starts. */
+function addHour(time: string): string {
+  const [h, m] = time.split(':');
+  return `${String((Number(h) + 1) % 24).padStart(2, '0')}:${m}`;
+}
+
+/** The next whole hour: when a new routine shows from, until it's changed. */
+function nextHour(): string {
+  return `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`;
+}
+
+/**
+ * Making a routine: its name, when it shows, a reminder, and its first
+ * items, all at once. Nothing is saved until "Create routine".
+ */
+function NewRoutine({ canCancel, onCancel, onMade }: { canCancel: boolean; onCancel: () => void; onMade: (r: Routine) => void }) {
+  const [name, setName] = useState('');
+  const [startsAt, setStartsAt] = useState(nextHour);
+  const [nudgeAt, setNudgeAt] = useState<string | null>(null);
+  const [items, setItems] = useState<string[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const nameInput = useRef<HTMLInputElement>(null);
+  const card = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    nameInput.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, []);
+
+  function addDraft() {
+    const n = draft.trim();
+    if (n) setItems((prev) => [...prev, n]);
+    setDraft('');
+  }
+
+  // Enter in the item field adds the item; it doesn't make the routine.
+  function onItemKey(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      addDraft();
+    }
+  }
+
+  // A pasted list (one item per line) becomes that many items.
+  function onItemPaste(e: ClipboardEvent<HTMLInputElement>) {
+    const lines = e.clipboardData
+      .getData('text')
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+      .filter(Boolean);
+    if (lines.length < 2) return;
+    e.preventDefault();
+    setItems((prev) => [...prev, ...lines]);
+  }
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    const n = name.trim();
+    if (!n || busy) return;
+    // Typed but not added yet: it's still meant to be in it.
+    const all = draft.trim() ? [...items, draft.trim()] : items;
+    setBusy(true);
+    setError('');
+    try {
+      onMade(await api.createRoutine({ name: n, starts_at: startsAt, nudge_at: nudgeAt, items: all }));
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="card stack new-routine" aria-label={t('New routine')} ref={card}>
+      <form className="stack" onSubmit={create} onKeyDown={(e) => e.key === 'Escape' && canCancel && onCancel()}>
+        <h2>{t('New routine')}</h2>
+        <label className="field">
+          <span>{t('Name')}</span>
+          <input
+            ref={nameInput}
+            value={name}
+            maxLength={60}
+            placeholder={t('Morning, Gym, Before bed…')}
+            enterKeyHint="next"
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <div className="times">
+          <label className="field">
+            <span>{t('Shows from')}</span>
+            <input type="time" value={startsAt} required onChange={(e) => e.target.value && setStartsAt(e.target.value)} />
+          </label>
+          <div className="field">
+            <span>{t('Reminder')}</span>
+            <span className="row">
+              <input
+                type="checkbox"
+                className="switch"
+                aria-label={t('Remind me')}
+                checked={nudgeAt !== null}
+                onChange={(e) => setNudgeAt(e.target.checked ? addHour(startsAt) : null)}
+              />
+              {nudgeAt !== null && (
+                <input type="time" aria-label={t('Reminder time')} value={nudgeAt} onChange={(e) => e.target.value && setNudgeAt(e.target.value)} />
+              )}
+            </span>
+          </div>
+        </div>
+        <p className="hint muted">
+          {nudgeAt
+            ? t('Your phone reminds you once at {time}, only if it isn’t done.', { time: nudgeAt })
+            : t('It shows on Today from {time}.', { time: startsAt })}
+        </p>
+        <div className="field">
+          <span>{t('Items')}</span>
+          {items.length > 0 && (
+            <ol className="draft-items">
+              {items.map((it, i) => (
+                <li key={`${i}-${it}`} className="row">
+                  <span className="draft-n" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="grow">{it}</span>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={t('Remove {item}', { item: it })}
+                    onClick={() => setItems((prev) => prev.filter((_, j) => j !== i))}
+                  >
+                    <Icon name="remove" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          <span className="row">
+            <input
+              aria-label={t('New item')}
+              placeholder={items.length ? t('Add another') : t('e.g. Drink water')}
+              value={draft}
+              maxLength={60}
+              enterKeyHint="enter"
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={onItemKey}
+              onPaste={onItemPaste}
+            />
+            <button type="button" className="secondary" disabled={!draft.trim()} onClick={addDraft}>
+              {t('Add')}
+            </button>
+          </span>
+          <span className="hint-text muted">{t('Press Enter to add each one, or paste a list.')}</span>
+        </div>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <div className="row">
+          <button type="submit" disabled={!name.trim() || busy}>
+            {t('Create routine')}
+          </button>
+          {canCancel && (
+            <button type="button" className="secondary" onClick={onCancel}>
+              {t('Cancel')}
+            </button>
+          )}
+        </div>
+      </form>
+    </article>
+  );
+}
+
+/** Light, dark, or the device's: kept in this browser. */
+function Appearance() {
+  const [picked, setPicked] = useState<Theme>(theme);
+  const choices: { value: Theme; label: string }[] = [
+    { value: 'auto', label: t('Auto') },
+    { value: 'light', label: t('Light') },
+    { value: 'dark', label: t('Dark') },
+  ];
+  return (
+    <article className="card stack" aria-label={t('Appearance')}>
+      <h2>{t('Appearance')}</h2>
+      <div className="segmented" role="radiogroup" aria-label={t('Theme')}>
+        {choices.map((c) => (
+          <label key={c.value} className={picked === c.value ? 'on' : undefined}>
+            <input
+              type="radio"
+              name="theme"
+              value={c.value}
+              checked={picked === c.value}
+              onChange={() => {
+                setTheme(c.value);
+                setPicked(c.value);
+              }}
+            />
+            {c.label}
+          </label>
+        ))}
+      </div>
+      <p className="hint muted">{t('Auto follows your device. Kept in this browser.')}</p>
     </article>
   );
 }

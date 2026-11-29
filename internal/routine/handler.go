@@ -17,6 +17,8 @@ import (
 
 const (
 	maxNameLen = 60
+	// maxNewItems is the most items a routine can be created with.
+	maxNewItems = 50
 	// EditableDays is how far back a day can still be changed.
 	EditableDays = 30
 	// MaxHistory is the most days a history covers.
@@ -261,8 +263,14 @@ func (in routineInput) parse() (name string, startsAt int, nudge *int, err error
 	return
 }
 
+// createInput is routineInput with the new routine's first items, if any.
+type createInput struct {
+	routineInput
+	Items []string `json:"items"`
+}
+
 func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
-	var in routineInput
+	var in createInput
 	if err := httpx.ReadJSON(w, r, httpx.MaxBody, &in); err != nil {
 		return err
 	}
@@ -270,14 +278,23 @@ func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if len(in.Items) > maxNewItems {
+		return httpx.Errorf(http.StatusBadRequest, "a new routine can have up to %d items", maxNewItems)
+	}
+	items := make([]string, len(in.Items))
+	for i, n := range in.Items {
+		if items[i], err = cleanName(n); err != nil {
+			return err
+		}
+	}
 	if _, err := h.settingsFor(r); err != nil {
 		return err
 	}
-	id, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, nudge)
+	id, made, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, nudge, items)
 	if err != nil {
 		return err
 	}
-	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: clockPtr(nudge), Items: []Item{}})
+	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: clockPtr(nudge), Items: made})
 	return nil
 }
 

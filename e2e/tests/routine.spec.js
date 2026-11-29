@@ -90,6 +90,76 @@ test('edit routines', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Evening' }).getByText('No reminder.')).toBeVisible();
 });
 
+test('make a routine with its items', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await page.getByRole('button', { name: 'Add a routine' }).click();
+  const form = page.getByRole('article', { name: 'New routine' });
+  // The name is where typing starts.
+  await expect(form.getByLabel('Name')).toBeFocused();
+  await expect(form.getByRole('button', { name: 'Create routine' })).toBeDisabled();
+  await form.getByLabel('Name').fill('Gym');
+  await form.getByLabel('Shows from').fill('18:00');
+
+  // Enter adds an item; a pasted list adds one per line.
+  await form.getByLabel('New item').fill('Pack shoes');
+  await form.getByLabel('New item').press('Enter');
+  await form.getByLabel('New item').focus();
+  await page.evaluate(() => {
+    const data = new DataTransfer();
+    data.setData('text/plain', '- Fill water bottle\n- Towel\n- Headphones');
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(form.getByRole('listitem')).toHaveCount(4);
+  await form.getByRole('button', { name: 'Remove Headphones' }).click();
+  // Typed but not added: still part of it.
+  await form.getByLabel('New item').fill('Lock');
+
+  // A reminder starts an hour after the routine shows.
+  await form.getByLabel('Remind me').check();
+  await expect(form.getByLabel('Reminder time')).toHaveValue('19:00');
+  await form.getByRole('button', { name: 'Create routine' }).click();
+
+  await expect(form).toHaveCount(0);
+  const gym = page.getByRole('article', { name: 'Gym' });
+  await expect(gym.getByLabel('Item name')).toHaveCount(4);
+  await expect(gym.getByLabel('Item name').nth(3)).toHaveValue('Lock');
+  await expect(gym.getByText('Your phone reminds you once at 19:00')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('article', { name: 'Gym' }).getByLabel('Item name').first()).toHaveValue('Pack shoes');
+
+  // Cancel leaves nothing behind.
+  await page.getByRole('button', { name: 'Add a routine' }).click();
+  await page.getByRole('article', { name: 'New routine' }).getByLabel('Name').fill('Never mind');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('article', { name: 'Never mind' })).toHaveCount(0);
+});
+
+test('pick light or dark, or follow the device', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await signUp(page);
+  await page.getByRole('link', { name: 'Routines' }).click();
+  const appearance = page.getByRole('article', { name: 'Appearance' });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(appearance.getByRole('radio', { name: 'Auto' })).toBeChecked();
+  expect(await bg()).toBe('rgb(245, 240, 234)');
+
+  await appearance.getByText('Dark', { exact: true }).click();
+  expect(await bg()).toBe('rgb(28, 21, 18)');
+  // Kept in this browser.
+  await page.reload();
+  await expect(page.getByRole('article', { name: 'Appearance' }).getByRole('radio', { name: 'Dark' })).toBeChecked();
+  expect(await bg()).toBe('rgb(28, 21, 18)');
+
+  // Light holds even on a dark device; Auto follows it.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('article', { name: 'Appearance' }).getByText('Light', { exact: true }).click();
+  expect(await bg()).toBe('rgb(245, 240, 234)');
+  await page.getByRole('article', { name: 'Appearance' }).getByText('Auto', { exact: true }).click();
+  expect(await bg()).toBe('rgb(28, 21, 18)');
+});
+
 test('connect Claude with a token', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Routines' }).click();

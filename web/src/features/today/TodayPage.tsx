@@ -160,7 +160,7 @@ export function TodayPage({ demo }: { demo?: boolean }) {
       {today.routines.length === 0 && (
         <div className="card empty">
           <p>{t('No routines yet.')}</p>
-          <a className="button" href="#/routines">
+          <a className="button" href="#/routines?new">
             {t('Make a routine')}
           </a>
         </div>

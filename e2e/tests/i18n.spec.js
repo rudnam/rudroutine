@@ -41,6 +41,6 @@ test('the routine pages are in Japanese too', async ({ page }) => {
   await page.getByLabel('Language').selectOption('ja');
   await expect(page.getByRole('link', { name: '今日' })).toBeVisible();
   await page.getByRole('link', { name: 'ルーティン' }).click();
-  await expect(page.getByRole('heading', { name: 'ルーティン' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ルーティン', exact: true })).toBeVisible();
   await expect(page.getByText('1日の始まり')).toBeVisible();
 });

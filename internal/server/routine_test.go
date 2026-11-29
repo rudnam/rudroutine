@@ -226,6 +226,36 @@ func TestHistory(t *testing.T) {
 	}
 }
 
+func TestCreatingARoutineWithItems(t *testing.T) {
+	ts := newTestServer(t)
+	c := newClient(t, ts)
+	c.signup("a@example.com")
+	today(t, c)
+
+	var r struct {
+		ID    int64
+		Items []struct {
+			ID   int64
+			Name string
+		}
+	}
+	body := map[string]any{"name": "Gym", "starts_at": "18:00", "nudge_at": nil, "items": []string{" Shoes ", "Water", "Towel"}}
+	if code := c.do("POST", "/api/routines", body, &r); code != 201 || len(r.Items) != 3 || r.Items[0].Name != "Shoes" || r.Items[0].ID == 0 {
+		t.Fatalf("create with items: %d %+v", code, r)
+	}
+	td := today(t, c)
+	for _, got := range td.Routines {
+		if got.Name != "Gym" {
+			continue
+		}
+		if len(got.Items) != 3 || got.Items[0].Name != "Shoes" || got.Items[1].Name != "Water" || got.Items[2].Name != "Towel" {
+			t.Errorf("items in the order given: %+v", got.Items)
+		}
+		return
+	}
+	t.Errorf("no Gym routine today: %+v", td.Routines)
+}
+
 func TestEditingRoutines(t *testing.T) {
 	ts := newTestServer(t)
 	c, other := newClient(t, ts), newClient(t, ts)
@@ -285,6 +315,8 @@ func TestEditingRoutines(t *testing.T) {
 		{"name": "x", "starts_at": "6am"},
 		{"name": "x", "starts_at": "24:00"},
 		{"name": "x", "starts_at": "06:00", "nudge_at": "late"},
+		{"name": "x", "starts_at": "06:00", "items": []string{"ok", " "}},
+		{"name": "x", "starts_at": "06:00", "items": make([]string, 51)},
 	} {
 		if code := c.do("POST", "/api/routines", body, nil); code != 400 {
 			t.Errorf("create %v: %d, want 400", body, code)

@@ -85,7 +85,8 @@ interface RoutineRepository {
 
     suspend fun routines(): Fetched<List<Routine>>
 
-    suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult
+    /** A new routine, with its first [items] in order. */
+    suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?, items: List<String> = emptyList()): ChangeResult
 
     suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult
 
@@ -253,8 +254,11 @@ internal class ServerRoutineRepository @Inject constructor(
 
     private fun input(name: String, startsAt: LocalTime, nudgeAt: LocalTime?) = NetworkRoutineInput(name.trim(), startsAt.asClock(), nudgeAt?.asClock())
 
-    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?) =
-        changeRoutines { network.createRoutine(input(name, startsAt, nudgeAt)) }
+    override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?, items: List<String>) =
+        changeRoutines {
+            val first = items.map { it.trim() }.filter { it.isNotEmpty() }
+            network.createRoutine(input(name, startsAt, nudgeAt).copy(items = first.ifEmpty { null }))
+        }
 
     override suspend fun updateRoutine(id: Long, name: String, startsAt: LocalTime, nudgeAt: LocalTime?) =
         changeRoutines { network.updateRoutine(id, input(name, startsAt, nudgeAt)) }

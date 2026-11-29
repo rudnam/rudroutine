@@ -14,7 +14,7 @@ It also does what the website can't: the **Today widget** and the **reminders**.
 | `app` | The activity, the tabs (`ui/RudRoutineApp.kt`), the widget (`widget/`) and the reminders (`nudge/`). |
 | `core:model` | Routines, days and history in plain Kotlin; `Today.currentAt` and `dayAt` work out the routine and the day on the phone, as the server does. |
 | `core:network` | The API (`RoutineNetworkDataSource`, Retrofit), signed in with a bearer token and `X-App-Client`; sends `X-Time-Zone`. |
-| `core:datastore` | The session token (sealed with an Android Keystore key) and preferences. |
+| `core:datastore` | The session token (sealed with an Android Keystore key) and preferences (the theme: Routines › Appearance). |
 | `core:data` | Repositories. `RoutineRepository` keeps today on the phone, so the widget and the reminders work offline; a tick shows at once and is taken back if the server can't be reached. |
 | `core:designsystem`, `core:ui` | The look (from RudWallet, recoloured) and the server's messages in Japanese. |
 | `feature:signin`, `today`, `history`, `routines` | The pages. |

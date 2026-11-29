@@ -6,6 +6,8 @@ import com.rudnam.routine.core.data.repository.ChangeResult
 import com.rudnam.routine.core.data.repository.Fetched
 import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.data.repository.UserRepository
+import com.rudnam.routine.core.datastore.Appearance
+import com.rudnam.routine.core.datastore.UserPreferencesRepository
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.Me
 import com.rudnam.routine.core.model.Routine
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,12 +42,21 @@ data class RoutinesUiState(
 class RoutinesViewModel @Inject constructor(
     private val repository: RoutineRepository,
     private val user: UserRepository,
+    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
     // What was fetched before (or ahead, by Today) shows at once; load() refreshes it.
     private val _state = MutableStateFlow(RoutinesUiState(routines = repository.lastRoutines, settings = repository.lastSettings))
     val state: StateFlow<RoutinesUiState> = _state.asStateFlow()
 
     val me: StateFlow<Me?> = user.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Light, dark, or the phone's: kept on the phone. */
+    val appearance: StateFlow<Appearance> =
+        preferences.preferences.map { it.appearance }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Appearance.System)
+
+    fun setAppearance(appearance: Appearance) {
+        viewModelScope.launch { preferences.setAppearance(appearance) }
+    }
 
     /** The phone's own time zone, which days can follow. */
     val deviceZone: String = ZoneId.systemDefault().id
@@ -87,7 +99,7 @@ class RoutinesViewModel @Inject constructor(
 
     fun setStartsAt(routine: Routine, time: LocalTime) = update(routine.copy(startsAt = time))
 
-    /** null turns the reminder off; turning it on starts at 09:00 (the website's default). */
+    /** null turns the reminder off; the screen turns it on an hour after the routine shows, as the website does. */
     fun setNudge(routine: Routine, time: LocalTime?) = update(routine.copy(nudgeAt = time))
 
     private fun update(r: Routine) {
@@ -96,7 +108,25 @@ class RoutinesViewModel @Inject constructor(
         send { repository.updateRoutine(r.id, r.name, r.startsAt, r.nudgeAt) }
     }
 
-    fun addRoutine(name: String) = send(reload = true) { repository.createRoutine(name, LocalTime.NOON, null) }
+    /**
+     * Makes a routine with its first items, all at once. [onResult] gets
+     * null once it's saved (and the list has it), or why not: the server's
+     * refusal, or [OFFLINE].
+     */
+    fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?, items: List<String>, onResult: (String?) -> Unit) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            when (val r = repository.createRoutine(name, startsAt, nudgeAt, items)) {
+                ChangeResult.Saved -> {
+                    val routines = repository.routines()
+                    _state.update { it.copy(routines = (routines as? Fetched.Done)?.value ?: it.routines) }
+                    onResult(null)
+                }
+                is ChangeResult.Refused -> onResult(r.message)
+                else -> onResult(OFFLINE)
+            }
+        }
+    }
 
     fun deleteRoutine(routine: Routine) {
         show { list -> list.filter { it.id != routine.id } }
@@ -159,5 +189,10 @@ class RoutinesViewModel @Inject constructor(
                 else -> _state.update { it.copy(offline = true) }
             }
         }
+    }
+
+    companion object {
+        /** createRoutine's answer when the server can't be reached. */
+        const val OFFLINE = "offline"
     }
 }

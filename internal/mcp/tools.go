@@ -365,14 +365,9 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 		return nil, err
 	}
 	ctx := c.r.Context()
-	id, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, nudge)
+	id, _, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, nudge, items)
 	if err != nil {
 		return nil, err
-	}
-	for _, it := range items {
-		if _, err := c.h.routines.AddItem(ctx, c.userID, id, it); err != nil {
-			return nil, err
-		}
 	}
 	return routineByID(c, st, id)
 }
