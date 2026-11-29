@@ -2,8 +2,11 @@
    come from styles.css, so it looks like the app. */
 .landing main, .landing-bar { max-width: 1120px; margin: 0 auto; padding-left: calc(var(--space) * 1.25); padding-right: calc(var(--space) * 1.25); }
 .landing main { overflow-x: clip; }
-/* A phone's wallpaper, behind the widgets. */
+/* A phone's wallpaper, behind the widgets: lit as the time on the phone (landing.ts sets data-sky). */
 .landing { --wallpaper: radial-gradient(120% 70% at 80% 0%, #f2b99c 0%, transparent 60%), linear-gradient(170deg, #c9785a 0%, #8e5a6e 55%, #4a3a63 100%); }
+.landing [data-r-sky][data-sky='day']:not(.sky) { --wallpaper: radial-gradient(120% 70% at 80% 0%, #fff2c9 0%, transparent 55%), linear-gradient(170deg, #7fb4dc 0%, #6d93c2 55%, #4f6aa0 100%); }
+.landing [data-r-sky][data-sky='dusk']:not(.sky) { --wallpaper: radial-gradient(120% 70% at 80% 0%, #ffc9a8 0%, transparent 55%), linear-gradient(170deg, #b48ac9 0%, #8a5d93 55%, #4a3563 100%); }
+.landing [data-r-sky][data-sky='night']:not(.sky) { --wallpaper: radial-gradient(120% 70% at 80% 0%, rgb(170 180 255 / 0.35) 0%, transparent 55%), linear-gradient(170deg, #2c3270 0%, #1d2150 55%, #12143a 100%); }
 .landing-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
 .landing-bar-end { display: flex; align-items: center; gap: 8px; }
 .landing-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.15rem; }
@@ -47,13 +50,9 @@
 .as-widget .finished { margin: 4px 0 6px; padding: 8px 12px; font-size: 0.9375rem; }
 /* "Morning done." has its room from the start (a widget doesn't change size). */
 .as-widget .finished:not(.shown) { visibility: hidden; }
-.as-widget label.item, .landing span.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 0.9375rem; }
+.as-widget label.item { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 0.9375rem; }
 .landing :is(.as-widget, .widget-wall) .tick { width: 22px; height: 22px; }
 .landing :is(.as-widget, .widget-wall) .tick svg { width: 13px; height: 13px; }
-/* The widgets below are pictures: their items are ticked or not, for good. */
-.landing span.item.done .tick { background: var(--done); border-color: var(--done); }
-.landing span.item.done .tick path { stroke-dashoffset: 0; }
-.landing span.item.done .grow { color: var(--muted); }
 .home-apps, .home-dock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; justify-items: center; }
 .home-apps i, .home-apps img, .home-dock i { width: 52px; height: 52px; border-radius: 16px; background: rgb(255 255 255 / 0.28); }
 .home-dock { margin-top: 6px; padding: 10px 0; border-radius: 26px; background: rgb(255 255 255 / 0.16); }
@@ -81,8 +80,8 @@
 .wg-glass-fig, .wg-strip-fig { grid-column: span 6; }
 .wg-slot > * { max-width: min(100%, 400px); }
 /* As on Android, a name too long for its row ends in "…". */
-.widget-wall :is(li, span.item) { min-width: 0; }
-.widget-wall span.item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-wall :is(li, label.item) { min-width: 0; }
+.widget-wall label.item .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wg-fig figcaption { color: #fff; font-size: 0.875rem; line-height: 1.45; }
 .wg-fig figcaption strong { display: block; font-size: 0.9375rem; }
 .wg-fig figcaption span { opacity: 0.85; }
@@ -93,7 +92,9 @@
 .wg-band-top .sky-head { padding: 14px; }
 .wg-band-top h3 { font-size: 1.2rem; margin: 0; }
 .wg-band-top::before { width: 44px; height: 44px; right: 64px; --sun-top: 2px; }
-.wg-band .items { padding: 0 14px 6px; }
+.wg-band .items { padding: 0 14px; }
+.wg-band .finished { padding: 6px 14px 8px; }
+.landing .wg-glass .finished { color: rgb(255 255 255 / 0.9); padding: 4px 0 0; }
 
 /* See-through: a light veil over the wallpaper, items in two columns. */
 .wg-glass { border-radius: 20px; padding: 12px 16px 8px; color: #fff; background: rgb(255 255 255 / 0.22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); }
@@ -101,50 +102,67 @@
 .wg-glass-head .swatch { width: 16px; height: 16px; }
 .wg-glass-head span:last-child { font-size: 0.75rem; }
 .wg-glass-items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
-.landing .wg-glass span.item { padding: 7px 0; color: #fff; }
+.landing .wg-glass label.item { padding: 7px 0; color: #fff; }
 .landing .wg-glass .tick { border-color: rgb(255 255 255 / 0.6); }
-.landing .wg-glass span.item.done .tick { background: #fff; border-color: #fff; }
+.landing .wg-glass label.item.done .tick { background: #fff; border-color: #fff; }
 .wg-glass .tick svg { stroke: #b9552f; }
-.landing .wg-glass span.item.done .grow { color: rgb(255 255 255 / 0.8); }
+.landing .wg-glass label.item.done .grow { color: rgb(255 255 255 / 0.8); }
 
 /* Next item: how far you are, and the next item to tick. */
 .wg-next { width: 170px; height: 170px; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .wg-next::before { width: 44px; height: 44px; right: 8px; --sun-top: 6px; }
 .wg-next > * { position: relative; z-index: 1; }
-.wg-next h3 { font-size: 1.05rem; margin: 0; }
+.landing .wg-next h3 { font-size: 1.05rem; margin: 0; padding-right: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .landing .wg-next-count { font-size: 0.875rem; font-weight: 600; line-height: 1.1; }
 .wg-next-count b { font-size: 1.75rem; }
 .wg-next .meter, .wg-strip .meter { width: 100%; }
-.wg-chip { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--surface); color: var(--text); }
+/* The next-item widgets' tap: a button, but not the page's pill. */
+.landing :is(.wg-chip, .wg-tap) { font: inherit; font-weight: 400; cursor: pointer; }
+.landing :is(.wg-chip, .wg-tap):disabled { opacity: 1; cursor: default; }
+.landing :is(.wg-chip, .wg-tap).done .tick { background: var(--done); border-color: var(--done); }
+.landing :is(.wg-chip, .wg-tap).done .tick path { stroke-dashoffset: 0; }
+.landing .wg-chip { margin-top: auto; display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; }
+.wg-chip > span:last-child { min-width: 0; }
+.wg-chip b, .wg-chip small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wg-chip b { display: block; font-size: 0.8125rem; }
 .wg-chip small { display: block; font-size: 0.6875rem; color: var(--muted); }
 
 /* Next item, wide: one row, the next item and a big round tick. */
 .wg-strip { display: flex; align-items: center; gap: 12px; border-radius: 20px; padding: 10px 8px 10px 16px; }
 .wg-strip::before { width: 56px; height: 56px; right: auto; left: -12px; --sun-top: -16px; }
+/* At night the moon peeks in at the corner too, mostly out of the widget. */
+.landing .wg-strip[data-sky='night']::before { top: -14px; left: -10px; right: auto; }
 .wg-strip > * { position: relative; z-index: 1; }
 .landing .wg-strip-label { font-size: 0.6875rem; font-weight: 700; line-height: 1.3; color: var(--sky-label); }
 .landing .wg-strip-name { font-size: 1.05rem; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
-.wg-tap { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
+.landing .wg-tap { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; background: var(--surface); display: grid; place-items: center; }
 .landing .wg-tap .tick { width: 28px; height: 28px; }
+
+/* The time on the phone: a day from 04:00 to 04:00, coloured by the sky of
+   the routine whose time it is, with each routine's start marked. */
+.time-scrub { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-width: 560px; }
+.time-scrub-head { display: flex; align-items: baseline; gap: 12px; }
+.time-scrub-head label { font-weight: 600; }
+.time-scrub output { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.time-scrub-head .link { margin-left: auto; }
+.time-scrub { --day: linear-gradient(90deg, #f5bfa8 0%, #f9d9c3 33%, #a9d2ee 37%, #cfe6f6 56%, #bba6e0 60%, #e2b9d3 65%, #343b7a 69%, #252a5c 100%); }
+#phone-time { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; padding: 0; background: none; cursor: pointer; }
+#phone-time:focus-visible { outline: none; }
+#phone-time:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+#phone-time::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: var(--day); }
+#phone-time::-moz-range-track { height: 12px; border-radius: 6px; background: var(--day); }
+#phone-time::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -8px; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25), inset 0 0 0 2px var(--text); }
+#phone-time::-moz-range-thumb { width: 24px; height: 24px; border: 2px solid var(--text); border-radius: 50%; background: var(--surface); box-shadow: 0 2px 8px rgb(0 0 0 / 0.25); }
+.time-marks { position: relative; height: 1.2em; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.time-marks span { position: absolute; top: 0; transform: translateX(-50%); }
+.time-marks .mark-dawn { left: 8.33%; }
+.time-marks .mark-day { left: 35.42%; }
+.time-marks .mark-dusk { left: 58.33%; }
+.time-marks .mark-night { left: 66.67%; }
 
 .landing-section { padding: 88px 0; border-top: 1px solid var(--border); }
 .landing-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px; max-width: 36em; }
 
-/* The widget through a day: a clock time on a line, and under each the
-   routine it shows then, in its sky. */
-.landing-skies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; position: relative; }
-.landing-skies::before { content: ''; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--border); }
-.landing-skies li { display: flex; flex-direction: column; gap: 14px; }
-.clock {
-  position: relative; align-self: flex-start; padding: 5px 12px; border-radius: 999px;
-  background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
-  font-weight: 600; font-size: 0.875rem; font-variant-numeric: tabular-nums;
-}
-.sky-card { min-height: 190px; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; }
-.sky-card h3 { font-size: 1.5rem; letter-spacing: -0.03em; margin: 0; }
-.sky-card .count { margin-top: 10px; }
-.sky-card::before { width: 48px; height: 48px; right: 18px; }
 
 .landing-close { padding: 88px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 
@@ -159,11 +177,11 @@
   .landing-numbers > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--border); }
   .landing-numbers > div:nth-child(odd) { border-left: 0; }
   .landing-numbers > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
-  .landing-skies { grid-template-columns: 1fr 1fr; row-gap: 22px; }
   .widget-wall { grid-template-columns: 1fr; padding: 20px 16px; gap: 28px; border-radius: 28px; }
   .widget-wall .wg-fig { grid-column: auto; }
-  .landing-skies::before { display: none; }
-  .sky-card { min-height: 150px; }
+  /* 18:00 and 20:00 are close: one ends at its mark, the other starts at it. */
+  .time-marks .mark-dusk { transform: translateX(-100%); }
+  .time-marks .mark-night { transform: none; }
   .landing-section, .landing-close { padding: 64px 0; }
 }
 
