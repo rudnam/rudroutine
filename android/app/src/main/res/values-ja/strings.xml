@@ -23,9 +23,6 @@
     <string name="update_available">RudRoutineの新しいバージョンがあります。</string>
     <string name="update_now">更新</string>
     <string name="update_later">あとで</string>
-    <string name="update_downloading">アップデートをダウンロード中…</string>
-    <string name="update_ready">アップデートの準備ができました。</string>
-    <string name="update_restart">再起動</string>
     <string name="widget_preview_routine">朝</string>
     <string name="widget_preview_from">6:00から</string>
     <string name="widget_preview_label">朝 · 2 / 5</string>

@@ -1,16 +1,14 @@
 package com.rudnam.routine.update
 
+import android.app.Activity
 import android.content.SharedPreferences
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.IntentSenderRequest
 import com.google.android.play.core.appupdate.AppUpdateInfo
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateOptions
-import com.google.android.play.core.install.InstallStateUpdatedListener
 import com.google.android.play.core.install.model.AppUpdateType
-import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.google.android.play.core.ktx.requestAppUpdateInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,22 +18,19 @@ sealed interface UpdateState {
     /** Nothing to offer (or not installed from Play, which is left alone). */
     data object None : UpdateState
 
-    /** Play has a newer build: Update or Later. */
+    /** Play has a newer build (or one whose install was interrupted): Update or Later. */
     data class Available(val versionCode: Int) : UpdateState
-
-    /** Downloading in the background, while the app is used. */
-    data object Downloading : UpdateState
-
-    /** Downloaded: Restart installs it. */
-    data object Ready : UpdateState
 }
 
 /**
- * Asks Play whether a newer build is out (Play's in-app updates, the flexible
- * kind: it downloads while the app is used, then a restart installs it). The
- * app checks when it starts and, at most hourly, when it comes back into view,
- * as SamFran's does. "Later" hides a build until a still newer one is out.
- * A copy not installed from Play gets no answer from Play, and nothing shows.
+ * Asks Play whether a newer build is out, and updates the way SamFran and
+ * RudWallet do: "Update" opens Play's own full-screen update (the immediate
+ * kind), which downloads and installs it and reopens the app, so the app
+ * never shows a download of its own. An update started and interrupted
+ * (the app closed mid-way) is offered again, to finish it. The app checks
+ * when it starts and, at most hourly, when it comes back into view. "Later"
+ * hides a build until a still newer one is out. A copy not installed from
+ * Play gets no answer from Play, and nothing shows.
  */
 class PlayUpdates(
     private val manager: AppUpdateManager,
@@ -45,24 +40,8 @@ class PlayUpdates(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.None)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
-    private var info: AppUpdateInfo? = null
     /** When Play was last asked; null until it has been, so the first check always runs. */
     private var lastCheck: Long? = null
-
-    private val listener = InstallStateUpdatedListener { s ->
-        _state.value = when (s.installStatus()) {
-            InstallStatus.DOWNLOADED -> UpdateState.Ready
-            InstallStatus.PENDING, InstallStatus.DOWNLOADING -> UpdateState.Downloading
-            InstallStatus.INSTALLED -> UpdateState.None
-            // Failed or cancelled: offer it again.
-            else -> info?.let { offer(it) } ?: UpdateState.None
-        }
-    }
-
-    /** While the app is in view: hears how a download goes. */
-    fun listen() = manager.registerListener(listener)
-
-    fun stopListening() = manager.unregisterListener(listener)
 
     /** Asks Play, unless it was asked within the hour ([force] asks anyway). */
     suspend fun check(force: Boolean = false) {
@@ -70,30 +49,24 @@ class PlayUpdates(
         val last = lastCheck
         if (!force && last != null && now - last < HOUR) return
         lastCheck = now
-        val i = try {
-            manager.requestAppUpdateInfo()
-        } catch (e: Exception) {
-            // Not from Play, offline, or Play isn't on the phone: nothing to offer.
-            return
-        }
-        info = i
+        val i = info() ?: return
         _state.value = when {
-            i.installStatus() == InstallStatus.DOWNLOADED -> UpdateState.Ready
-            i.installStatus() == InstallStatus.DOWNLOADING || i.installStatus() == InstallStatus.PENDING -> UpdateState.Downloading
-            else -> offer(i)
+            i.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> UpdateState.Available(i.availableVersionCode())
+            i.installable() && i.availableVersionCode() > prefs.getInt(DISMISSED, 0) -> UpdateState.Available(i.availableVersionCode())
+            else -> UpdateState.None
         }
     }
 
-    private fun offer(i: AppUpdateInfo): UpdateState {
-        val code = i.availableVersionCode()
-        val available = i.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && i.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)
-        return if (available && code > prefs.getInt(DISMISSED, 0)) UpdateState.Available(code) else UpdateState.None
-    }
-
-    /** Update: Play downloads it in the background (after its own confirmation). */
-    fun start(launcher: ActivityResultLauncher<IntentSenderRequest>) {
-        val i = info ?: return
-        manager.startUpdateFlowForResult(i, launcher, AppUpdateOptions.newBuilder(AppUpdateType.FLEXIBLE).build())
+    /**
+     * Update: Play's update screen over [activity]. False if Play has nothing
+     * to install after all (the caller opens the Play Store page instead).
+     */
+    suspend fun start(activity: Activity): Boolean {
+        val i = info() ?: return false
+        val ready = i.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS || i.installable()
+        if (!ready) return false
+        manager.startUpdateFlow(i, activity, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+        return true
     }
 
     /** Later: not this build again; a newer one shows. */
@@ -103,8 +76,16 @@ class PlayUpdates(
         _state.value = UpdateState.None
     }
 
-    /** Restart: installs the downloaded build, which restarts the app. */
-    fun restart() = manager.completeUpdate()
+    private suspend fun info(): AppUpdateInfo? = try {
+        manager.requestAppUpdateInfo()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null // not from Play, offline, or Play isn't on the phone: nothing to offer
+    }
+
+    private fun AppUpdateInfo.installable() =
+        updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
 
     private companion object {
         const val HOUR = 60 * 60 * 1000L
