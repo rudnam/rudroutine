@@ -44,6 +44,8 @@
 .landing-try .tick { width: 22px; height: 22px; }
 .landing-try .tick svg { width: 13px; height: 13px; }
 .landing-try .finished { margin: 4px 0 6px; padding: 8px 12px; font-size: 0.9375rem; }
+/* "Morning done." has its room from the start (a widget doesn't change size). */
+.landing-try .finished:not(.shown) { visibility: hidden; }
 .home-apps, .home-dock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; justify-items: center; }
 .home-apps i, .home-apps img, .home-dock i { width: 52px; height: 52px; border-radius: 16px; background: rgb(255 255 255 / 0.28); }
 .home-dock { margin-top: 6px; padding: 10px 0; border-radius: 26px; background: rgb(255 255 255 / 0.16); }

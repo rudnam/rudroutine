@@ -42,7 +42,9 @@ function tryRoutine() {
       if (just) n.classList.add('roll');
     }
     count.classList.toggle('all', all);
-    finished.hidden = !all;
+    // Its room is kept while it's hidden, so the widget doesn't grow when it shows.
+    if (all && !finished.classList.contains('shown')) finished.textContent = finished.textContent; // announced afresh
+    finished.classList.toggle('shown', all);
     card.classList.toggle('all-done', all);
     card.classList.toggle('celebrate', all);
   };
