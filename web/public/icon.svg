@@ -17,7 +17,7 @@
 <clipPath id="liq"><circle cx="236" cy="256" r="122"/></clipPath>
 <clipPath id="inTick"><use xlink:href="#tick"/></clipPath></defs>
 <rect id="tile" width="512" height="512" fill="url(#bg)"/>
-<g transform="translate(-13 0)">
+<g transform="translate(256 256) scale(.9) translate(-236 -256)">
 <g filter="url(#drop)"><path fill-rule="evenodd" fill="url(#hdl)" d="M360 226h62a30 30 0 0 1 0 60h-62zM392 245h28a11 11 0 0 1 0 22h-28z"/><circle cx="236" cy="256" r="150" fill="url(#cup)"/></g>
 <circle cx="236" cy="256" r="134" fill="url(#wall)" stroke="#b9ad99" stroke-opacity=".5" stroke-width="1.5"/>
 <path d="M114 196A146 146 0 0 1 196 116" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
