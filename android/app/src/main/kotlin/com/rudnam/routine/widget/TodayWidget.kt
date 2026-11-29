@@ -51,8 +51,8 @@ open class RoutineWidget : AppWidgetProvider() {
         val itemId = intent.getLongExtra(TodayWidget.EXTRA_ITEM, 0)
         val day = intent.getStringExtra(TodayWidget.EXTRA_DAY)?.let(LocalDate::parse) ?: return
         // A checkbox row (Android 12 and later) says what it was toggled to; a tapped row, what it asks for.
-        val done = if (intent.hasExtra(AppWidgetManager.EXTRA_CHECKED)) {
-            intent.getBooleanExtra(AppWidgetManager.EXTRA_CHECKED, true)
+        val done = if (intent.hasExtra(RemoteViews.EXTRA_CHECKED)) {
+            intent.getBooleanExtra(RemoteViews.EXTRA_CHECKED, true)
         } else {
             intent.getBooleanExtra(TodayWidget.EXTRA_DONE, true)
         }
