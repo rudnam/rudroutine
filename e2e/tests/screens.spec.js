@@ -11,9 +11,17 @@ for (const [name, viewport] of [
     await page.setViewportSize(viewport);
     const shot = (label) => page.screenshot({ path: test.info().outputPath(`${name}-${label}.png`), fullPage: true, animations: 'disabled' });
 
+    // Without motion, the introduction's sections show at once instead of as
+    // they scroll into view, so a full-page shot has them all.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await shot('0-introduction');
+    // In Japanese too, then back: the choice carries over to the app.
+    await page.getByRole('button', { name: '日本語' }).click();
+    await expect(page.getByRole('link', { name: 'はじめる' }).first()).toBeVisible();
+    await shot('0-introduction-ja');
+    await page.getByRole('button', { name: 'English' }).click();
 
     await page.goto('/app/');
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

@@ -25,17 +25,17 @@ const itemNames = (card) => card.getByLabel('Item name').evaluateAll((inputs) =>
 test('tick a routine, set one aside, and see it in history', async ({ page }) => {
   await signUp(page);
   const morning = await openRoutine(page, 'Morning');
-  for (const item of ['Toilet', 'Weigh in', 'Stretch', 'Tidy up a bit', 'Wash face']) {
+  for (const item of ['Make the bed', 'Drink a glass of water', 'Stretch', 'Brush teeth', 'Wash face']) {
     await expect(morning.getByRole('checkbox', { name: item })).not.toBeChecked();
   }
-  await morning.getByText('Toilet').click();
-  await morning.getByText('Weigh in').click();
+  await morning.getByText('Make the bed').click();
+  await morning.getByText('Drink a glass of water').click();
   await expect(morning.getByLabel('2 of 5 done')).toBeVisible();
   // Tapping again takes it back.
-  await morning.getByText('Weigh in').click();
+  await morning.getByText('Drink a glass of water').click();
   await expect(morning.getByLabel('1 of 5 done')).toBeVisible();
 
-  for (const item of ['Weigh in', 'Stretch', 'Tidy up a bit', 'Wash face']) await morning.getByText(item).click();
+  for (const item of ['Drink a glass of water', 'Stretch', 'Brush teeth', 'Wash face']) await morning.getByText(item).click();
   await expect(morning.getByRole('status')).toHaveText('Morning done.');
 
   // It's saved: a reload shows the same.
@@ -48,7 +48,7 @@ test('tick a routine, set one aside, and see it in history', async ({ page }) =>
   await evening.getByRole('button', { name: 'Not today' }).click();
   await expect(evening.getByText('Set aside for today.')).toBeVisible();
   await evening.getByRole('button', { name: 'Undo' }).click();
-  await expect(evening.getByRole('checkbox', { name: 'Shower' })).toBeVisible();
+  await expect(evening.getByRole('checkbox', { name: 'Tidy up' })).toBeVisible();
 
   await page.getByRole('link', { name: 'History' }).click();
   const history = page.getByRole('article', { name: 'Morning' });
@@ -62,28 +62,28 @@ test('tick something forgotten yesterday', async ({ page }) => {
   // On a past day every routine is open.
   const evening = page.getByRole('article', { name: 'Evening' });
   await evening.getByText('Brush teeth').click();
-  await expect(evening.getByLabel('1 of 2 done')).toBeVisible();
+  await expect(evening.getByLabel('1 of 4 done')).toBeVisible();
   await expect(evening.getByRole('button', { name: 'Not this day' })).toBeVisible();
   // Two days back, then forward one at a time: the second step is today again.
   await page.getByRole('button', { name: 'Previous day' }).click();
   await page.getByRole('button', { name: 'Next day' }).click();
-  await expect(page.getByRole('article', { name: 'Evening' }).getByLabel('1 of 2 done')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Evening' }).getByLabel('1 of 4 done')).toBeVisible();
   await page.getByRole('button', { name: 'Next day' }).click();
   await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled();
   await page.getByRole('link', { name: 'History' }).click();
-  await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: /: 1 of 2 done$/ })).toHaveCount(1);
+  await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: /: 1 of 4 done$/ })).toHaveCount(1);
 });
 
 test('edit routines', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Routines' }).click();
   // Folded, each says what it is.
-  await expect(page.getByRole('button', { name: /^Evening/ })).toContainText('Every day · 2 items');
+  await expect(page.getByRole('button', { name: /^Evening/ })).toContainText('Every day · 4 items');
   const evening = await openEditor(page, 'Evening');
   await evening.getByLabel('New item').fill('Lay out clothes');
   await evening.getByRole('button', { name: 'Add' }).click();
-  await expect(evening.getByLabel('Item name')).toHaveCount(3);
+  await expect(evening.getByLabel('Item name')).toHaveCount(5);
   // Dragged by its handle to the top...
   const handle = evening.getByRole('button', { name: 'Reorder Lay out clothes' });
   await evening.getByRole('list').scrollIntoViewIfNeeded();
@@ -91,20 +91,20 @@ test('edit routines', async ({ page }) => {
   const top = await evening.getByLabel('Item name').first().boundingBox();
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(from.x + from.width / 2, top.y, { steps: 8 });
+  await page.mouse.move(from.x + from.width / 2, top.y, { steps: 12 });
   await page.mouse.up();
-  await expect.poll(() => itemNames(evening)).toEqual(['Lay out clothes', 'Shower', 'Brush teeth']);
+  await expect.poll(() => itemNames(evening)).toEqual(['Lay out clothes', 'Tidy up', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away']);
   // ...and one step down with the keyboard, keeping the focus.
   await handle.focus();
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => itemNames(evening)).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
+  await expect.poll(() => itemNames(evening)).toEqual(['Tidy up', 'Lay out clothes', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away']);
   await expect(handle).toBeFocused();
   await page.reload();
   await openEditor(page, 'Evening');
-  await expect.poll(() => itemNames(evening)).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
+  await expect.poll(() => itemNames(evening)).toEqual(['Tidy up', 'Lay out clothes', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away']);
 
   // Enter saves a new name; Escape takes the typing back.
-  await evening.getByLabel('Item name').first().fill('Hot shower');
+  await evening.getByLabel('Item name').first().fill('Tidy the desk');
   await evening.getByLabel('Item name').first().press('Enter');
   await expect(evening.getByLabel('Item name').first()).not.toBeFocused();
   await evening.getByLabel('Item name').nth(1).fill('Oops');
@@ -112,27 +112,27 @@ test('edit routines', async ({ page }) => {
   await expect(evening.getByLabel('Item name').nth(1)).toHaveValue('Lay out clothes');
 
   // Taking an item out can be undone; then it goes for good.
-  await evening.getByRole('button', { name: 'Remove Hot shower' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Removed Hot shower' })).toBeVisible();
+  await evening.getByRole('button', { name: 'Remove Tidy the desk' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Removed Tidy the desk' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => itemNames(evening)).toEqual(['Hot shower', 'Lay out clothes', 'Brush teeth']);
-  await evening.getByRole('button', { name: 'Remove Hot shower' }).click();
-  await expect(evening.getByLabel('Item name')).toHaveCount(2);
+  await expect.poll(() => itemNames(evening)).toEqual(['Tidy the desk', 'Lay out clothes', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away']);
+  await evening.getByRole('button', { name: 'Remove Tidy the desk' }).click();
+  await expect(evening.getByLabel('Item name')).toHaveCount(4);
   // Another change sends the removal at once, without waiting for the offer to run out.
   await evening.getByRole('button', { name: 'Reorder Brush teeth' }).focus();
   await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toHaveCount(0);
-  await expect.poll(() => itemNames(evening)).toEqual(['Brush teeth', 'Lay out clothes']);
+  await expect.poll(() => itemNames(evening)).toEqual(['Lay out clothes', 'Brush teeth', 'Get tomorrow ready', 'Put the phone away']);
 
   // The reminder can be turned off; on the web it says where it comes from.
-  await expect(evening.getByText('The Android app reminds you once at 21:30')).toBeVisible();
+  await expect(evening.getByText('The Android app reminds you once at 22:30')).toBeVisible();
   await evening.getByLabel('Remind me').uncheck();
   await expect(evening.getByText('No reminder.')).toBeVisible();
 
   await page.getByRole('link', { name: 'Today' }).click();
   const today = await openRoutine(page, 'Evening');
-  await expect(today.getByRole('checkbox')).toHaveCount(2);
-  await expect(today.getByRole('checkbox').first()).toHaveAccessibleName('Brush teeth');
+  await expect(today.getByRole('checkbox')).toHaveCount(4);
+  await expect(today.getByRole('checkbox').first()).toHaveAccessibleName('Lay out clothes');
 
   await page.reload();
   await page.getByRole('link', { name: 'Routines' }).click();
@@ -282,7 +282,7 @@ test('tabs opened before draw at once, and show changes made since', async ({ pa
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
   if (!(await morning.isVisible())) await page.getByRole('button', { name: /^Morning/ }).click();
-  await morning.getByText('Toilet').click();
+  await morning.getByText('Make the bed').click();
   await expect(morning.getByLabel('1 of 5 done')).toBeVisible();
 
   // History drew from what it had, then caught up with the tick.
