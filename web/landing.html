@@ -32,16 +32,19 @@
 <main>
   <section class="landing-hero">
     <div class="landing-pitch">
-      <h1 data-ja="ひとつにつき、<br>ワンタップ。<br><em>それだけのアプリです。</em>">One tap per item. <em>That’s the whole app.</em></h1>
-      <p class="landing-lead" data-ja="朝と夜の、静かなチェックリスト。終わっていなければ、一度だけお知らせします。">A quiet checklist for your morning and evening, with one reminder if it isn’t done.</p>
+      <h1 data-ja="ルーティンを、<br>ホーム画面に。<br><em>ひとつにつき、ワンタップ。</em>">Your routine, on your home screen. <em>One tap per item.</em></h1>
+      <p class="landing-lead" data-ja="朝と夜のルーティンを、Androidのウィジェットで。アプリを開かずにチェックでき、終わっていなければ一度だけお知らせします。">An Android widget for your morning and evening. Tick items without opening anything, with one reminder if it isn’t done.</p>
       <div class="landing-actions">
         <a class="button" href="/app/" data-ja="はじめる">Get started</a>
         <a class="button secondary" href="/app/?demo" data-demo-hidden hidden data-ja="デモを試す">Try the demo</a>
       </div>
     </div>
 
-    <!-- The app's Today card, working: ticking it here saves nothing. -->
+    <!-- A phone's home screen with the widget on it: the app's Today card,
+         working (ticking it here saves nothing). -->
     <div class="landing-try">
+      <div class="home-screen">
+        <div class="status-bar" aria-hidden="true"><span>6:12</span><span class="status-icons"><i></i><i></i><i></i></span></div>
       <article class="sky routine main" data-sky="dawn" id="try-routine" aria-labelledby="try-title">
         <header class="sky-head">
           <p class="when" data-ja="06:00から">From 06:00</p>
@@ -62,6 +65,9 @@
           <p class="finished" role="status" hidden data-ja="朝のルーティン完了。">Morning done.</p>
         </div>
       </article>
+        <div class="home-apps" aria-hidden="true"><i></i><i></i><img src="/icon.svg" alt=""><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="home-dock" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
       <p class="try-note">
         <svg viewBox="0 0 34 22" aria-hidden="true"><path d="M32 4C22 2 10 6 4 18M4 18l1-8M4 18l8-2"/></svg>
         <span data-ja="残りもチェックしてみて。">Go on, tick the rest.</span>
@@ -70,7 +76,7 @@
   </section>
 
   <section class="landing-numbers">
-    <div class="reveal"><h3><span class="num">1</span> <span data-ja="タップは1項目に1回">tap per item</span></h3><p class="muted" data-ja="アプリでも、ウィジェットでも。">In the app or the widget.</p></div>
+    <div class="reveal"><h3><span class="num">1</span> <span data-ja="タップは1項目に1回">tap per item</span></h3><p class="muted" data-ja="ホーム画面から、そのまま。">Right from the home screen.</p></div>
     <div class="reveal"><h3><span class="num">1</span> <span data-ja="お知らせは最大1回">reminder, at most</span></h3><p class="muted" data-ja="終わっていないときだけ。">Only if it isn’t done.</p></div>
     <div class="reveal"><h3><span class="num">0</span> <span data-ja="連続記録はなし">streaks to protect</span></h3><p class="muted" data-ja="よく抜ける項目がわかるだけ。">Just the item you skip most.</p></div>
     <div class="reveal"><h3><span class="num">04:00</span> <span data-ja="1日の区切りは朝4時">is when a day ends</span></h3><p class="muted" data-ja="0時半に済ませても、その夜の分。">Done at 00:30 still counts.</p></div>

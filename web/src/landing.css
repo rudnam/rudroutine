@@ -21,10 +21,34 @@
 /* Japanese headings break between phrases, not mid-word (where supported). */
 :lang(ja) .landing :is(h1, h2, h3) { word-break: auto-phrase; }
 .landing-pitch h1 em { font-style: normal; color: var(--accent); }
-.landing-try .routine.main { box-shadow: var(--shadow); }
-.landing-try .routine.main h2 { font-size: 2.5rem; line-height: 1.05; letter-spacing: -0.035em; padding-right: 72px; }
-:lang(ja) .landing-try .routine.main h2 { font-size: 2.1rem; letter-spacing: 0; }
-.try-note { display: flex; align-items: center; gap: 8px; margin: 14px 0 0 8px; font-size: 0.9375rem; color: var(--muted); }
+/* A phone's home screen: a wallpaper, the widget, app icons and a dock. The
+   widget is the Today card at the Android widget's size (widget_today.xml). */
+.landing-try { display: flex; flex-direction: column; align-items: center; }
+.home-screen {
+  width: min(100%, 360px); padding: 10px 14px 16px; border-radius: 44px;
+  border: 10px solid #2b1d16; box-shadow: 0 30px 60px rgb(43 29 22 / 0.22);
+  background: radial-gradient(120% 70% at 80% 0%, #f2b99c 0%, transparent 60%), linear-gradient(170deg, #c9785a 0%, #8e5a6e 55%, #4a3a63 100%);
+  display: flex; flex-direction: column; gap: 18px;
+}
+.status-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 10px 0; color: #fff; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.status-icons { display: flex; gap: 5px; }
+.status-icons i { width: 12px; height: 9px; border-radius: 2px; background: rgb(255 255 255 / 0.85); }
+.landing-try .routine.main { border-radius: 24px; padding: 0 5px 5px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.landing-try .sky-head { padding: 12px 12px 12px; }
+.landing-try .routine.main h2 { font-size: 1.45rem; letter-spacing: -0.03em; padding-right: 56px; }
+:lang(ja) .landing-try .routine.main h2 { letter-spacing: 0; }
+.landing-try .routine::before { width: 52px; height: 52px; right: 16px; --sun-top: 30px; }
+.landing-try .progress { margin-top: 8px; }
+.landing-try .sheet { border-radius: 18px; padding: 2px 12px 6px; }
+.landing-try label.item { padding: 10px 0; font-size: 0.9375rem; gap: 12px; }
+.landing-try .tick { width: 22px; height: 22px; }
+.landing-try .tick svg { width: 13px; height: 13px; }
+.landing-try .finished { margin: 4px 0 6px; padding: 8px 12px; font-size: 0.9375rem; }
+.home-apps, .home-dock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 0; justify-items: center; }
+.home-apps i, .home-apps img, .home-dock i { width: 52px; height: 52px; border-radius: 16px; background: rgb(255 255 255 / 0.28); }
+.home-dock { margin-top: 6px; padding: 10px 0; border-radius: 26px; background: rgb(255 255 255 / 0.16); }
+.home-dock i { width: 46px; height: 46px; border-radius: 14px; }
+.try-note { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 0.9375rem; color: var(--muted); }
 .try-note svg { width: 34px; height: 22px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Four numbers, between rules. */
