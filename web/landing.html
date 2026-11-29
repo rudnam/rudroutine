@@ -33,7 +33,7 @@
   <section class="landing-hero">
     <div class="landing-pitch">
       <h1 data-ja="ルーティンを、<br>ホーム画面に。<br><em>ひとつにつき、ワンタップ。</em>">Your routine, on your home screen. <em>One tap per item.</em></h1>
-      <p class="landing-lead" data-ja="朝と夜のルーティンを、Androidのウィジェットで。アプリを開かずにチェックでき、終わっていなければ一度だけお知らせします。">An Android widget for your morning and evening. Tick items without opening anything, with one reminder if it isn’t done.</p>
+      <p class="landing-lead" data-ja="Androidのウィジェットが、朝は朝の、夜は夜のルーティンに自動で切り替わります。">An Android widget that switches by itself: your morning routine in the morning, your evening one at night.</p>
       <div class="landing-actions">
         <a class="button" href="/app/" data-ja="はじめる">Get started</a>
         <a class="button secondary" href="/app/?demo" data-demo-hidden hidden data-ja="デモを試す">Try the demo</a>
@@ -84,23 +84,35 @@
 
   <section class="landing-section" aria-labelledby="skies-title">
     <div class="landing-head reveal">
-      <h2 id="skies-title" data-ja="ルーティンは、その時刻の空の色に。">Each routine wears the sky of its hour.</h2>
-      <p class="landing-lead" data-ja="始まる時刻で、朝焼け、青空、夕焼け、夜空に。">Dawn, day, dusk or night, by when it starts.</p>
+      <h2 id="skies-title" data-ja="1日に合わせて、<br>切り替わる。">It changes with your day.</h2>
+      <p class="landing-lead" data-ja="時間になると、ウィジェットが次のルーティンに。空の色もその時刻に。">When a routine’s time comes, the widget moves on to it, in the sky of its hour.</p>
     </div>
-    <ul class="landing-skies reveal">
-      <li class="sky sky-card" data-sky="dawn">
-        <div class="sky-head"><p class="when" data-ja="06:00から">From 06:00</p><h3 data-ja="朝">Morning</h3><p class="count" data-ja="5項目">5 items</p></div>
+    <ol class="landing-skies reveal">
+      <li>
+        <time class="clock">6:12</time>
+        <div class="sky sky-card" data-sky="dawn">
+          <div class="sky-head"><p class="when" data-ja="06:00から">From 06:00</p><h3 data-ja="朝">Morning</h3><p class="count" data-ja="5項目">5 items</p></div>
+        </div>
       </li>
-      <li class="sky sky-card" data-sky="day">
-        <div class="sky-head"><p class="when" data-ja="12:30から">From 12:30</p><h3 data-ja="昼休み">Lunch break</h3><p class="count" data-ja="3項目">3 items</p></div>
+      <li>
+        <time class="clock">12:40</time>
+        <div class="sky sky-card" data-sky="day">
+          <div class="sky-head"><p class="when" data-ja="12:30から">From 12:30</p><h3 data-ja="昼休み">Lunch break</h3><p class="count" data-ja="3項目">3 items</p></div>
+        </div>
       </li>
-      <li class="sky sky-card" data-sky="dusk">
-        <div class="sky-head"><p class="when" data-ja="18:00から">From 18:00</p><h3 data-ja="運動">Workout</h3><p class="count" data-ja="4項目">4 items</p></div>
+      <li>
+        <time class="clock">18:05</time>
+        <div class="sky sky-card" data-sky="dusk">
+          <div class="sky-head"><p class="when" data-ja="18:00から">From 18:00</p><h3 data-ja="運動">Workout</h3><p class="count" data-ja="4項目">4 items</p></div>
+        </div>
       </li>
-      <li class="sky sky-card" data-sky="night">
-        <div class="sky-head"><p class="when" data-ja="20:00から">From 20:00</p><h3 data-ja="夜">Evening</h3><p class="count" data-ja="4項目">4 items</p></div>
+      <li>
+        <time class="clock">20:30</time>
+        <div class="sky sky-card" data-sky="night">
+          <div class="sky-head"><p class="when" data-ja="20:00から">From 20:00</p><h3 data-ja="夜">Evening</h3><p class="count" data-ja="4項目">4 items</p></div>
+        </div>
       </li>
-    </ul>
+    </ol>
   </section>
 
   <section class="landing-close reveal">

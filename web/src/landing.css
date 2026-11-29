@@ -63,8 +63,16 @@
 .landing-section { padding: 88px 0; border-top: 1px solid var(--border); }
 .landing-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px; max-width: 36em; }
 
-/* The four skies, as small routine cards. */
-.landing-skies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+/* The widget through a day: a clock time on a line, and under each the
+   routine it shows then, in its sky. */
+.landing-skies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; position: relative; }
+.landing-skies::before { content: ''; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--border); }
+.landing-skies li { display: flex; flex-direction: column; gap: 14px; }
+.clock {
+  position: relative; align-self: flex-start; padding: 5px 12px; border-radius: 999px;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--border);
+  font-weight: 600; font-size: 0.875rem; font-variant-numeric: tabular-nums;
+}
 .sky-card { min-height: 190px; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; }
 .sky-card h3 { font-size: 1.5rem; letter-spacing: -0.03em; margin: 0; }
 .sky-card .count { margin-top: 10px; }
@@ -83,7 +91,8 @@
   .landing-numbers > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--border); }
   .landing-numbers > div:nth-child(odd) { border-left: 0; }
   .landing-numbers > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
-  .landing-skies { grid-template-columns: 1fr 1fr; }
+  .landing-skies { grid-template-columns: 1fr 1fr; row-gap: 22px; }
+  .landing-skies::before { display: none; }
   .sky-card { min-height: 150px; }
   .landing-section, .landing-close { padding: 64px 0; }
 }
