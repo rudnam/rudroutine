@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The app's green (the accent token in web/src/styles.css), behind the launcher mark. -->
-    <color name="ic_launcher_background">#3F6B4F</color>
+    <!-- Terracotta, as behind the latte in web/public/icon.svg (drawable/ic_launcher_gradient is the lit tile). -->
+    <color name="ic_launcher_background">#C8643B</color>
 </resources>

@@ -109,7 +109,7 @@ object Nudges {
         )
         val left = routine.items.filter { !it.done }.joinToString(", ") { it.name }
         val notification = NotificationCompat.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.nudge_title, routine.name))
             .setContentText(context.getString(R.string.nudge_left, left))
             .setContentIntent(open)
