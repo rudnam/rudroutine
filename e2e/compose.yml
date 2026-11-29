@@ -83,12 +83,21 @@ services:
       - ${GO_BUILD_CACHE:-gobuild}:/root/.cache/go-build
     command: ["sh", "-c", "go vet ./... && go test -p 1 -count=1 ./..."]
 
-  # Playwright browser tests against the app. The image tag comes from
-  # @playwright/test's version in package.json (see verify.sh). It idles:
-  # verify.sh starts it while the app builds and runs the tests in it with
-  # `exec`, since creating a container takes seconds on Docker Desktop.
+  # Playwright browser tests against the app. The image is Playwright's (its
+  # tag comes from @playwright/test's version in package.json, see verify.sh)
+  # with Noto Sans CJK in place of its WenQuanYi (a Chinese font, which it
+  # used for Japanese) and IPA Gothic, so Japanese screenshots look as they
+  # do on a phone. It idles: verify.sh starts it while the app builds and
+  # runs the tests in it with `exec`, since creating a container takes
+  # seconds on Docker Desktop.
   e2e:
-    image: mcr.microsoft.com/playwright:v${PW_VERSION:?run through verify.sh}-noble
+    image: rudroutine-e2e:${PW_VERSION:?run through verify.sh}
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/playwright:v${PW_VERSION}-noble
+        RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \
+          && apt-get purge -y fonts-wqy-zenhei fonts-ipafont-gothic && rm -rf /var/lib/apt/lists/*
     profiles: [e2e]
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     working_dir: /e2e
