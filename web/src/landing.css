@@ -1,44 +1,70 @@
-/* The introduction page (landing.html). Colours and type come from
-   styles.css, so it looks like the app. */
-.landing main, .landing-bar { max-width: 1040px; margin: 0 auto; padding-left: calc(var(--space) * 1.25); padding-right: calc(var(--space) * 1.25); }
+/* The introduction page (landing.html). Colours, type and the routine card
+   come from styles.css, so it looks like the app. */
+.landing main, .landing-bar { max-width: 1120px; margin: 0 auto; padding-left: calc(var(--space) * 1.25); padding-right: calc(var(--space) * 1.25); }
 .landing main { overflow-x: clip; }
 .landing-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
 .landing-bar-end { display: flex; align-items: center; gap: 8px; }
 .landing-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.15rem; }
 .landing-brand .logo { width: 32px; height: 32px; border-radius: 8px; }
-.landing h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.15; margin: 0; }
-.landing h3 { font-size: 1.1rem; margin: 0; }
+.landing h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.08; letter-spacing: -0.035em; margin: 0; }
+:lang(ja) .landing h2 { letter-spacing: 0; line-height: 1.25; }
 .landing p { margin: 0; line-height: 1.6; }
 
 .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.eyebrow { font-size: 0.875rem; font-weight: 600; color: var(--accent); }
+.landing-lead { font-size: 1.1rem; color: var(--muted); max-width: 32em; }
 
-.landing-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
-.landing-pitch { display: flex; flex-direction: column; gap: 18px; }
-.landing-pitch h1 { font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
-.landing-lead { font-size: 1.1rem; color: var(--muted); max-width: 30em; }
-.landing-still { transform: rotate(-1deg); box-shadow: 0 18px 40px rgb(0 0 0 / 0.08); }
-.still-row { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+/* The pitch, and beside it the app's own Today card, which can be ticked. */
+.landing-hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 64px; align-items: center; padding: 48px 0 96px; }
+.landing-pitch { display: flex; flex-direction: column; gap: 22px; }
+.landing-pitch h1 { font-size: clamp(2.5rem, 5.6vw, 4.25rem); line-height: 1; letter-spacing: -0.045em; }
+:lang(ja) .landing-pitch h1 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); line-height: 1.2; letter-spacing: 0; }
+.landing-pitch h1 em { font-style: normal; color: var(--accent); }
+.landing-try .routine.main { box-shadow: var(--shadow); }
+.landing-try .routine.main h2 { font-size: 2.5rem; line-height: 1.05; letter-spacing: -0.035em; padding-right: 72px; }
+:lang(ja) .landing-try .routine.main h2 { font-size: 2.1rem; letter-spacing: 0; }
+.try-note { display: flex; align-items: center; gap: 8px; margin: 14px 0 0 8px; font-size: 0.9375rem; color: var(--muted); }
+.try-note svg { width: 34px; height: 22px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-.landing-section { padding: 64px 0; border-top: 1px solid var(--border); }
-.landing-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; max-width: 36em; }
-.landing-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.landing-features .card { display: flex; flex-direction: column; gap: 8px; }
-.landing-close { padding: 72px 0 88px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+/* Four numbers, between rules. */
+.landing-numbers { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--border); }
+.landing-numbers > div { padding: 40px 24px 48px; display: flex; flex-direction: column; gap: 8px; }
+.landing-numbers > div:first-child { padding-left: 0; }
+.landing-numbers > div + div { border-left: 1px solid var(--border); }
+.landing-numbers h3 { display: flex; flex-direction: column; gap: 16px; font-size: 1.05rem; margin: 0; }
+.landing-numbers .num { font-size: clamp(3rem, 6vw, 4.5rem); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.landing-numbers p { font-size: 0.9375rem; line-height: 1.55; }
+
+.landing-section { padding: 88px 0; border-top: 1px solid var(--border); }
+.landing-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 32px; max-width: 36em; }
+
+/* The four skies, as small routine cards. */
+.landing-skies { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.sky-card { min-height: 190px; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.sky-card h3 { font-size: 1.5rem; letter-spacing: -0.03em; margin: 0; }
+.sky-card .count { margin-top: 10px; }
+.sky-card::before { width: 48px; height: 48px; right: 18px; }
+
+.landing-close { padding: 88px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 
 /* Sections fade up as they scroll into view (landing.ts adds .motion). */
 .motion .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .motion .reveal.in { opacity: 1; transform: none; }
 
 @media (max-width: 760px) {
-  .landing-hero { grid-template-columns: 1fr; gap: 32px; padding: 20px 0 48px; }
-  .landing-still { transform: none; }
-  .landing-features { grid-template-columns: 1fr; }
-  .landing-section { padding: 48px 0; }
+  .landing-hero { grid-template-columns: 1fr; gap: 40px; padding: 12px 0 64px; }
+  .landing-numbers { grid-template-columns: 1fr 1fr; }
+  .landing-numbers > div { padding: 28px 16px 32px 0; }
+  .landing-numbers > div:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--border); }
+  .landing-numbers > div:nth-child(odd) { border-left: 0; }
+  .landing-numbers > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
+  .landing-skies { grid-template-columns: 1fr 1fr; }
+  .sky-card { min-height: 150px; }
+  .landing-section, .landing-close { padding: 64px 0; }
 }
 
 /* The privacy policy (privacy.html): one readable column. */
-.landing main.prose { max-width: 720px; display: flex; flex-direction: column; gap: 14px; border-top: 0; }
-.prose h2 { font-size: 1.3rem; margin-top: 18px; }
+.landing main.prose { max-width: 720px; display: flex; flex-direction: column; gap: 14px; border-top: 0; padding-top: 48px; padding-bottom: 88px; }
+.prose h1 { font-size: clamp(2rem, 4vw, 2.6rem); letter-spacing: -0.035em; }
+.landing .prose h2 { font-size: 1.3rem; margin-top: 18px; letter-spacing: -0.02em; }
 .prose ul { margin: 0; padding-left: 1.25rem; line-height: 1.6; display: flex; flex-direction: column; gap: 6px; }
 .prose .button { align-self: flex-start; }

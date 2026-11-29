@@ -47,12 +47,12 @@ type defaultRoutine struct {
 
 var defaults = map[string][]defaultRoutine{
 	"en": {
-		{"Morning", 4 * 60, 7 * 60, []string{"Toilet", "Weigh in", "Stretch", "Tidy up a bit", "Wash face"}},
-		{"Evening", 15 * 60, 21*60 + 30, []string{"Shower", "Brush teeth"}},
+		{"Morning", 6 * 60, 9 * 60, []string{"Make the bed", "Drink a glass of water", "Stretch", "Brush teeth", "Wash face"}},
+		{"Evening", 20 * 60, 22*60 + 30, []string{"Tidy up", "Get tomorrow ready", "Brush teeth", "Put the phone away"}},
 	},
 	"ja": {
-		{"朝", 4 * 60, 7 * 60, []string{"トイレ", "体重を測る", "ストレッチ", "少し片付ける", "顔を洗う"}},
-		{"夜", 15 * 60, 21*60 + 30, []string{"シャワー", "歯みがき"}},
+		{"朝", 6 * 60, 9 * 60, []string{"ベッドを整える", "水を一杯飲む", "ストレッチ", "歯みがき", "顔を洗う"}},
+		{"夜", 20 * 60, 22*60 + 30, []string{"片付ける", "明日の準備", "歯みがき", "スマホを置く"}},
 	},
 }
 

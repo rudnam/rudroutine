@@ -69,10 +69,10 @@ func TestNewUserStartsWithMorningAndEvening(t *testing.T) {
 		t.Fatalf("routines: %+v", td.Routines)
 	}
 	m := td.Routines[0]
-	if len(m.Items) != 5 || m.Items[0].Name != "Toilet" || m.Items[4].Name != "Wash face" || m.Items[0].Done {
+	if len(m.Items) != 5 || m.Items[0].Name != "Make the bed" || m.Items[4].Name != "Wash face" || m.Items[0].Done {
 		t.Errorf("morning items: %+v", m.Items)
 	}
-	if m.NudgeAt == nil || *m.NudgeAt != "07:00" || *td.Routines[1].NudgeAt != "21:30" {
+	if m.NudgeAt == nil || *m.NudgeAt != "09:00" || *td.Routines[1].NudgeAt != "22:30" {
 		t.Errorf("nudges: %v %v", m.NudgeAt, td.Routines[1].NudgeAt)
 	}
 	if td.CurrentRoutineID != m.ID && td.CurrentRoutineID != td.Routines[1].ID {

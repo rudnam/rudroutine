@@ -19,7 +19,7 @@ test('the introduction page opens a demo with sample data', async ({ page }) => 
   await page.goto('/');
   await page.getByRole('link', { name: 'Try the demo' }).first().click();
   await expect(page.getByRole('note')).toContainText('This is a demo with sample data.');
-  await expect((await morning(page)).getByRole('checkbox', { name: 'Toilet' })).toBeAttached();
+  await expect((await morning(page)).getByRole('checkbox', { name: 'Make the bed' })).toBeAttached();
   await expect(page).toHaveURL(/\/app\/$/); // ?demo is gone, so a reload doesn't start another
   await expect(page.getByRole('banner')).toContainText('Demo');
 
@@ -49,7 +49,7 @@ test.describe('in Japanese', () => {
     await page.goto('/app/');
     await page.getByRole('button', { name: 'デモを試す' }).click();
     await expect(page.getByRole('note')).toContainText('サンプルデータのデモです。');
-    await expect((await morning(page, '朝', '前の日')).getByRole('checkbox', { name: 'トイレ' })).toBeAttached();
+    await expect((await morning(page, '朝', '前の日')).getByRole('checkbox', { name: 'ベッドを整える' })).toBeAttached();
     await page.screenshot({ path: test.info().outputPath('demo-ja.png'), fullPage: true });
   });
 });
