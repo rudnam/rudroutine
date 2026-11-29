@@ -1,14 +1,14 @@
 // History: the last five weeks of each routine as a calendar, and the items
 // left undone most often. No streaks: what's useful is what to change.
 import { useEffect, useState } from 'react';
-import { api, errorMessage, type DayResult, type History } from '../../api';
+import { api, cached, errorMessage, type DayResult, type History } from '../../api';
 import { t } from '../../i18n';
 import { formatDay, shiftDay, weekday, weekdayNames } from '../../days';
 
 const WEEKS = 5;
 
 export function HistoryPage() {
-  const [history, setHistory] = useState<History | null>(null);
+  const [history, setHistory] = useState<History | null>(() => cached.history(WEEKS * 7));
   const [error, setError] = useState('');
 
   useEffect(() => {

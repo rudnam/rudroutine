@@ -4,28 +4,32 @@
 
 /* Design tokens. Change these to restyle the app; dark mode follows the OS.
    "Sky": the routine you're on is painted the colour of the sky at its start
-   time (see .sky below). Everything else is indigo ink on cool grey, so the
-   sky is the one colourful thing on the screen. */
+   time (see .sky below). Everything else is the icon's latte: espresso ink on
+   cream, with its terracotta for what's done and what can be pressed. */
 :root {
-  --bg: #eef1f5;
-  --surface: #ffffff;
-  --sunken: #e4e8ee;
-  --text: #1b1e3a;
-  --muted: #5f6580;
-  --border: #d8dce6;
-  --accent: #3a44a8;
+  --bg: #f5f0ea;
+  --surface: #fffdfa;
+  --sunken: #ede5db;
+  --text: #2b1d16;
+  --muted: #6f5f54;
+  --border: #e3d8cb;
+  --accent: #b9552f;
   --accent-text: #ffffff;
-  --accent-soft: #e1e4f6;
-  --done: #3a44a8;
-  --done-soft: #b9c0ea;
-  --danger: #b42318;
-  --danger-soft: #fbe4e1;
-  --shadow: 0 8px 24px rgb(27 30 58 / 0.12);
+  --accent-soft: #f7e3d8;
+  --done: #b9552f;
+  --done-soft: #ebb79f;
+  /* A deeper crimson than the terracotta, so a warning never reads as "done". */
+  --danger: #9f1d2b;
+  --danger-soft: #f8e0e0;
+  --hover: rgb(140 110 90 / 0.14);
+  --shadow: 0 8px 24px rgb(43 29 22 / 0.12);
   --radius: 22px;
   --radius-sm: 12px;
   --space: 16px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Quick to start, gentle to land: for things that move into place. */
+  --snap: cubic-bezier(0.16, 1, 0.3, 1);
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
   color-scheme: light dark;
   font-family: var(--sans);
@@ -39,17 +43,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #14172b;
-    --surface: #1d2140;
-    --sunken: #191c36;
-    --text: #eceef8;
-    --muted: #9ca2c2;
-    --border: #2d3259;
-    --accent: #a9b2ff;
-    --accent-text: #14172b;
-    --accent-soft: #282d58;
-    --done: #a9b2ff;
-    --done-soft: #4a5296;
+    --bg: #1c1512;
+    --surface: #261d18;
+    --sunken: #32261f;
+    --text: #f4ece4;
+    --muted: #b5a496;
+    --border: #3a2d26;
+    --accent: #e8906a;
+    --accent-text: #1c1512;
+    --accent-soft: #3e2a21;
+    --done: #e8906a;
+    --done-soft: #7a4632;
     --danger: #f4a8a0;
     --danger-soft: #45222a;
     --shadow: 0 8px 24px rgb(0 0 0 / 0.4);
@@ -68,13 +72,17 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .icon { width: 20px; height: 20px; flex: none; }
 
 /* The top bar: the name, the pages (on a computer), the account. */
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space); padding: 14px 20px 6px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space); padding: 14px var(--space) 6px; }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; }
 .account { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 0.875rem; }
 .account .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page { max-width: 600px; margin: 0 auto; padding: 8px 14px 120px; }
+.page { max-width: 600px; margin: 0 auto; padding: 12px var(--space) 120px; }
+/* A page's title (History, Routines) gets a little air above its cards. */
+section.stack > h1:first-child { margin: 4px 0 4px; }
 
 .stack { display: flex; flex-direction: column; gap: var(--space); }
+/* In a stack the gap spaces things; a paragraph's own margins would add to it. */
+:where(.stack) > p { margin: 0; }
 .row { display: flex; align-items: center; gap: 12px; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -104,11 +112,13 @@ a.button.secondary, button.secondary { background: var(--surface); color: var(--
 button.link { background: none; color: var(--accent); padding: 4px 6px; font-weight: 500; white-space: nowrap; border-radius: 8px; }
 button.link.quiet { color: var(--muted); align-self: flex-start; font-size: 0.875rem; }
 button.link.danger { color: var(--danger); align-self: flex-start; }
+/* Its text lines up with the text above it, not its padding. */
+.stack > button.link.danger { margin-left: -6px; }
 button.icon-button {
   display: grid; place-items: center; background: none; color: inherit; padding: 0;
   width: 38px; height: 38px; flex: none; border-radius: 50%;
 }
-button.icon-button:hover:not(:disabled) { background: rgb(127 133 170 / 0.14); }
+button.icon-button:hover:not(:disabled) { background: var(--hover); }
 a.brand { color: inherit; text-decoration: none; }
 select.language {
   font: inherit; font-size: 0.8125rem; color: var(--muted); background: transparent;
@@ -137,14 +147,15 @@ select.language {
 .tabbar a {
   position: relative; display: flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 999px;
   color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.875rem; white-space: nowrap;
-  transition: color 0.2s;
+  transition: color 0.15s;
 }
+.tabbar a:active { transform: scale(0.96); }
 .tabbar a .icon { width: 18px; height: 18px; }
 .tabbar a:hover:not([aria-current]) { color: var(--text); }
 .tabbar a[aria-current='page'] { color: var(--surface); }
 /* The dark pill behind the current tab; App.tsx places it. */
 .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 999px; background: var(--text); }
-.tabbar.ready .tab-pill { transition: transform 0.3s var(--spring), width 0.3s var(--spring); }
+.tabbar.ready .tab-pill { transition: transform 0.24s var(--snap), width 0.24s var(--snap); }
 
 /* Today */
 .day-bar { display: flex; align-items: center; gap: 2px; margin: 0 -4px -4px; color: var(--muted); }
@@ -156,7 +167,7 @@ select.language {
    text on it. TodayPage sets data-sky from starts_at. */
 .sky {
   --sky: linear-gradient(180deg, #f5bfa8 0%, #f9d9c3 45%, #fcebdd 100%);
-  --sky-ink: var(--text); --sky-label: #7a4e45; --sky-track: rgb(27 30 58 / 0.14);
+  --sky-ink: var(--text); --sky-label: #7a4e45; --sky-track: rgb(43 29 22 / 0.14); --meter: var(--done);
   --sun: #ffe7b0; --sun-top: 54px;
   position: relative; overflow: hidden; border-radius: 28px; padding: 0 6px 6px;
   background: var(--sky); color: var(--sky-ink);
@@ -165,7 +176,7 @@ select.language {
 .sky[data-sky='dusk'] { --sky: linear-gradient(180deg, #bba6e0 0%, #e2b9d3 50%, #f4d3cf 100%); --sky-label: #5d4672; --sun: #ffd1b0; --sun-top: 66px; }
 .sky[data-sky='night'] {
   --sky: linear-gradient(180deg, #252a5c 0%, #343b7a 60%, #414889 100%);
-  --sky-ink: #eef0ff; --sky-label: #aeb5e8; --sky-track: rgb(255 255 255 / 0.2);
+  --sky-ink: #eef0ff; --sky-label: #aeb5e8; --sky-track: rgb(255 255 255 / 0.2); --meter: #e8906a;
 }
 @media (prefers-color-scheme: dark) {
   .sky { --sky: linear-gradient(180deg, #6b4148 0%, #4a3340 100%); --sky-ink: #f6eeee; --sky-label: #e6b8ad; --sky-track: rgb(255 255 255 / 0.2); --sun: #f2c98f; }
@@ -201,7 +212,7 @@ select.language {
 .meter { display: flex; gap: 4px; width: min(62%, 240px); }
 .meter i { flex: 1; height: 6px; border-radius: 3px; background: var(--sky-track); overflow: hidden; }
 .meter i::after {
-  content: ''; display: block; height: 100%; background: var(--sky-ink);
+  content: ''; display: block; height: 100%; background: var(--meter);
   transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease-out);
 }
 .meter i.on::after { transform: scaleX(1); }
@@ -224,7 +235,7 @@ label.item input { position: absolute; opacity: 0; width: 1px; height: 1px; poin
 }
 label.item:hover .tick { border-color: var(--muted); }
 label.item:active .tick { transform: scale(0.88); }
-label.item.done .tick { background: var(--text); border-color: var(--text); }
+label.item.done .tick { background: var(--done); border-color: var(--done); }
 /* The check draws itself when ticked; the one just ticked pops. */
 .tick svg { width: 16px; height: 16px; fill: none; stroke: var(--surface); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .tick path { stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset 0.25s var(--ease-out) 0.06s; }
@@ -279,6 +290,7 @@ button.folded:hover { background: var(--sunken); }
 .edit-items { list-style: none; margin: 0; padding: 0; }
 .edit-items li { gap: 2px; border-top: 1px solid var(--border); padding: 4px 0; }
 input.plain { background: none; padding: 8px 6px; }
+.edit-items li > input.plain { margin-left: -7px; }
 .edit-items .icon-button { color: var(--muted); }
 .edit-items .icon-button .icon { width: 18px; height: 18px; }
 
@@ -302,15 +314,36 @@ code.address { display: block; padding: 10px 14px; background: var(--bg); border
 
 /* Motion. Only ever in answer to something done: a tick, a routine opened,
    another day, another tab. */
-.sky.unfolding { animation: unfold 0.35s var(--ease-out); }
-.day-content.from-back { animation: from-left 0.28s var(--ease-out); }
-.day-content.from-forward { animation: from-right 0.28s var(--ease-out); }
+.sky.unfolding { animation: unfold 0.24s var(--snap); }
+.day-content.from-back { animation: from-left 0.22s var(--snap); }
+.day-content.from-forward { animation: from-right 0.22s var(--snap); }
+
+/* Another tab: the page slides the way the tabs go (router.ts sets
+   data-nav), the old one fading as it leaves. The top bar holds still, so
+   only the tab pill moves there; clicks go straight through to the new page. */
+.page { view-transition-name: page; }
+/* Naming them makes each its own layer: the top bar (with the phone's tab
+   bar in it) must stay above the page. */
+.topbar { view-transition-name: topbar; position: relative; z-index: 10; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-old(topbar), ::view-transition-old(tabbar) { display: none; }
+::view-transition-new(root), ::view-transition-new(topbar), ::view-transition-new(tabbar) { animation: none; }
+::view-transition-group(topbar), ::view-transition-group(tabbar) { animation: none; }
+::view-transition-group(page) { animation-duration: 0s; }
+::view-transition-old(page) { animation: page-out 0.09s linear both; }
+::view-transition-new(page) { animation: page-in 0.22s var(--snap) 0.03s both; }
+html[data-nav='forward'] { --nav-from: 24px; --nav-to: -12px; }
+html[data-nav='back'] { --nav-from: -24px; --nav-to: 12px; }
+@keyframes page-out { to { opacity: 0; transform: translateX(var(--nav-to, 0)); } }
+@keyframes page-in { from { opacity: 0; transform: translateX(var(--nav-from, 0)) translateY(var(--nav-rise, 0)); } }
+html:not([data-nav='forward'], [data-nav='back']) { --nav-rise: 8px; }
 @keyframes pop { from { transform: scale(0.8); } to { transform: none; } }
 @keyframes roll { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes unfold { from { transform: translateY(-10px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes from-left { from { transform: translateX(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes from-right { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes unfold { from { transform: translateY(-8px) scale(0.985); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-left { from { transform: translateX(-20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes from-right { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

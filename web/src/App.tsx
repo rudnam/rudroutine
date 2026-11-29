@@ -160,7 +160,7 @@ export function App() {
                 }
               />
             ) : (
-              <TodayPage />
+              <TodayPage demo={session.me.demo} />
             )}
           </div>
         )}

@@ -2,7 +2,7 @@
 // Desktop, Claude Code) reach your routines, to see how they're going and
 // tick items. As in RudWallet's Settings → Claude.
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type MCPToken } from '../../api';
+import { api, cached, errorMessage, type MCPToken } from '../../api';
 import { t } from '../../i18n';
 import { locale } from '../../language';
 
@@ -12,7 +12,7 @@ const mcpURL = `${location.origin}/mcp`;
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
 export function ClaudeSettings({ demo }: { demo?: boolean }) {
-  const [tokens, setTokens] = useState<MCPToken[] | null>(null);
+  const [tokens, setTokens] = useState<MCPToken[] | null>(cached.mcpTokens);
   const [fresh, setFresh] = useState<MCPToken | null>(null);
   const [error, setError] = useState('');
 

@@ -51,46 +51,48 @@ data class RoutineColors(
     val doneSoft: Color,
 )
 
-// The website's tokens (web/src/styles.css), "Sky": indigo ink on cool grey; the only bright
-// colour is the sky behind the routine you're on (feature/today's Sky). The main action is ink.
+// The website's tokens (web/src/styles.css), "Sky": the icon's latte, espresso ink on cream, with
+// its terracotta for what's done; the sky behind the routine you're on (feature/today's Sky) is
+// the other colour. The main action is ink.
 val LightRoutineColors = RoutineColors(
     isDark = false,
-    ground = Color(0xFFEEF1F5),
-    surface = Color(0xFFFFFFFF),
-    sunken = Color(0xFFE4E8EE),
-    text = Color(0xFF1B1E3A),
-    muted = Color(0xFF5F6580),
-    border = Color(0xFFD8DCE6),
-    action = Color(0xFF1B1E3A),
+    ground = Color(0xFFF5F0EA),
+    surface = Color(0xFFFFFDFA),
+    sunken = Color(0xFFEDE5DB),
+    text = Color(0xFF2B1D16),
+    muted = Color(0xFF6F5F54),
+    border = Color(0xFFE3D8CB),
+    action = Color(0xFF2B1D16),
     onAction = Color(0xFFFFFFFF),
-    attention = Color(0xFFAD5130),
-    attentionSoft = Color(0xFFF6E6DD),
-    danger = Color(0xFFB42318),
-    positive = Color(0xFF3A44A8),
-    chart = Color(0xFF3A44A8),
+    attention = Color(0xFFB9552F),
+    attentionSoft = Color(0xFFF7E3D8),
+    // A deeper crimson than the terracotta, so a warning never reads as "done".
+    danger = Color(0xFF9F1D2B),
+    positive = Color(0xFFB9552F),
+    chart = Color(0xFFB9552F),
     cardMix = 1f,
-    done = Color(0xFF3A44A8),
-    doneSoft = Color(0xFFB9C0EA),
+    done = Color(0xFFB9552F),
+    doneSoft = Color(0xFFEBB79F),
 )
 
 val DarkRoutineColors = RoutineColors(
     isDark = true,
-    ground = Color(0xFF14172B),
-    surface = Color(0xFF1D2140),
-    sunken = Color(0xFF191C36),
-    text = Color(0xFFECEEF8),
-    muted = Color(0xFF9CA2C2),
-    border = Color(0xFF2D3259),
-    action = Color(0xFFECEEF8),
-    onAction = Color(0xFF14172B),
-    attention = Color(0xFFD97757),
-    attentionSoft = Color(0xFF3D2C25),
+    ground = Color(0xFF1C1512),
+    surface = Color(0xFF261D18),
+    sunken = Color(0xFF32261F),
+    text = Color(0xFFF4ECE4),
+    muted = Color(0xFFB5A496),
+    border = Color(0xFF3A2D26),
+    action = Color(0xFFF4ECE4),
+    onAction = Color(0xFF1C1512),
+    attention = Color(0xFFE8906A),
+    attentionSoft = Color(0xFF3E2A21),
     danger = Color(0xFFF4A8A0),
-    positive = Color(0xFFA9B2FF),
-    chart = Color(0xFFA9B2FF),
+    positive = Color(0xFFE8906A),
+    chart = Color(0xFFE8906A),
     cardMix = 0.84f,
-    done = Color(0xFFA9B2FF),
-    doneSoft = Color(0xFF4A5296),
+    done = Color(0xFFE8906A),
+    doneSoft = Color(0xFF7A4632),
 )
 
 private val LocalRoutineColors = staticCompositionLocalOf { LightRoutineColors }

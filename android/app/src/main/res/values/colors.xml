@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The web app's background (the bg token in web/src/styles.css); values-night has the dark one. -->
-    <color name="paper">#EEF1F5</color>
-    <!-- The widgets' colours, from the web app's "Sky" look: indigo ink on white sheets. -->
-    <color name="widget_surface">#FFFFFF</color>
-    <color name="widget_text">#1B1E3A</color>
-    <color name="widget_muted">#5F6580</color>
-    <color name="widget_border">#D8DCE6</color>
-    <color name="widget_done">#1B1E3A</color>
+    <color name="paper">#F5F0EA</color>
+    <!-- The widgets' colours, from the web app's "Sky" look: espresso ink on cream sheets, with
+         the icon's terracotta for what's done (a ticked item, the meter). -->
+    <color name="widget_surface">#FFFDFA</color>
+    <color name="widget_text">#2B1D16</color>
+    <color name="widget_muted">#6F5F54</color>
+    <color name="widget_border">#E3D8CB</color>
+    <color name="widget_done">#B9552F</color>
+    <!-- The meter on a sky: terracotta, or its light shade on a dark sky. -->
+    <color name="widget_meter">#B9552F</color>
+    <color name="widget_meter_night">#E8906A</color>
     <!-- Text on the sky: ink by day, light at night; the small "From 6:00" line is tinted to its sky. -->
-    <color name="widget_sky_ink">#1B1E3A</color>
+    <color name="widget_sky_ink">#2B1D16</color>
     <color name="widget_sky_ink_night">#EEF0FF</color>
     <color name="widget_sky_label_dawn">#7A4E45</color>
     <color name="widget_sky_label_day">#34566E</color>

@@ -40,7 +40,8 @@ class RoutinesViewModel @Inject constructor(
     private val repository: RoutineRepository,
     private val user: UserRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(RoutinesUiState())
+    // What was fetched before (or ahead, by Today) shows at once; load() refreshes it.
+    private val _state = MutableStateFlow(RoutinesUiState(routines = repository.lastRoutines, settings = repository.lastSettings))
     val state: StateFlow<RoutinesUiState> = _state.asStateFlow()
 
     val me: StateFlow<Me?> = user.me.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

@@ -48,9 +48,11 @@ golog=$(mktemp) buildlog=$(mktemp)
 trap 'down; rm -f "$golog" "$buildlog"' EXIT
 
 # Pull the browser image while the app builds, not after: it's large, and a
-# fresh machine (CI) or a new Playwright version has to download it.
+# fresh machine (CI) or a new Playwright version has to download it. An image
+# already here is kept: a cloud session's copy trusts its TLS proxy, and a pull
+# would replace it with one that doesn't.
 pullpid=''
-if [[ $mode == all || $mode == e2e ]]; then
+if [[ $mode == all || $mode == e2e ]] && ! docker image inspect "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" >/dev/null 2>&1; then
   dc --profile e2e pull -q e2e >/dev/null 2>&1 & pullpid=$!
 fi
 

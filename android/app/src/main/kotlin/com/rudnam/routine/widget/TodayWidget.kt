@@ -320,12 +320,13 @@ object WidgetUpdater {
         v.setViewVisibility(R.id.progress, if (shown == 0) View.GONE else View.VISIBLE)
         if (routine == null || shown == 0) return
         val filled = Math.round(routine.doneCount * shown / routine.items.size.toFloat())
-        // The ink on the sky for what's done; the same ink, faint, for what's left.
-        val ink = ink(context, Sky.at(routine.startsAt))
-        val track = ink and 0x00FFFFFF or 0x30000000
+        // Terracotta for what's done (its light shade on a dark sky); the sky's ink, faint, for what's left.
+        val sky = Sky.at(routine.startsAt)
+        val done = context.getColor(if (sky == Sky.NIGHT) R.color.widget_meter_night else R.color.widget_meter)
+        val track = ink(context, sky) and 0x00FFFFFF or 0x30000000
         segments.forEachIndexed { i, seg ->
             v.setViewVisibility(seg, if (i < shown) View.VISIBLE else View.GONE)
-            if (i < shown) v.setInt(seg, "setColorFilter", if (i < filled) ink else track)
+            if (i < shown) v.setInt(seg, "setColorFilter", if (i < filled) done else track)
         }
     }
 

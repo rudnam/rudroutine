@@ -84,8 +84,18 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
 
     override suspend fun refresh(): Fetched<Today> = _today.value?.let { Fetched.Done(it) } ?: Fetched.Offline
 
-    override suspend fun day(day: LocalDate): Fetched<Today> =
-        Fetched.Done((_today.value ?: Sample.today).copy(day = day, routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = false) }) }))
+    override var lastHistory: History? = null
+    override var lastRoutines: List<Routine>? = null
+    override var lastSettings: DaySettings? = null
+    private val pastDays = mutableMapOf<LocalDate, Today>()
+
+    override fun lastDay(day: LocalDate): Today? = pastDays[day]
+
+    override suspend fun day(day: LocalDate): Fetched<Today> {
+        val t = (_today.value ?: Sample.today).copy(day = day, routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = false) }) })
+        pastDays[day] = t
+        return Fetched.Done(t)
+    }
 
     override suspend fun setDone(day: LocalDate, itemId: Long, done: Boolean): ChangeResult {
         if (nextResult == ChangeResult.Saved) {
@@ -103,9 +113,9 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
 
     override suspend fun sendPending() = SyncResult.Done
 
-    override suspend fun history(days: Int): Fetched<History> = Fetched.Done(Sample.history)
+    override suspend fun history(days: Int): Fetched<History> = Fetched.Done(Sample.history.also { lastHistory = it })
 
-    override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList)
+    override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList.also { lastRoutines = it })
 
     override suspend fun createRoutine(name: String, startsAt: LocalTime, nudgeAt: LocalTime?): ChangeResult {
         routineList = routineList + Routine((routineList.maxOfOrNull { it.id } ?: 0) + 1, name, startsAt, nudgeAt, emptyList())
@@ -142,7 +152,7 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
         return nextResult
     }
 
-    override suspend fun settings(): Fetched<DaySettings> = Fetched.Done(DaySettings("Asia/Tokyo", LocalTime.of(4, 0)))
+    override suspend fun settings(): Fetched<DaySettings> = Fetched.Done(DaySettings("Asia/Tokyo", LocalTime.of(4, 0)).also { lastSettings = it })
 
     override suspend fun updateSettings(settings: DaySettings): ChangeResult = nextResult
 
