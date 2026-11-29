@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.ViewFlipper
 import androidx.test.core.app.ApplicationProvider
@@ -160,6 +161,22 @@ class WidgetScreenshotTest {
             assertEquals(1 - before, v.findViewById<ViewFlipper>(R.id.next_flip).displayedChild)
             // The tick is empty again, ready for the next item.
             assertEquals(0, v.findViewById<ViewFlipper>(R.id.tick_flip).displayedChild)
+        }
+    }
+
+    @Test
+    fun `a filled tick left in front shows empty when the item isn't done`() {
+        // What was noted (empty) differs from the screen (filled in front): e.g. the app was killed
+        // between the tap's filled tick and the redraw after it, before the note was kept.
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        for ((id, look) in listOf(WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, 100 + id)
+            val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, 100 + id, drawn).apply(context, FrameLayout(context))
+            val flip = v.findViewById<ViewFlipper>(R.id.tick_flip)
+            flip.displayedChild = 1
+            WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, 100 + id, drawn).reapply(context, v)
+            val front = flip.getChildAt(flip.displayedChild) as ImageView
+            assertEquals("$look kept a tick", R.drawable.widget_tick_off, shadowOf(front.drawable).createdFromResId)
         }
     }
 
