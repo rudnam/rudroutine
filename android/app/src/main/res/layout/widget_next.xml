@@ -162,7 +162,7 @@
             android:padding="9dp">
             <!-- The tick: empty, then filled when tapped (it pops in), before the next item comes. -->
             <ViewFlipper android:id="@+id/tick_flip" android:layout_width="22dp" android:layout_height="22dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_tick_in">
-                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
+                <ImageView android:id="@+id/tick_off" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
                 <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_on" />
             </ViewFlipper>
             <!-- The next item's name, in two: the new one rolls up as the old one goes (WidgetUpdater.next). -->

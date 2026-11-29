@@ -39,7 +39,8 @@ for (const [name, viewport] of [
 
     // Ticking all of one routine, and setting another aside, for History.
     for (const box of await main.getByRole('checkbox').all()) await box.check({ force: true });
-    await expect(main.getByRole('status')).toBeVisible();
+    // Done is said to screen readers; on screen, the ticks, count and sun say it.
+    await expect(main.getByRole('status').filter({ hasText: /done\./ })).toHaveCount(1);
     await shot('3-today-done');
     await page.getByRole('link', { name: 'History' }).click();
     await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();

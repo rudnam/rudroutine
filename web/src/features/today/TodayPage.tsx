@@ -298,11 +298,11 @@ function RoutineCard({
                 </li>
               ))}
             </ul>
-            {finished ? (
-              <p className="finished" role="status">
-                {t('{routine} done.', { routine: routine.name })}
-              </p>
-            ) : (
+            {/* For screen readers; on screen, the ticks, count and sun say it's done. */}
+            <p className="sr-only" role="status">
+              {finished ? t('{routine} done.', { routine: routine.name }) : ''}
+            </p>
+            {!finished && (
               <button type="button" className="link quiet" onClick={() => onOff(routine, true)}>
                 {isToday ? t('Not today') : t('Not this day')}
               </button>

@@ -49,7 +49,7 @@ test('a new account is asked to confirm its email, and the emailed link does it'
   await page.goto(first);
   await expect(page.getByRole('alert')).toHaveText('That confirmation link has expired or was already used.');
   await page.goto(await confirmationLink(page.request, email));
-  await expect(page.getByRole('status')).toHaveText('Your email address is confirmed.');
+  await expect(page.getByRole('status').filter({ hasText: 'Your email address is confirmed.' })).toBeVisible();
   await expect(page).toHaveURL(/^[^?]*$/); // the notice is taken out of the address
   await expect(reminder).toBeHidden();
 });
@@ -73,7 +73,7 @@ test('a forgotten password is reset with the emailed link, which signs out every
   await page.screenshot({ path: test.info().outputPath('reset-password.png'), fullPage: true });
   await page.getByLabel('New password').fill('a brand new password');
   await page.getByRole('button', { name: 'Save password' }).click();
-  await expect(page.getByRole('status')).toHaveText('Your new password is saved.');
+  await expect(page.getByRole('status').filter({ hasText: 'Your new password is saved.' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   expect((await request.get('/api/me')).status()).toBe(401);

@@ -164,6 +164,42 @@ class WidgetScreenshotTest {
     }
 
     @Test
+    fun `a tap rolls the next item in once, not the ticked one in on itself`() {
+        // A flipper replays its roll whenever it's told which view to show, even the one in front,
+        // and the launcher applies every update in full. So a redraw that changes nothing mustn't
+        // tell it: here, a view put in front by hand stays in front if it isn't told.
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val ticked = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { if (it.name == "Stretch") it.copy(done = true) else it }) },
+        )
+        for ((id, look) in listOf(WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, id)
+            val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, id, drawn).apply(context, FrameLayout(context))
+            val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
+            val front = flip.displayedChild
+            // The tap: the tick fills, and Stretch isn't rolled in again.
+            flip.displayedChild = 1 - front
+            WidgetUpdater.views(context, Sample.today, signedIn = true, at, look, id, drawn, ticking = true).reapply(context, v)
+            assertEquals("$look rolled Stretch in again", 1 - front, flip.displayedChild)
+            assertEquals("Stretch", shownNext(v))
+            assertEquals(1, v.findViewById<ViewFlipper>(R.id.tick_flip).displayedChild)
+            // Then the next item rolls in, in the other view.
+            flip.displayedChild = front
+            WidgetUpdater.views(context, ticked, signedIn = true, at, look, id, drawn).reapply(context, v)
+            assertEquals(1 - front, flip.displayedChild)
+            assertEquals("Tidy up a bit", shownNext(v))
+            // Drawn again (the app and the tap both draw): it isn't rolled in a second time.
+            flip.displayedChild = front
+            WidgetUpdater.views(context, ticked, signedIn = true, at, look, id, drawn).reapply(context, v)
+            assertEquals("$look rolled Tidy up a bit in again", front, flip.displayedChild)
+            // Both views have the name, so whichever is in front (or a launcher drawing it anew) shows it.
+            assertEquals("Tidy up a bit", shownNext(v))
+            assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name).text)
+            assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name_alt).text)
+        }
+    }
+
+    @Test
     fun `the see-through widget lists the items in two columns`() {
         val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
