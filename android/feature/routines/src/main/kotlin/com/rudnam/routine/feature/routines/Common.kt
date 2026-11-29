@@ -13,7 +13,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -256,8 +256,8 @@ class AutoScroll(val list: LazyListState) {
 internal fun Modifier.autoScrollViewport(autoScroll: AutoScroll): Modifier = onGloballyPositioned { autoScroll.viewport = it.boundsInWindow() }
 
 /**
- * Rows dragged by their handles into another order: the row follows the
- * finger and the others make room; letting go calls [onMove] once. Near the
+ * Rows dragged by their handles into another order: held a moment, the row
+ * lifts and follows the finger and the others make room; letting go calls [onMove] once. Near the
  * top or bottom of [autoScroll]'s list, the list scrolls. TalkBack gets
  * "Move up" and "Move down" actions on each handle instead.
  *
@@ -334,7 +334,8 @@ internal fun <T> ReorderableColumn(
                 val handle = Modifier
                     .onGloballyPositioned { handleAt = it }
                     .pointerInput(id) {
-                        detectDragGestures(
+                        // Held first, so a thumb scrolling the page over the grips doesn't move rows.
+                        detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 dragged = id
                                 offset = 0f
