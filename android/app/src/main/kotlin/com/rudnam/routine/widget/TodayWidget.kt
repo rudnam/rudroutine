@@ -39,7 +39,8 @@ import java.time.format.DateTimeFormatter
 open class RoutineWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val app = context.app()
-        WidgetUpdater.update(context, app.routines().today.value, app.session().currentToken() != null)
+        // Asked to draw (placed, the phone restarted, the app updated): drawn even if nothing changed.
+        WidgetUpdater.update(context, app.routines().today.value, app.session().currentToken() != null, force = true)
         whileReceiving {
             if (app.session().currentToken() != null) app.routines().refresh()
             // The app's collector redraws; if the app isn't running, this does.
@@ -150,32 +151,67 @@ object WidgetUpdater {
     private val hhmm = DateTimeFormatter.ofPattern("H:mm")
 
     /**
+     * What each widget was last drawn from. A tick reaches the widgets twice, from the tick
+     * itself and from the app seeing today change, a few milliseconds apart; only the first
+     * of two draws of the same thing tells a flipper to move (see [Drawn]), and the launcher
+     * drops an update it's still applying when the next arrives, so the second would often
+     * stop the roll. A draw of what a widget already shows isn't sent.
+     */
+    private val lastDrawn = HashMap<Int, String>()
+
+    /**
      * The next-item widgets' tick, filled: shown as a tap there is taken, before the next item comes.
      * A whole update, not a partial one: a partial one is added to the widget's last update and the
      * launcher applies the lot again, which would roll the item's name in on itself.
      */
+    @Synchronized
     fun showTicked(context: Context, today: Today?, signedIn: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
         val now = LocalDateTime.now()
         for (look in listOf(WidgetLook.NEXT, WidgetLook.STRIP)) {
             for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
-                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id, Drawn(context, id), ticking = true))
+                draw(context, manager, id, today, signedIn, now, look, ticking = true, force = false)
             }
         }
     }
 
     /** Forgets what a removed widget showed. */
-    fun forget(context: Context, widgetId: Int) = Drawn(context, widgetId).forget()
+    @Synchronized
+    fun forget(context: Context, widgetId: Int) {
+        lastDrawn.remove(widgetId)
+        Drawn(context, widgetId).forget()
+    }
 
-    fun update(context: Context, today: Today?, signedIn: Boolean) {
+    /** Draws every widget; [force] draws even those already showing this. One draw at a time, in order. */
+    @Synchronized
+    fun update(context: Context, today: Today?, signedIn: Boolean, force: Boolean = false) {
         val manager = AppWidgetManager.getInstance(context)
         val now = LocalDateTime.now()
         for (look in WidgetLook.entries) {
             // One at a time: a list's items are tied to its widget's id.
             for (id in manager.getAppWidgetIds(ComponentName(context, look.provider))) {
-                manager.updateAppWidget(id, views(context, today, signedIn, now, look, id, Drawn(context, id)))
+                draw(context, manager, id, today, signedIn, now, look, ticking = false, force = force)
             }
         }
+    }
+
+    private fun draw(
+        context: Context,
+        manager: AppWidgetManager,
+        id: Int,
+        today: Today?,
+        signedIn: Boolean,
+        now: LocalDateTime,
+        look: WidgetLook,
+        ticking: Boolean,
+        force: Boolean,
+    ) {
+        // Everything [views] draws from: the day, the routine whose time it is (its items and ticks), who's in.
+        val shown = today?.asOf(now)
+        val what = listOf(look, signedIn, ticking, shown?.day, shown?.currentAt(now)).toString()
+        if (!force && lastDrawn[id] == what) return
+        lastDrawn[id] = what
+        manager.updateAppWidget(id, views(context, today, signedIn, now, look, id, Drawn(context, id), ticking))
     }
 
     internal fun views(
