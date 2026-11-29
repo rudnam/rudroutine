@@ -85,7 +85,8 @@ class WidgetScreenshotTest {
         val v = draw("band", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.BAND)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
         assertEquals("2 / 5", v.findViewById<TextView>(R.id.count).text)
-        assertEquals(5, v.findViewById<android.widget.AbsListView>(R.id.items).adapter.count)
+        // The launcher fills the list on a phone; here its rows are checked as they're built.
+        assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.BAND, Sample.day, Sample.today.routines.first()).itemCount)
     }
 
     @Test
@@ -97,7 +98,7 @@ class WidgetScreenshotTest {
         )
         val v = draw("long", Sample.day.atTime(LocalTime.of(6, 30)), today = long)
         assertEquals("3 / 14", v.findViewById<TextView>(R.id.count).text)
-        assertEquals(14, v.findViewById<android.widget.AbsListView>(R.id.items).adapter.count)
+        assertEquals(14, WidgetUpdater.listItems(context, WidgetLook.CARD, Sample.day, long.routines.first()).itemCount)
     }
 
     @Test
@@ -118,7 +119,7 @@ class WidgetScreenshotTest {
     fun `the see-through widget lists the items in two columns`() {
         val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
-        assertEquals(5, v.findViewById<android.widget.AbsListView>(R.id.items).adapter.count)
+        assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.GLASS, Sample.day, Sample.today.routines.first()).itemCount)
     }
 
     @Test

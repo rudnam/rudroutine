@@ -46,7 +46,8 @@ class PlayUpdates(
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
     private var info: AppUpdateInfo? = null
-    private var lastCheck = 0L
+    /** When Play was last asked; null until it has been, so the first check always runs. */
+    private var lastCheck: Long? = null
 
     private val listener = InstallStateUpdatedListener { s ->
         _state.value = when (s.installStatus()) {
@@ -66,7 +67,8 @@ class PlayUpdates(
     /** Asks Play, unless it was asked within the hour ([force] asks anyway). */
     suspend fun check(force: Boolean = false) {
         val now = clock()
-        if (!force && now - lastCheck < HOUR) return
+        val last = lastCheck
+        if (!force && last != null && now - last < HOUR) return
         lastCheck = now
         val i = try {
             manager.requestAppUpdateInfo()

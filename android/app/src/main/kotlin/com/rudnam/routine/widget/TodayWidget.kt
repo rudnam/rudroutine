@@ -205,7 +205,6 @@ object WidgetUpdater {
      * tick or untick it: one broadcast template for the list, each row filling in its item.
      */
     private fun items(context: Context, v: RemoteViews, look: WidgetLook, widgetId: Int, day: LocalDate?, routine: DayRoutine?) {
-        val glass = look == WidgetLook.GLASS
         val template = PendingIntent.getBroadcast(
             context, TEMPLATE,
             Intent(context, TodayWidget::class.java).setAction(TodayWidget.ACTION_TICK),
@@ -213,8 +212,14 @@ object WidgetUpdater {
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         v.setPendingIntentTemplate(R.id.items, template)
+        RemoteViewsCompat.setRemoteAdapter(context, v, widgetId, R.id.items, listItems(context, look, day, routine))
+    }
+
+    /** The rows of a list widget: one per item, each filling in which item a tap ticks. */
+    internal fun listItems(context: Context, look: WidgetLook, day: LocalDate?, routine: DayRoutine?): RemoteViewsCompat.RemoteCollectionItems {
+        val glass = look == WidgetLook.GLASS
         val list = RemoteViewsCompat.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
-        if (day != null && routine != null) {
+        if (day != null && routine != null && !routine.off) {
             for (item in routine.items) {
                 val row = RemoteViews(context.packageName, if (glass) R.layout.widget_item_glass else R.layout.widget_item)
                 row.setTextViewText(R.id.item_name, item.name)
@@ -243,7 +248,7 @@ object WidgetUpdater {
                 list.addItem(item.id, row)
             }
         }
-        RemoteViewsCompat.setRemoteAdapter(context, v, widgetId, R.id.items, list.build())
+        return list.build()
     }
 
     /** Ticks (or unticks) one item, from any widget: the broadcast goes to [TodayWidget]. */
