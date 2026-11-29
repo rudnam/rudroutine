@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An item's tick: the row's checkbox (Android 12 and later, layout-v31). Ticking animates
+     (widget_tick_draw); unticking is instant. -->
+<animated-selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/ticked" android:drawable="@drawable/widget_tick_on" android:state_checked="true" />
+    <item android:id="@+id/unticked" android:drawable="@drawable/widget_tick_off" />
+    <transition android:drawable="@drawable/widget_tick_draw" android:fromId="@id/unticked" android:toId="@id/ticked" />
+</animated-selector>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One item in a widget's list (the Sky card and band), on Android 12 and later: the row is a checkbox, so the launcher ticks it at
+     once, with the tick drawing itself in (drawable/widget_tick_check*), and then tells the
+     app. Earlier versions use layout/, a row that's tapped. The tick is the text's start
+     drawable, not the checkbox's button, so the theme doesn't tint it. -->
+<CheckBox xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:minHeight="0dp"
+    android:background="?android:attr/selectableItemBackground"
+    android:button="@null"
+    android:drawableStart="@drawable/widget_tick_check"
+    android:drawablePadding="12dp"
+    android:ellipsize="end"
+    android:gravity="center_vertical"
+    android:maxLines="1"
+    android:paddingStart="0dp"
+    android:textColor="@color/widget_text"
+    android:textSize="15sp" />
