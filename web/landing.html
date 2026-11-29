@@ -43,26 +43,27 @@
     <!-- A phone's home screen with the widget on it: the app's Today card,
          working (ticking it here saves nothing). -->
     <div class="landing-try">
-      <div class="home-screen">
-        <div class="status-bar" aria-hidden="true"><span>6:12</span><span class="status-icons"><i></i><i></i><i></i></span></div>
-      <article class="sky routine main" data-sky="dawn" id="try-routine" aria-labelledby="try-title">
+      <div class="home-screen" data-r-sky data-sky="dawn">
+        <div class="status-bar" aria-hidden="true"><span data-r-clock>6:12</span><span class="status-icons"><i></i><i></i><i></i></span></div>
+      <article class="sky routine main as-widget" data-r-sky data-sky="dawn" id="try-routine" aria-labelledby="try-title">
         <header class="sky-head">
-          <p class="when" data-ja="06:00から">From 06:00</p>
-          <div class="row routine-head"><h2 class="grow" id="try-title" data-ja="朝">Morning</h2></div>
+          <p class="when" data-r-from data-ja="06:00から">From 06:00</p>
+          <div class="row routine-head"><h2 class="grow" id="try-title" data-r-name data-ja="朝">Morning</h2></div>
           <div class="progress">
             <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-            <span class="count"><span class="n"></span> / 5</span>
+            <span class="count"><span class="n" data-done-count>2</span> / <span data-r-total>5</span></span>
           </div>
         </header>
         <div class="sheet">
-          <ul class="items">
-          <li><label class="item done"><input type="checkbox" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></label></li>
-          <li><label class="item done"><input type="checkbox" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></label></li>
-          <li><label class="item"><input type="checkbox"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></label></li>
-          <li><label class="item"><input type="checkbox"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></label></li>
-          <li><label class="item"><input type="checkbox"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="顔を洗う">Wash face</span></label></li>
+          <ul class="items" data-r-items="5">
+          <li><label class="item done"><input type="checkbox" data-item="0" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></label></li>
+          <li><label class="item done"><input type="checkbox" data-item="1" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></label></li>
+          <li><label class="item"><input type="checkbox" data-item="2"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></label></li>
+          <li><label class="item"><input type="checkbox" data-item="3"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></label></li>
+          <li><label class="item"><input type="checkbox" data-item="4"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="顔を洗う">Wash face</span></label></li>
           </ul>
-          <p class="finished" role="status" hidden data-ja="朝のルーティン完了。">Morning done.</p>
+          <!-- Said to screen readers when the routine is done; on screen, the ticks, count and sun say it. -->
+          <p class="sr-only" role="status" id="try-done"></p>
         </div>
       </article>
         <div class="home-apps" aria-hidden="true"><i></i><i></i><img src="/icon.svg" alt=""><i></i><i></i><i></i><i></i><i></i></div>
@@ -76,44 +77,49 @@
   </section>
 
   <section class="landing-numbers">
-    <div class="reveal"><h3><span class="num">1</span> <span data-ja="タップは1項目に1回">tap per item</span></h3><p class="muted" data-ja="ホーム画面から、そのまま。">Right from the home screen.</p></div>
     <div class="reveal"><h3><span class="num">1</span> <span data-ja="お知らせは最大1回">reminder, at most</span></h3><p class="muted" data-ja="終わっていないときだけ。">Only if it isn’t done.</p></div>
     <div class="reveal"><h3><span class="num">0</span> <span data-ja="連続記録はなし">streaks to protect</span></h3><p class="muted" data-ja="よく抜ける項目がわかるだけ。">Just the item you skip most.</p></div>
     <div class="reveal"><h3><span class="num">04:00</span> <span data-ja="1日の区切りは朝4時">is when a day ends</span></h3><p class="muted" data-ja="0時半に済ませても、その夜の分。">Done at 00:30 still counts.</p></div>
   </section>
 
-  <section class="landing-section" aria-labelledby="skies-title">
+  <section class="landing-section" aria-labelledby="widgets-title">
     <div class="landing-head reveal">
-      <h2 id="skies-title" data-ja="1日に合わせて、<br>切り替わる。">It changes with your day.</h2>
-      <p class="landing-lead" data-ja="時間になると、ウィジェットが次のルーティンに。空の色もその時刻に。">When a routine’s time comes, the widget moves on to it, in the sky of its hour.</p>
+      <h2 id="widgets-title" data-ja="ウィジェットは5種類。<br>時間で切り替わる。">Five widgets that follow your day.</h2>
+      <p class="landing-lead" data-ja="ホーム画面に合うものを。時間になると、どれも次のルーティンに切り替わります。ここでもチェックできます。">Pick what suits your home screen. When a routine’s time comes, they all move on to it. These work too.</p>
+      <div class="time-scrub">
+        <div class="time-scrub-head">
+          <label for="phone-time" data-ja="スマホの時刻">Time on the phone</label>
+          <output for="phone-time" data-r-clock>6:12</output>
+          <button type="button" class="link quiet" data-now hidden data-ja="今の時刻に戻す">Back to now</button>
+        </div>
+        <!-- Minutes since 04:00, when a day starts in the app. landing.ts sets it to now. -->
+        <input type="range" id="phone-time" min="0" max="1435" step="5" value="132">
+      </div>
     </div>
-    <ol class="landing-skies reveal">
-      <li>
-        <time class="clock">6:12</time>
-        <div class="sky sky-card" data-sky="dawn">
-          <div class="sky-head"><p class="when" data-ja="06:00から">From 06:00</p><h3 data-ja="朝">Morning</h3><p class="count" data-ja="5項目">5 items</p></div>
-        </div>
-      </li>
-      <li>
-        <time class="clock">12:40</time>
-        <div class="sky sky-card" data-sky="day">
-          <div class="sky-head"><p class="when" data-ja="12:30から">From 12:30</p><h3 data-ja="昼休み">Lunch break</h3><p class="count" data-ja="3項目">3 items</p></div>
-        </div>
-      </li>
-      <li>
-        <time class="clock">18:05</time>
-        <div class="sky sky-card" data-sky="dusk">
-          <div class="sky-head"><p class="when" data-ja="18:00から">From 18:00</p><h3 data-ja="運動">Workout</h3><p class="count" data-ja="4項目">4 items</p></div>
-        </div>
-      </li>
-      <li>
-        <time class="clock">20:30</time>
-        <div class="sky sky-card" data-sky="night">
-          <div class="sky-head"><p class="when" data-ja="20:00から">From 20:00</p><h3 data-ja="夜">Evening</h3><p class="count" data-ja="4項目">4 items</p></div>
-        </div>
-      </li>
-    </ol>
+    <div class="widget-wall reveal" data-r-sky data-sky="dawn">
+      <figure class="wg-fig wg-card-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky routine as-widget" data-r-sky data-sky="dawn"><div class="sky-head"><p class="when" data-r-from data-ja="06:00から">From 06:00</p><h3 data-r-name data-ja="朝">Morning</h3><div class="progress"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="count"><span data-done-count>2</span> / <span data-r-total>5</span></span></div></div><div class="sheet"><ul class="items" data-r-items="4"><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="0" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></label></li><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="1" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="2"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="3"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></label></li></ul></div></div></div>
+        <figcaption><strong data-ja="今日のルーティン">Today’s routine</strong></figcaption>
+      </figure>
+      <figure class="wg-fig wg-band-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="wg-band as-widget"><div class="sky wg-band-top" data-r-sky data-sky="dawn"><div class="sky-head"><h3 data-r-name data-ja="朝">Morning</h3><div class="progress"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><span class="count"><span data-done-count>2</span> / <span data-r-total>5</span></span></div></div></div><ul class="items" data-r-items="4"><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="0" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></label></li><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="1" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="2"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="3"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></label></li></ul></div></div>
+        <figcaption><strong data-ja="ライト">Light</strong></figcaption>
+      </figure>
+      <figure class="wg-fig wg-next-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky wg-next as-widget" data-r-sky data-sky="dawn"><h3 data-r-name data-ja="朝">Morning</h3><p class="wg-next-count"><b data-done-count>2</b> / <span data-r-total>5</span></p><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span><button type="button" tabindex="-1" class="wg-chip" data-next-button><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b data-next-name>Stretch</b><small data-next-hint data-ja="タップでチェック">Tap to tick</small></span></button></div></div>
+        <figcaption><strong data-ja="次の項目">Next item</strong></figcaption>
+      </figure>
+      <figure class="wg-fig wg-glass-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="wg-glass as-widget"><div class="wg-glass-head"><i class="swatch" data-r-sky data-sky="dawn"></i><span class="grow" data-r-name data-ja="朝">Morning</span><span class="count"><span data-done-count>2</span> / <span data-r-total>5</span></span></div><ul class="wg-glass-items" data-r-items="4"><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="0" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ベッドを整える">Make the bed</span></label></li><li><label class="item done"><input type="checkbox" tabindex="-1" data-item="1" checked><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="水を一杯飲む">Drink a glass of water</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="2"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="ストレッチ">Stretch</span></label></li><li><label class="item"><input type="checkbox" tabindex="-1" data-item="3"><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="grow" data-ja="歯みがき">Brush teeth</span></label></li></ul></div></div>
+        <figcaption><strong data-ja="透過">See-through</strong></figcaption>
+      </figure>
+      <figure class="wg-fig wg-strip-fig">
+        <div class="wg-slot" aria-hidden="true"><div class="sky wg-strip as-widget" data-r-sky data-sky="dawn"><div class="grow"><p class="wg-strip-label"><span data-r-name data-ja="朝">Morning</span> · <span data-done-count>2</span> / <span data-r-total>5</span></p><p class="wg-strip-name" data-next-name>Stretch</p><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></div><button type="button" tabindex="-1" class="wg-tap" data-next-button><span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button></div></div>
+        <figcaption><strong data-ja="次の項目（ワイド）">Next item, wide</strong></figcaption>
+      </figure>
+    </div>
   </section>
+
 
   <section class="landing-close reveal">
     <h2 data-ja="明日の朝から。">Start tomorrow morning.</h2>
