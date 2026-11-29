@@ -7,6 +7,8 @@ import { language, setLanguage } from './language';
 // The hero's widget and the five pictures below show one phone's routines.
 // The time switch picks the routine whose time it is (as on a phone, every
 // widget moves on to it, in its sky); ticking in any widget ticks it in all.
+// Done shows as every item ticked, the count full and the sun up; the
+// next-item widgets say "Morning done." in place of the next item.
 // The hero is the one for screen readers and the keyboard: the pictures are
 // hidden from them. Nothing is saved.
 type Sky = 'dawn' | 'day' | 'dusk' | 'night';
@@ -43,7 +45,6 @@ function drawRoutine() {
   all('[data-r-sky]').forEach((el) => (el.dataset.sky = sky));
   all('[data-r-name]').forEach((el) => text(el, r.en, r.ja));
   all('[data-r-from]').forEach((el) => text(el, `From ${r.from}`, `${r.from}から`));
-  all('[data-r-done]').forEach((el) => text(el, `${r.en} done.`, `${r.ja}のルーティン完了。`));
   all('[data-r-total]').forEach((el) => (el.textContent = String(r.items.length)));
   all('.meter').forEach((m) => (m.innerHTML = '<i></i>'.repeat(r.items.length)));
   for (const list of all('[data-r-items]')) {
@@ -56,7 +57,6 @@ function drawRoutine() {
       )
       .join('');
   }
-  all('.as-widget, [data-r-sky].sky').forEach((el) => el.classList.remove('celebrate'));
   syncRoutine();
 }
 
@@ -82,14 +82,12 @@ function syncRoutine(just?: number) {
     void el.offsetWidth; // restarts the roll
     el.classList.add('roll');
   }
-  const done = document.querySelector<HTMLElement>('#try-routine [data-r-done]')!;
-  const wasFinished = done.classList.contains('shown');
-  all('[data-r-done]').forEach((el) => el.classList.toggle('shown', finished));
+  const doneText = ja() ? `${r.ja}のルーティン完了。` : `${r.en} done.`;
+  // Screen readers hear it when it's done (a live region, empty until then).
+  document.querySelector('#try-done')!.textContent = finished ? doneText : '';
   // The sun (or moon) rises once it's done; the hero's "done" rises into place when it happens.
   all('[data-r-sky].sky').forEach((el) => el.classList.toggle('all-done', finished));
-  document.querySelector('#try-routine')!.classList.toggle('celebrate', finished && just !== undefined);
-  if (finished && !wasFinished) done.textContent = done.textContent; // the live region says it afresh
-  const nextName = finished ? done.textContent! : ja() ? next!.ja : next!.en;
+  const nextName = finished ? doneText : ja() ? next!.ja : next!.en;
   all('[data-next-name]').forEach((el) => (el.textContent = nextName));
   all('[data-next-hint]').forEach((el) => (el.hidden = finished));
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-next-button]')) {

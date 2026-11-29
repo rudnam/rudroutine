@@ -202,7 +202,7 @@ object WidgetUpdater {
             return v
         }
         items(context, v, look, widgetId, today.day, routine)
-        if (routine.finished) footer(v, context.getString(R.string.widget_done, routine.name))
+        // Done needs no line under the list: every item ticked, the count full and the sun bright say it.
         return v
     }
 

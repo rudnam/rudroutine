@@ -144,6 +144,14 @@ class WidgetScreenshotTest {
     }
 
     @Test
+    fun `a finished routine adds no line under a list widget's items`() {
+        val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
+        val v = draw("card-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done)
+        assertEquals("5 / 5", v.findViewById<TextView>(R.id.count).text)
+        assertEquals(View.GONE, v.findViewById<TextView>(R.id.footer).visibility)
+    }
+
+    @Test
     fun `a finished routine says so on the small widget`() {
         val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
         val v = draw("next-done", Sample.day.atTime(LocalTime.of(6, 30)), today = done, look = WidgetLook.NEXT)

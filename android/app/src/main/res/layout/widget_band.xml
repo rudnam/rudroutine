@@ -25,7 +25,7 @@
     </LinearLayout>
         </LinearLayout>
     </FrameLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_band_body" android:animateLayoutChanges="true" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_band_body" android:orientation="vertical" android:paddingStart="14dp" android:paddingEnd="14dp">
 
         <ListView android:id="@+id/items" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:listSelector="@android:color/transparent" android:scrollbars="none" android:divider="@drawable/widget_divider" android:dividerHeight="1dp">
 </ListView>
