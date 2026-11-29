@@ -39,6 +39,15 @@ for (const [name, viewport] of [
     await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
     await shot('5-routines');
 
+    // Dragging an item, caught halfway.
+    const first = page.locator('article.editor').first();
+    const grip = await first.locator('.grip').nth(2).boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y - grip.height * 1.3, { steps: 6 });
+    await first.screenshot({ path: test.info().outputPath(`${name}-5b-dragging.png`) });
+    await page.mouse.up();
+
     // Making a routine: the form, with a few items drafted.
     await page.getByRole('button', { name: 'Add a routine' }).click();
     const form = page.getByRole('article', { name: 'New routine' });

@@ -9,6 +9,7 @@
     <string name="feature_routines_reminder">リマインダー</string>
     <string name="feature_routines_reminder_on">終わっていないときだけ、%1$sに一度スマホでお知らせします。</string>
     <string name="feature_routines_reminder_off">リマインダーなし。</string>
+    <string name="feature_routines_reorder">%1$sを並べ替え</string>
     <string name="feature_routines_move_up">%1$sを上へ</string>
     <string name="feature_routines_move_down">%1$sを下へ</string>
     <string name="feature_routines_remove">%1$sを削除</string>

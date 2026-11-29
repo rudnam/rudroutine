@@ -5,12 +5,17 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,9 +31,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,10 +57,14 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,11 +72,19 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.zIndex
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -86,17 +104,20 @@ import com.rudnam.routine.core.designsystem.component.Notice
 import com.rudnam.routine.core.designsystem.component.PageLoading
 import com.rudnam.routine.core.designsystem.component.ProblemMessage
 import com.rudnam.routine.core.designsystem.component.RoutinePanel
+import com.rudnam.routine.core.designsystem.component.rememberHaptics
 import com.rudnam.routine.core.designsystem.icon.LineIcon
 import com.rudnam.routine.core.designsystem.icon.RoutineIcons
 import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
+import com.rudnam.routine.core.model.Item
 import com.rudnam.routine.core.model.Me
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.ui.serverText
-import kotlinx.coroutines.launch
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val clock: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -428,27 +449,12 @@ private fun RoutineEditor(routine: Routine, actions: RoutinesViewModel?) {
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.muted,
             )
-            Column(Modifier.padding(top = 8.dp)) {
-                routine.items.forEachIndexed { i, item ->
-                    HorizontalDivider(color = colors.border)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            item.name,
-                            Modifier.weight(1f).clickable { renamingItem = item.id }.padding(vertical = 12.dp),
-                        )
-                        IconButton(onClick = { actions?.moveItem(routine, i, -1) }, enabled = i > 0) {
-                            LineIcon(RoutineIcons.upArrow, contentDescription = stringResource(R.string.feature_routines_move_up, item.name), size = 18.dp)
-                        }
-                        IconButton(onClick = { actions?.moveItem(routine, i, 1) }, enabled = i < routine.items.lastIndex) {
-                            LineIcon(RoutineIcons.downArrow, contentDescription = stringResource(R.string.feature_routines_move_down, item.name), size = 18.dp)
-                        }
-                        IconButton(onClick = { actions?.removeItem(item.id) }) {
-                            LineIcon(RoutineIcons.close, contentDescription = stringResource(R.string.feature_routines_remove, item.name), size = 18.dp)
-                        }
-                    }
-                }
-                HorizontalDivider(color = colors.border)
-            }
+            ItemList(
+                routine.items,
+                onMove = { from, to -> actions?.moveItem(routine, from, to - from) },
+                onRename = { renamingItem = it },
+                onRemove = { actions?.removeItem(it) },
+            )
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = newItem,
@@ -500,6 +506,111 @@ private fun RoutineEditor(routine: Routine, actions: RoutinesViewModel?) {
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.feature_routines_cancel)) } },
         )
+    }
+}
+
+/**
+ * A routine's items, dragged by their handles into another order: the row
+ * follows the finger and the others make room; letting go saves the order.
+ * TalkBack gets "Move up" and "Move down" actions on each handle instead.
+ */
+@Composable
+private fun ItemList(items: List<Item>, onMove: (Int, Int) -> Unit, onRename: (Long) -> Unit, onRemove: (Long) -> Unit) {
+    val colors = RoutineTheme.colors
+    val haptics = rememberHaptics()
+    val current by rememberUpdatedState(items)
+    val move by rememberUpdatedState(onMove)
+    var dragged by remember { mutableStateOf<Long?>(null) }
+    var offset by remember { mutableFloatStateOf(0f) }
+    var rowHeight by remember { mutableIntStateOf(0) }
+
+    /** Where the dragged row would go if let go now: rows are one height apart. */
+    fun target(list: List<Item>): Pair<Int, Int> {
+        val from = list.indexOfFirst { it.id == dragged }
+        if (from < 0 || rowHeight == 0) return from to from
+        return from to (from + (offset / rowHeight).roundToInt()).coerceIn(0, list.lastIndex)
+    }
+    val (from, to) = target(items)
+    LaunchedEffect(to) { if (dragged != null && to != from) haptics.select() }
+
+    fun stop(commit: Boolean) {
+        val (f, t) = target(current)
+        dragged = null
+        offset = 0f
+        if (commit && f >= 0 && t != f) move(f, t)
+    }
+
+    val rowShape = RoundedCornerShape(12.dp)
+    Column(Modifier.padding(top = 8.dp)) {
+        items.forEachIndexed { i, item ->
+            key(item.id) {
+                val lifted = item.id == dragged
+                val shift = when {
+                    from < 0 || lifted -> 0f
+                    from < to && i in (from + 1)..to -> -rowHeight.toFloat()
+                    from > to && i in to until from -> rowHeight.toFloat()
+                    else -> 0f
+                }
+                // Rows slide aside while dragging; once it's let go they're simply in their new places.
+                val slid by animateFloatAsState(shift, animationSpec = if (from >= 0) spring(stiffness = Spring.StiffnessMediumLow) else snap(), label = "make room")
+                val moveUp = stringResource(R.string.feature_routines_move_up, item.name)
+                val moveDown = stringResource(R.string.feature_routines_move_down, item.name)
+                val reorder = stringResource(R.string.feature_routines_reorder, item.name)
+                Column(
+                    Modifier
+                        .zIndex(if (lifted) 1f else 0f)
+                        .onSizeChanged { rowHeight = it.height }
+                        .graphicsLayer {
+                            translationY = if (lifted) offset else slid
+                            if (lifted) {
+                                shadowElevation = 8.dp.toPx()
+                                shape = rowShape
+                            }
+                        }
+                        .background(if (lifted) colors.surface else Color.Transparent, rowShape),
+                ) {
+                    HorizontalDivider(color = if (lifted) Color.Transparent else colors.border)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .pointerInput(item.id) {
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            dragged = item.id
+                                            offset = 0f
+                                            haptics.threshold()
+                                        },
+                                        onDragEnd = { stop(commit = true) },
+                                        onDragCancel = { stop(commit = false) },
+                                    ) { change, amount ->
+                                        change.consume()
+                                        offset += amount.y
+                                    }
+                                }
+                                .semantics {
+                                    contentDescription = reorder
+                                    customActions = listOfNotNull(
+                                        CustomAccessibilityAction(moveUp) { move(i, i - 1); true }.takeIf { i > 0 },
+                                        CustomAccessibilityAction(moveDown) { move(i, i + 1); true }.takeIf { i < items.lastIndex },
+                                    )
+                                },
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            LineIcon(RoutineIcons.grip, contentDescription = null, size = 18.dp, tint = colors.muted, stroke = 3f)
+                        }
+                        Text(
+                            item.name,
+                            Modifier.weight(1f).clickable { onRename(item.id) }.padding(vertical = 12.dp),
+                        )
+                        IconButton(onClick = { onRemove(item.id) }) {
+                            LineIcon(RoutineIcons.close, contentDescription = stringResource(R.string.feature_routines_remove, item.name), size = 18.dp)
+                        }
+                    }
+                }
+            }
+        }
+        HorizontalDivider(color = colors.border)
     }
 }
 

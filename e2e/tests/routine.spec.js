@@ -10,6 +10,9 @@ async function openRoutine(page, name) {
   return card;
 }
 
+/** The item names in a routine's editor, top to bottom. */
+const itemNames = (card) => card.getByLabel('Item name').evaluateAll((inputs) => inputs.map((i) => i.value));
+
 test('tick a routine, set one aside, and see it in history', async ({ page }) => {
   await signUp(page);
   const morning = await openRoutine(page, 'Morning');
@@ -70,8 +73,23 @@ test('edit routines', async ({ page }) => {
   await evening.getByLabel('New item').fill('Lay out clothes');
   await evening.getByRole('button', { name: 'Add' }).click();
   await expect(evening.getByLabel('Item name')).toHaveCount(3);
-  await evening.getByRole('button', { name: 'Move Lay out clothes up' }).click();
-  await expect(evening.getByLabel('Item name').nth(1)).toHaveValue('Lay out clothes');
+  // Dragged by its handle to the top...
+  const handle = evening.getByRole('button', { name: 'Reorder Lay out clothes' });
+  await evening.getByRole('list').scrollIntoViewIfNeeded();
+  const from = await handle.boundingBox();
+  const top = await evening.getByLabel('Item name').first().boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, top.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => itemNames(evening)).toEqual(['Lay out clothes', 'Shower', 'Brush teeth']);
+  // ...and one step down with the keyboard, keeping the focus.
+  await handle.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => itemNames(evening)).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
+  await expect(handle).toBeFocused();
+  await page.reload();
+  await expect.poll(() => itemNames(page.getByRole('article', { name: 'Evening' }))).toEqual(['Shower', 'Lay out clothes', 'Brush teeth']);
   await evening.getByRole('button', { name: 'Remove Shower' }).click();
   await expect(evening.getByLabel('Item name')).toHaveCount(2);
 

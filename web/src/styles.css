@@ -276,9 +276,21 @@ button.folded:hover { background: var(--sunken); }
 .edit-items { list-style: none; margin: 0; padding: 0; }
 .edit-items li { gap: 2px; border-top: 1px solid var(--border); padding: 4px 0; }
 input.plain { background: none; padding: 8px 6px; }
-.edit-items li > input.plain { margin-left: -7px; }
+.edit-items li > input.plain { margin-left: -2px; }
 .edit-items .icon-button { color: var(--muted); }
 .edit-items .icon-button .icon { width: 18px; height: 18px; }
+/* Dragging an item: the handle grabs (touch-action: the finger drags the
+   row, not the page); the row lifts and the others make room. */
+.edit-items .grip { cursor: grab; touch-action: none; margin-left: -10px; }
+.edit-items .grip .icon { stroke-width: 3.2; }
+.edit-items li { position: relative; background: var(--surface); }
+.edit-items.reordering li { transition: transform 0.16s var(--snap); }
+.edit-items.reordering, .edit-items.reordering .grip { cursor: grabbing; }
+.edit-items li.dragging {
+  z-index: 2; transition: none; border-radius: var(--radius-sm); border-top-color: transparent;
+  box-shadow: var(--shadow);
+}
+.edit-items li.dragging + li { border-top-color: var(--border); }
 
 /* Adding a routine: a dashed slot where the next card goes, which opens
    into the form. */

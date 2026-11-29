@@ -1,11 +1,12 @@
 // Routines: what's in each one, when it starts, and when the phone reminds
 // you. Changes save as you make them; there's no Save button.
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react';
 import { api, cached, errorMessage, type Me, type Routine, type Settings } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
 import { setTheme, theme, type Theme } from '../../theme';
 import { ClaudeSettings } from '../claude/ClaudeSettings';
+import { useReorder } from './reorder';
 
 export function RoutinesPage({ me, onDeleted, startNew = false }: { me: Me; onDeleted: () => void; startNew?: boolean }) {
   const demo = me.demo;
@@ -127,13 +128,23 @@ function RoutineEditor({
     });
   }
 
-  function move(index: number, by: number) {
+  function move(from: number, to: number) {
+    if (to < 0 || to >= routine.items.length || to === from) return;
     const items = [...routine.items];
-    const [it] = items.splice(index, 1);
-    items.splice(index + by, 0, it);
+    const [it] = items.splice(from, 1);
+    items.splice(to, 0, it);
     onChange({ ...routine, items });
     run(() => api.reorderItems(routine.id, items.map((i) => i.id)));
   }
+  const reorder = useReorder<HTMLOListElement>(move);
+
+  // Moved with the keyboard: its handle keeps the focus (the row's element moved).
+  const keepFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (keepFocus.current === null) return;
+    reorder.list.current?.querySelector<HTMLElement>(`[data-item="${keepFocus.current}"] .grip`)?.focus();
+    keepFocus.current = null;
+  }, [routine.items]);
 
   function remove() {
     if (!confirm(t('Delete {routine}, with its history?', { routine: routine.name }))) return;
@@ -186,19 +197,23 @@ function RoutineEditor({
           ? t('Your phone reminds you once at {time}, only if it isn’t done.', { time: routine.nudge_at })
           : t('No reminder.')}
       </p>
-      <ol className="edit-items">
+      <ol className={`edit-items${reorder.dragging !== null ? ' reordering' : ''}`} ref={reorder.list}>
         {routine.items.map((it, i) => (
           <ItemRow
             key={it.id}
+            id={it.id}
             name={it.name}
-            first={i === 0}
-            last={i === routine.items.length - 1}
+            handle={reorder.handle(i)}
+            style={reorder.rowStyle(i)}
+            dragging={reorder.dragging === i}
             onRename={(n) => {
               onChange({ ...routine, items: routine.items.map((x) => (x.id === it.id ? { ...x, name: n } : x)) });
               run(() => api.renameItem(it.id, n));
             }}
-            onUp={() => move(i, -1)}
-            onDown={() => move(i, 1)}
+            onStep={(by) => {
+              keepFocus.current = it.id;
+              move(i, i + by);
+            }}
             onRemove={() => {
               onChange({ ...routine, items: routine.items.filter((x) => x.id !== it.id) });
               run(() => api.removeItem(it.id));
@@ -425,27 +440,48 @@ function Appearance() {
   );
 }
 
+/**
+ * An item in the editor: a handle to drag it (or move it with the arrow
+ * keys), its name to edit in place, and a cross to take it out.
+ */
 function ItemRow({
+  id,
   name,
-  first,
-  last,
+  handle,
+  style,
+  dragging,
   onRename,
-  onUp,
-  onDown,
+  onStep,
   onRemove,
 }: {
+  id: number;
   name: string;
-  first: boolean;
-  last: boolean;
+  handle: ReturnType<ReturnType<typeof useReorder>['handle']>;
+  style: CSSProperties | undefined;
+  dragging: boolean;
   onRename: (name: string) => void;
-  onUp: () => void;
-  onDown: () => void;
+  onStep: (by: -1 | 1) => void;
   onRemove: () => void;
 }) {
   const [value, setValue] = useState(name);
   useEffect(() => setValue(name), [name]);
   return (
-    <li className="row">
+    <li className={`row${dragging ? ' dragging' : ''}`} style={style} data-item={id}>
+      <button
+        type="button"
+        className="icon-button grip"
+        aria-label={t('Reorder {item}', { item: name })}
+        title={t('Drag to reorder, or use the arrow keys')}
+        {...handle}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            onStep(e.key === 'ArrowUp' ? -1 : 1);
+          }
+        }}
+      >
+        <Icon name="grip" />
+      </button>
       <input
         className="grow plain"
         aria-label={t('Item name')}
@@ -453,12 +489,6 @@ function ItemRow({
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => (value.trim() && value.trim() !== name ? onRename(value.trim()) : setValue(name))}
       />
-      <button type="button" className="icon-button" aria-label={t('Move {item} up', { item: name })} disabled={first} onClick={onUp}>
-        <Icon name="up" />
-      </button>
-      <button type="button" className="icon-button" aria-label={t('Move {item} down', { item: name })} disabled={last} onClick={onDown}>
-        <Icon name="down" />
-      </button>
       <button type="button" className="icon-button" aria-label={t('Remove {item}', { item: name })} onClick={onRemove}>
         <Icon name="remove" />
       </button>

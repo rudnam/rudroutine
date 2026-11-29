@@ -8,6 +8,7 @@ const paths = {
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   remove: <path d="M6 6l12 12M18 6L6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  grip: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
   today: (
     <>
       <circle cx="12" cy="12" r="4" />
