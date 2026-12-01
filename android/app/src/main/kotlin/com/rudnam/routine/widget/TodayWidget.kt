@@ -428,17 +428,20 @@ object WidgetUpdater {
 
     /**
      * The next item, for the two next-item looks: its name, and the tick that ticks it.
-     * The name is in one of two views, by where the item is ([at], its index): when the
-     * next item moves on, the other one shows it, so it rolls up as the old one goes.
+     * The name is in one of two views: when the next item moves on ([at], its index, changes),
+     * the other one shows it, so it rolls up as the old one goes. The other view, not the one
+     * [at] is odd or even for: [at] can move on by two or more (the last item left ticked when
+     * those after it already were), and the name would then roll in on itself.
      *
      * Only a change animates. A flipper plays its animation whenever it's told which view
      * to show, even the one it shows, and the launcher applies every update in full. So
      * when nothing moved on, both views get the name and the flipper isn't told anything.
      */
     private fun next(v: RemoteViews, look: WidgetLook, drawn: Drawn?, name: String, at: Int, tick: PendingIntent?, done: Boolean) {
-        if (drawn.changed("next", at)) {
-            v.setTextViewText(if (at % 2 == 0) R.id.next_name else R.id.next_name_alt, name)
-            v.setDisplayedChild(R.id.next_flip, at % 2)
+        val side = drawn.moved("next", at)
+        if (side != null) {
+            v.setTextViewText(if (side == 0) R.id.next_name else R.id.next_name_alt, name)
+            v.setDisplayedChild(R.id.next_flip, side)
         } else {
             v.setTextViewText(R.id.next_name, name)
             v.setTextViewText(R.id.next_name_alt, name)
@@ -483,6 +486,19 @@ internal class Drawn(context: Context, private val widgetId: Int) {
         return true
     }
 
+    /**
+     * When the two-view [flipper] now shows something else than [shown] (or it isn't known): the
+     * view to show it in, the other one than last time, noting both. Null when nothing changed.
+     */
+    fun moved(flipper: String, shown: Int): Int? {
+        if (!changed(flipper, shown)) return null
+        val key = "$widgetId.$flipper.side"
+        // The first time, the view a widget starts with (a flipper shows its first view).
+        val side = if (prefs.contains(key)) 1 - prefs.getInt(key, 0) else 0
+        prefs.edit().putInt(key, side).apply()
+        return side
+    }
+
     fun forget() {
         val edit = prefs.edit()
         prefs.all.keys.filter { it.startsWith("$widgetId.") }.forEach(edit::remove)
@@ -492,3 +508,6 @@ internal class Drawn(context: Context, private val widgetId: Int) {
 
 /** Without a [Drawn] (a preview, a test), every flipper is told what to show. */
 private fun Drawn?.changed(flipper: String, shown: Int) = this?.changed(flipper, shown) ?: true
+
+/** Without a [Drawn], the view by whether [shown] is odd or even. */
+private fun Drawn?.moved(flipper: String, shown: Int) = if (this == null) shown % 2 else moved(flipper, shown)
