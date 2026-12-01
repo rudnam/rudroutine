@@ -262,12 +262,12 @@ class WidgetScreenshotTest {
             val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).apply(context, FrameLayout(context))
             val sun = v.findViewById<ViewFlipper>(R.id.sun_flip)
             assertEquals(0, sun.displayedChild)
-            assertEquals("$look animated a redraw", null, sun.getChildAt(0).animation)
+            // Robolectric runs an animation to its end and clears it; its shadow keeps every one started.
+            assertEquals("$look animated a redraw", emptyList<Any>(), shadowOf(sun.getChildAt(0)).animations)
             // The last item ticked: the bright sun comes in, growing.
             WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
             assertEquals(1, sun.displayedChild)
-            val grew = sun.getChildAt(1).animation
-            assertEquals("$look's sun didn't grow in (it had ${grew?.javaClass?.simpleName}, the out one: ${grew === sun.outAnimation})", sun.inAnimation, grew)
+            assertEquals("$look's sun didn't grow in", listOf(sun.inAnimation), shadowOf(sun.getChildAt(1)).animations)
         }
     }
 
@@ -277,7 +277,7 @@ class WidgetScreenshotTest {
         val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, WidgetLook.NEXT, 400, Drawn(context, 400)).apply(context, FrameLayout(context))
         for (flipper in listOf(R.id.sun_flip, R.id.next_flip, R.id.tick_flip)) {
             val flip = v.findViewById<ViewFlipper>(flipper)
-            assertEquals(null, flip.getChildAt(flip.displayedChild).animation)
+            for (i in 0 until flip.childCount) assertEquals(emptyList<Any>(), shadowOf(flip.getChildAt(i)).animations)
         }
         assertEquals("Stretch", shownNext(v))
     }
