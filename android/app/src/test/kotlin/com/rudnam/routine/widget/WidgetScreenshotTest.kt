@@ -102,6 +102,17 @@ class WidgetScreenshotTest {
         if (v is android.view.ViewGroup) (0 until v.childCount).forEach { settle(v.getChildAt(it)) }
     }
 
+    // Whether a flipper animates the view it's told to show next, as ViewAnimator.showOnly decides it:
+    // not the first one it's told (since its views were made) unless animateFirstView is set.
+    // Robolectric plays (and clears) animations its own way, so this is read from the flipper.
+    private fun field(flip: ViewFlipper, name: String) =
+        android.widget.ViewAnimator::class.java.getDeclaredField(name).apply { isAccessible = true }.getBoolean(flip)
+
+    /** Whether [flip] has been told which view to show since its views were made. */
+    private fun told(flip: ViewFlipper) = !field(flip, "mFirstTime")
+
+    private fun animatesNext(flip: ViewFlipper) = told(flip) || field(flip, "mAnimateFirstTime")
+
     /** The next item's name as shown: the one of its two views in front. */
     private fun shownNext(v: View): CharSequence {
         val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
@@ -262,12 +273,12 @@ class WidgetScreenshotTest {
             val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).apply(context, FrameLayout(context))
             val sun = v.findViewById<ViewFlipper>(R.id.sun_flip)
             assertEquals(0, sun.displayedChild)
-            // Robolectric runs an animation to its end and clears it; its shadow keeps every one started.
-            assertEquals("$look animated a redraw", emptyList<Any>(), shadowOf(sun.getChildAt(0)).animations)
-            // The last item ticked: the bright sun comes in, growing.
+            assertEquals("$look's sun was told to show a view on a redraw", false, told(sun))
+            // The last item ticked: the bright sun comes in, the first view this flipper is told to
+            // show, so it animates only because its flippers animate the first one too.
+            assertEquals("$look's sun won't grow in", true, animatesNext(sun))
             WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
             assertEquals(1, sun.displayedChild)
-            assertEquals("$look's sun didn't grow in", listOf(sun.inAnimation), shadowOf(sun.getChildAt(1)).animations)
         }
     }
 
@@ -277,7 +288,7 @@ class WidgetScreenshotTest {
         val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, WidgetLook.NEXT, 400, Drawn(context, 400)).apply(context, FrameLayout(context))
         for (flipper in listOf(R.id.sun_flip, R.id.next_flip, R.id.tick_flip)) {
             val flip = v.findViewById<ViewFlipper>(flipper)
-            for (i in 0 until flip.childCount) assertEquals(emptyList<Any>(), shadowOf(flip.getChildAt(i)).animations)
+            assertEquals(false, told(flip))
         }
         assertEquals("Stretch", shownNext(v))
     }
