@@ -266,7 +266,8 @@ class WidgetScreenshotTest {
             // The last item ticked: the bright sun comes in, growing.
             WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
             assertEquals(1, sun.displayedChild)
-            assertEquals("$look's sun didn't grow in", sun.inAnimation, sun.getChildAt(1).animation)
+            val grew = sun.getChildAt(1).animation
+            assertEquals("$look's sun didn't grow in (it had ${grew?.javaClass?.simpleName}, the out one: ${grew === sun.outAnimation})", sun.inAnimation, grew)
         }
     }
 
