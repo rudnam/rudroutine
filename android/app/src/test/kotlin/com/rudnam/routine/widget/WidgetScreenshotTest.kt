@@ -55,6 +55,8 @@ class WidgetScreenshotTest {
         parent.addView(view, FrameLayout.LayoutParams(w, h))
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         parent.layout(0, 0, w, h)
+        // As it looks once its flippers' animations are over.
+        settle(view)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         parent.draw(Canvas(bitmap))
         bitmap.captureRoboImage("build/outputs/roborazzi/widget-$name.png")
@@ -94,6 +96,22 @@ class WidgetScreenshotTest {
         // The launcher fills the list on a phone; here its rows are checked as they're built.
         assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.BAND, Sample.day, Sample.today.routines.first()).itemCount)
     }
+
+    private fun settle(v: View) {
+        v.clearAnimation()
+        if (v is android.view.ViewGroup) (0 until v.childCount).forEach { settle(v.getChildAt(it)) }
+    }
+
+    // Whether a flipper animates the view it's told to show next, as ViewAnimator.showOnly decides it:
+    // not the first one it's told (since its views were made) unless animateFirstView is set.
+    // Robolectric plays (and clears) animations its own way, so this is read from the flipper.
+    private fun field(flip: ViewFlipper, name: String) =
+        android.widget.ViewAnimator::class.java.getDeclaredField(name).apply { isAccessible = true }.getBoolean(flip)
+
+    /** Whether [flip] has been told which view to show since its views were made. */
+    private fun told(flip: ViewFlipper) = !field(flip, "mFirstTime")
+
+    private fun animatesNext(flip: ViewFlipper) = told(flip) || field(flip, "mAnimateFirstTime")
 
     /** The next item's name as shown: the one of its two views in front. */
     private fun shownNext(v: View): CharSequence {
@@ -214,6 +232,65 @@ class WidgetScreenshotTest {
             assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name).text)
             assertEquals("Tidy up a bit", v.findViewById<TextView>(R.id.next_name_alt).text)
         }
+    }
+
+    @Test
+    fun `the last item ticked rolls the done line in, even with the items after it ticked before`() {
+        // Everything but Weigh in (the second of five) is ticked: the next item goes from the
+        // second to past the fifth, two views on, so by odd or even it'd be the same view again.
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        fun ticked(vararg ids: Long) = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = it.id in ids) }) },
+        )
+        val left = ticked(11L, 13L, 14L, 15L)
+        val done = ticked(11L, 12L, 13L, 14L, 15L)
+        for ((id, look) in listOf(WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, 200 + id)
+            val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 200 + id, drawn).apply(context, FrameLayout(context))
+            val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
+            val front = flip.displayedChild
+            val name = shownNext(v)
+            WidgetUpdater.views(context, left, signedIn = true, at, look, 200 + id, drawn, ticking = true).reapply(context, v)
+            WidgetUpdater.views(context, done, signedIn = true, at, look, 200 + id, drawn).reapply(context, v)
+            assertEquals("$look rolled the done line in on itself", 1 - front, flip.displayedChild)
+            assertEquals("Morning done.", shownNext(v))
+            // The one going out still shows the item ticked.
+            assertEquals(name, (flip.getChildAt(front) as TextView).text)
+        }
+    }
+
+    @Test
+    fun `the sun grows in when the routine is done, even in views the launcher made anew`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val left = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = it.id != 15L) }) },
+        )
+        val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
+        for ((id, look) in listOf(WidgetLook.CARD, WidgetLook.BAND, WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, 300 + id)
+            // Drawn before (the sun's note kept), then the launcher makes the views anew from the last update.
+            WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn)
+            val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).apply(context, FrameLayout(context))
+            val sun = v.findViewById<ViewFlipper>(R.id.sun_flip)
+            assertEquals(0, sun.displayedChild)
+            assertEquals("$look's sun was told to show a view on a redraw", false, told(sun))
+            // The last item ticked: the bright sun comes in, the first view this flipper is told to
+            // show, so it animates only because its flippers animate the first one too.
+            assertEquals("$look's sun won't grow in", true, animatesNext(sun))
+            WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
+            assertEquals(1, sun.displayedChild)
+        }
+    }
+
+    @Test
+    fun `a widget just placed shows what it shows, with nothing animating`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, WidgetLook.NEXT, 400, Drawn(context, 400)).apply(context, FrameLayout(context))
+        for (flipper in listOf(R.id.sun_flip, R.id.next_flip, R.id.tick_flip)) {
+            val flip = v.findViewById<ViewFlipper>(flipper)
+            assertEquals(false, told(flip))
+        }
+        assertEquals("Stretch", shownNext(v))
     }
 
     @Test

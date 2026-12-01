@@ -6,6 +6,7 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.api.tasks.testing.Test
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
@@ -53,6 +54,8 @@ internal fun Project.configureKotlinAndroid(android: CommonExtension) {
             "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
             "--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED",
         )
+        // A failed test's message and where it failed, in the build's output (and so in CI's log).
+        testLogging.exceptionFormat = TestExceptionFormat.FULL
     }
     // Gradle 9 fails a test task that finds no tests. Hilt's generated test sources make a
     // module with no tests of its own look like it has some, so only those modules skip the check.

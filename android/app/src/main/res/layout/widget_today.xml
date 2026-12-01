@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_sky_dawn">
 
-    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="top|end" android:layout_marginTop="14dp" android:layout_marginEnd="16dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
+    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="top|end" android:layout_marginTop="14dp" android:layout_marginEnd="16dp" android:importantForAccessibility="no" android:animateFirstView="true" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
         <ImageView android:id="@+id/sun" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun" />
         <ImageView android:id="@+id/sun_up" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun_glow" />
     </ViewFlipper>
