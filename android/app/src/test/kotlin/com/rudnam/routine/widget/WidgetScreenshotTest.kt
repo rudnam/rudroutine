@@ -217,6 +217,31 @@ class WidgetScreenshotTest {
     }
 
     @Test
+    fun `the last item ticked rolls the done line in, even with the items after it ticked before`() {
+        // Everything but Weigh in (the second of five) is ticked: the next item goes from the
+        // second to past the fifth, two views on, so by odd or even it'd be the same view again.
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        fun ticked(vararg ids: Long) = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = it.id in ids) }) },
+        )
+        val left = ticked(11L, 13L, 14L, 15L)
+        val done = ticked(11L, 12L, 13L, 14L, 15L)
+        for ((id, look) in listOf(WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, 200 + id)
+            val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 200 + id, drawn).apply(context, FrameLayout(context))
+            val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
+            val front = flip.displayedChild
+            val name = shownNext(v)
+            WidgetUpdater.views(context, left, signedIn = true, at, look, 200 + id, drawn, ticking = true).reapply(context, v)
+            WidgetUpdater.views(context, done, signedIn = true, at, look, 200 + id, drawn).reapply(context, v)
+            assertEquals("$look rolled the done line in on itself", 1 - front, flip.displayedChild)
+            assertEquals("Morning done.", shownNext(v))
+            // The one going out still shows the item ticked.
+            assertEquals(name, (flip.getChildAt(front) as TextView).text)
+        }
+    }
+
+    @Test
     fun `the see-through widget lists the items in two columns`() {
         val v = draw("glass", Sample.day.atTime(LocalTime.of(6, 30)), look = WidgetLook.GLASS)
         assertEquals("Morning", v.findViewById<TextView>(R.id.title).text)
