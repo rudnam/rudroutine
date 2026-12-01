@@ -478,12 +478,20 @@ object WidgetUpdater {
 internal class Drawn(context: Context, private val widgetId: Int) {
     private val prefs = context.getSharedPreferences("widget_drawn", Context.MODE_PRIVATE)
 
-    /** Whether [flipper] now shows something else than [shown] (or it isn't known), noting [shown]. */
+    /**
+     * Whether [flipper] now shows something else than [shown], noting [shown]. Not the first
+     * time (a widget just placed, or its note lost): its two views then both show what's shown,
+     * and nothing animates. The flippers animate the first view they're told to show
+     * (animateFirstView): the launcher makes a widget's views anew now and then (it restarted,
+     * the widget was resized), and the bright sun, told once per routine, would often be the
+     * first a flipper is told after that, coming in with no animation.
+     */
     fun changed(flipper: String, shown: Int): Boolean {
         val key = "$widgetId.$flipper"
-        if (prefs.contains(key) && prefs.getInt(key, 0) == shown) return false
+        val known = prefs.contains(key)
+        if (known && prefs.getInt(key, 0) == shown) return false
         prefs.edit().putInt(key, shown).apply()
-        return true
+        return known
     }
 
     /**
@@ -491,10 +499,13 @@ internal class Drawn(context: Context, private val widgetId: Int) {
      * view to show it in, the other one than last time, noting both. Null when nothing changed.
      */
     fun moved(flipper: String, shown: Int): Int? {
-        if (!changed(flipper, shown)) return null
         val key = "$widgetId.$flipper.side"
-        // The first time, the view a widget starts with (a flipper shows its first view).
-        val side = if (prefs.contains(key)) 1 - prefs.getInt(key, 0) else 0
+        if (!changed(flipper, shown)) {
+            // The first time, the view a widget starts with (a flipper shows its first view).
+            if (!prefs.contains(key)) prefs.edit().putInt(key, 0).apply()
+            return null
+        }
+        val side = 1 - prefs.getInt(key, 0)
         prefs.edit().putInt(key, side).apply()
         return side
     }

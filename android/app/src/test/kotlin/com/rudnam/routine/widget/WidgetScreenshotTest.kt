@@ -55,6 +55,8 @@ class WidgetScreenshotTest {
         parent.addView(view, FrameLayout.LayoutParams(w, h))
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         parent.layout(0, 0, w, h)
+        // As it looks once its flippers' animations are over.
+        settle(view)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         parent.draw(Canvas(bitmap))
         bitmap.captureRoboImage("build/outputs/roborazzi/widget-$name.png")
@@ -93,6 +95,11 @@ class WidgetScreenshotTest {
         assertEquals("2 / 5", v.findViewById<TextView>(R.id.count).text)
         // The launcher fills the list on a phone; here its rows are checked as they're built.
         assertEquals(5, WidgetUpdater.listItems(context, WidgetLook.BAND, Sample.day, Sample.today.routines.first()).itemCount)
+    }
+
+    private fun settle(v: View) {
+        v.clearAnimation()
+        if (v is android.view.ViewGroup) (0 until v.childCount).forEach { settle(v.getChildAt(it)) }
     }
 
     /** The next item's name as shown: the one of its two views in front. */
@@ -239,6 +246,39 @@ class WidgetScreenshotTest {
             // The one going out still shows the item ticked.
             assertEquals(name, (flip.getChildAt(front) as TextView).text)
         }
+    }
+
+    @Test
+    fun `the sun grows in when the routine is done, even in views the launcher made anew`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val left = Sample.today.copy(
+            routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = it.id != 15L) }) },
+        )
+        val done = Sample.today.copy(routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = true) }) })
+        for ((id, look) in listOf(WidgetLook.CARD, WidgetLook.BAND, WidgetLook.NEXT, WidgetLook.STRIP).withIndex()) {
+            val drawn = Drawn(context, 300 + id)
+            // Drawn before (the sun's note kept), then the launcher makes the views anew from the last update.
+            WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn)
+            val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).apply(context, FrameLayout(context))
+            val sun = v.findViewById<ViewFlipper>(R.id.sun_flip)
+            assertEquals(0, sun.displayedChild)
+            assertEquals("$look animated a redraw", null, sun.getChildAt(0).animation)
+            // The last item ticked: the bright sun comes in, growing.
+            WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
+            assertEquals(1, sun.displayedChild)
+            assertEquals("$look's sun didn't grow in", sun.inAnimation, sun.getChildAt(1).animation)
+        }
+    }
+
+    @Test
+    fun `a widget just placed shows what it shows, with nothing animating`() {
+        val at = Sample.day.atTime(LocalTime.of(6, 30))
+        val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, WidgetLook.NEXT, 400, Drawn(context, 400)).apply(context, FrameLayout(context))
+        for (flipper in listOf(R.id.sun_flip, R.id.next_flip, R.id.tick_flip)) {
+            val flip = v.findViewById<ViewFlipper>(flipper)
+            assertEquals(null, flip.getChildAt(flip.displayedChild).animation)
+        }
+        assertEquals("Stretch", shownNext(v))
     }
 
     @Test

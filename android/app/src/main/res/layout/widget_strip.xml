@@ -6,7 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_sky_dawn">
-    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|end" android:layout_marginEnd="74dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
+    <ViewFlipper android:id="@+id/sun_flip" android:layout_width="56dp" android:layout_height="56dp" android:layout_gravity="top|end" android:layout_marginEnd="74dp" android:layout_marginTop="-16dp" android:importantForAccessibility="no" android:animateFirstView="true" android:inAnimation="@anim/widget_sun_in" android:outAnimation="@anim/widget_sun_out">
         <ImageView android:id="@+id/sun" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun" />
         <ImageView android:id="@+id/sun_up" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_sun_glow" />
     </ViewFlipper>
@@ -37,7 +37,7 @@
                 android:id="@+id/next_flip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:animateFirstView="false"
+                android:animateFirstView="true"
                 android:inAnimation="@anim/widget_next_in"
                 android:outAnimation="@anim/widget_next_out">
                 <TextView
@@ -167,7 +167,7 @@
             android:layout_marginStart="10dp"
             android:background="@drawable/widget_tap">
             <!-- The tick: empty, then filled when tapped (it pops in), before the next item comes. -->
-            <ViewFlipper android:id="@+id/tick_flip" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:importantForAccessibility="no" android:animateFirstView="false" android:inAnimation="@anim/widget_tick_in">
+            <ViewFlipper android:id="@+id/tick_flip" android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" android:importantForAccessibility="no" android:animateFirstView="true" android:inAnimation="@anim/widget_tick_in">
                 <ImageView android:id="@+id/tick_off" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_off" />
                 <ImageView android:id="@+id/tick_on" android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:src="@drawable/widget_tick_on" />
             </ViewFlipper>
