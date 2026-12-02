@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No longer done: the bright sun sinks and shrinks to where the sun is, fading. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="1400" android:interpolator="@interpolator/widget_emphasized_decelerate">
+    <translate android:fromYDelta="0" android:toYDelta="25%" />
+    <scale android:fromXScale="1" android:fromYScale="1" android:toXScale="0.833" android:toYScale="0.833" android:pivotX="50%" android:pivotY="50%" />
+    <alpha android:fromAlpha="1" android:toAlpha="0" />
+</set>

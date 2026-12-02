@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The routine done: the sun rises and grows to where the bright one is (30% of its size
+     higher, 1.2 times as big), fading as the bright one comes. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="1400" android:interpolator="@interpolator/widget_emphasized_decelerate">
+    <translate android:fromYDelta="0" android:toYDelta="-30%" />
+    <scale android:fromXScale="1" android:fromYScale="1" android:toXScale="1.2" android:toYScale="1.2" android:pivotX="50%" android:pivotY="50%" />
+    <alpha android:fromAlpha="1" android:toAlpha="0" />
+</set>
