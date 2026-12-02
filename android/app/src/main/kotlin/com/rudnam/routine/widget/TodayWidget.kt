@@ -351,20 +351,30 @@ object WidgetUpdater {
         }
         if (look != WidgetLook.GLASS) {
             val up = if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun_glow
-            val finished = if (routine?.finished == true) 1 else 0
-            // Done: the bright sun (or moon) grows in, as on the web app's Today. Only a change
-            // animates: unchanged, both views show what's shown, and which is in front doesn't matter.
             val down = if (sky == Sky.NIGHT) R.drawable.widget_moon else R.drawable.widget_sun
-            if (drawn.changed("sun", finished)) {
+            val finished = routine?.finished == true
+            // Done: the sun (or moon) rises and grows, as on the web app and the app's Today. There
+            // are two, each a flipper with an empty view: the sun where its sky puts it, and the
+            // bright one, risen and bigger. When the routine is done, the low one rises to the high
+            // one's place, fading, as the high one comes from the low one's place (and back down
+            // when it's no longer done), so it looks like one sun moving.
+            if (drawn.changed("sun", if (finished) 1 else 0)) {
                 v.setImageViewResource(R.id.sun, down)
+                v.setImageViewResource(R.id.sun_low_off, 0)
+                v.setImageViewResource(R.id.sun_high_off, 0)
                 v.setImageViewResource(R.id.sun_up, up)
-                v.setDisplayedChild(R.id.sun_flip, finished)
+                v.setDisplayedChild(R.id.sun_low_flip, if (finished) 1 else 0)
+                v.setDisplayedChild(R.id.sun_high_flip, if (finished) 1 else 0)
             } else {
-                // Both views show what's shown: what was last noted can differ from what's on the
-                // screen (the app killed before the note was kept), and then either may be in front.
-                val shown = if (finished == 1) up else down
-                v.setImageViewResource(R.id.sun, shown)
-                v.setImageViewResource(R.id.sun_up, shown)
+                // Only a change animates: unchanged, both views of each show what's shown, and which
+                // is in front doesn't matter. What was last noted can differ from what's on the screen
+                // (the launcher made the views anew, or the app was killed before the note was kept).
+                val low = if (finished) 0 else down
+                val high = if (finished) up else 0
+                v.setImageViewResource(R.id.sun, low)
+                v.setImageViewResource(R.id.sun_low_off, low)
+                v.setImageViewResource(R.id.sun_high_off, high)
+                v.setImageViewResource(R.id.sun_up, high)
             }
         }
         if (look == WidgetLook.GLASS) return

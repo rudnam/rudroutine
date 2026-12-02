@@ -113,6 +113,10 @@ class WidgetScreenshotTest {
 
     private fun animatesNext(flip: ViewFlipper) = told(flip) || field(flip, "mAnimateFirstTime")
 
+    /** The drawable a sun's flipper shows in front (null: none, the empty view). */
+    private fun shownSun(flip: ViewFlipper) =
+        (flip.getChildAt(flip.displayedChild) as ImageView).drawable?.let { shadowOf(it).createdFromResId }
+
     /** The next item's name as shown: the one of its two views in front. */
     private fun shownNext(v: View): CharSequence {
         val flip = v.findViewById<ViewFlipper>(R.id.next_flip)
@@ -260,7 +264,7 @@ class WidgetScreenshotTest {
     }
 
     @Test
-    fun `the sun grows in when the routine is done, even in views the launcher made anew`() {
+    fun `the sun rises and grows when the routine is done, even in views the launcher made anew`() {
         val at = Sample.day.atTime(LocalTime.of(6, 30))
         val left = Sample.today.copy(
             routines = Sample.today.routines.map { r -> r.copy(items = r.items.map { it.copy(done = it.id != 15L) }) },
@@ -271,14 +275,46 @@ class WidgetScreenshotTest {
             // Drawn before (the sun's note kept), then the launcher makes the views anew from the last update.
             WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn)
             val v = WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).apply(context, FrameLayout(context))
-            val sun = v.findViewById<ViewFlipper>(R.id.sun_flip)
-            assertEquals(0, sun.displayedChild)
-            assertEquals("$look's sun was told to show a view on a redraw", false, told(sun))
-            // The last item ticked: the bright sun comes in, the first view this flipper is told to
-            // show, so it animates only because its flippers animate the first one too.
-            assertEquals("$look's sun won't grow in", true, animatesNext(sun))
+            val low = v.findViewById<ViewFlipper>(R.id.sun_low_flip)
+            val high = v.findViewById<ViewFlipper>(R.id.sun_high_flip)
+            assertEquals("$look's sun", R.drawable.widget_sun, shownSun(low))
+            assertEquals("$look's risen sun shows before it's done", null, shownSun(high))
+            for (flip in listOf(low, high)) {
+                assertEquals("$look's sun was told to show a view on a redraw", false, told(flip))
+                // The first view each is told to show since the views were made: it animates only
+                // because the flippers animate the first one too.
+                assertEquals("$look's sun won't rise", true, animatesNext(flip))
+            }
+            // The last item ticked: the low sun goes (rising to the high one's place), the risen one comes.
             WidgetUpdater.views(context, done, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
-            assertEquals(1, sun.displayedChild)
+            assertEquals(1, low.displayedChild)
+            assertEquals(1, high.displayedChild)
+            assertEquals("$look's sun stays down once it's done", null, shownSun(low))
+            assertEquals(R.drawable.widget_sun_glow, shownSun(high))
+            // An item unticked: back down.
+            WidgetUpdater.views(context, left, signedIn = true, at, look, 300 + id, drawn).reapply(context, v)
+            assertEquals(R.drawable.widget_sun, shownSun(low))
+            assertEquals(null, shownSun(high))
+        }
+    }
+
+    @Test
+    fun `the risen sun is where the sunrise animations take the sun`() {
+        // widget_sun_rise_*.xml and widget_sun_set_*.xml move a sun 30% of its size up and make it
+        // 1.2 times as big: each layout's high sun must be there, or the two wouldn't meet.
+        val density = context.resources.displayMetrics.density
+        for (layout in listOf(R.layout.widget_today, R.layout.widget_band, R.layout.widget_next, R.layout.widget_strip)) {
+            val v = android.view.LayoutInflater.from(context).inflate(layout, FrameLayout(context), false)
+            fun box(id: Int) = (v.findViewById<View>(id).layoutParams as FrameLayout.LayoutParams).let {
+                // From the top and from the end: size, centre down, centre in.
+                Triple(it.width / density, it.topMargin / density + it.height / density / 2, it.marginEnd / density + it.width / density / 2)
+            }
+            val (lowSize, lowDown, lowIn) = box(R.id.sun_low_flip)
+            val (highSize, highDown, highIn) = box(R.id.sun_high_flip)
+            val name = context.resources.getResourceEntryName(layout)
+            assertEquals("$name: the risen sun's size", lowSize * 1.2f, highSize, 1f)
+            assertEquals("$name: how far the sun rises", lowSize * 0.3f, lowDown - highDown, 1f)
+            assertEquals("$name: the sun rises straight up", lowIn, highIn, 1f)
         }
     }
 
@@ -286,7 +322,7 @@ class WidgetScreenshotTest {
     fun `a widget just placed shows what it shows, with nothing animating`() {
         val at = Sample.day.atTime(LocalTime.of(6, 30))
         val v = WidgetUpdater.views(context, Sample.today, signedIn = true, at, WidgetLook.NEXT, 400, Drawn(context, 400)).apply(context, FrameLayout(context))
-        for (flipper in listOf(R.id.sun_flip, R.id.next_flip, R.id.tick_flip)) {
+        for (flipper in listOf(R.id.sun_low_flip, R.id.sun_high_flip, R.id.next_flip, R.id.tick_flip)) {
             val flip = v.findViewById<ViewFlipper>(flipper)
             assertEquals(false, told(flip))
         }

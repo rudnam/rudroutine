@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The routine done: the bright sun (or moon) rises from where the sun was, growing, as on the
+     web app and the app's Today. It starts at the low sun's size and place: 1/1.2 of its own
+     size, and 0.3 / 1.2 = 25% of it lower. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:duration="1400" android:interpolator="@interpolator/widget_emphasized_decelerate">
+    <translate android:fromYDelta="25%" android:toYDelta="0" />
+    <scale android:fromXScale="0.833" android:fromYScale="0.833" android:toXScale="1" android:toYScale="1" android:pivotX="50%" android:pivotY="50%" />
+    <alpha android:fromAlpha="0" android:toAlpha="1" />
+</set>
