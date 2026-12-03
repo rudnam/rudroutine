@@ -4,25 +4,24 @@ Go API (`internal/`, one package per feature), PostgreSQL, and a React + TypeScr
 
 ## Verify your work before calling it done
 
-**On local, always run targeted commands first — never run full `./verify.sh` or full test suites locally if a targeted check or CI can do it.** Whenever you want a full check, **use GitHub CI instead**: CI's `verify` job runs `./verify.sh` (go vet, all Go tests, browser tests) and the `android` job runs the Android build, tests and lint, on every pull request and on pushes to `main`:
+**Use GitHub CI whenever possible instead of local scripts (`./verify.sh`, Docker, or heavy local test suites).** Do not run `./verify.sh`, `./verify.sh go`, or `./verify.sh e2e` locally unless the user explicitly asks or you can't push. CI's `verify` job runs `./verify.sh` (go vet, all Go tests, browser tests) and the `android` job runs the Android build, tests and lint, on every pull request and on pushes to `main`:
 
 1. Commit, push your branch (never `main`), and open a **draft** pull request if the branch doesn't have one yet (CI doesn't run on plain branch pushes).
 2. Follow it with `gh pr checks <number> --watch`.
 3. Download the results with `./ci-results.sh <number>` into `ci-results/pr-<number>/` (`e2e-results`: the browser tests' screenshots and failures; `native-screenshots`: the Android screens). It prints which commit each set is from; wait for CI on your last push. It reads them from the pull request's `ci-pr-<number>` pre-release, which works from a cloud session; `gh run download` fetches the same as artifacts but from a storage host the cloud sandbox blocks. When a browser test fails, read its `test-failed-1.png` before guessing.
 4. Report what CI actually printed (and say the result came from CI, not from this machine). If a job was skipped or couldn't run, say so.
 
-### Targeted local checks (run these first while working)
+### Targeted local checks (fast host checks only)
 
-Run only the narrowest check for what you changed, and let CI run the full suite:
+Run only fast, lightweight host checks while iterating, and let CI run `./verify.sh`, DB integration tests, and browser tests:
 
-- **Go:** `go vet ./internal/<pkg>` and `go test ./internal/<pkg> -run <TestName>`. Plain `go test` **skips** DB integration tests (they need `TEST_DATABASE_URL`); use `./verify.sh go` only when local integration tests are specifically needed, otherwise let CI run them.
+- **Go:** `go vet ./internal/<pkg>` and `go test ./internal/<pkg> -run <TestName>`. Plain `go test` **skips** DB integration tests (they need `TEST_DATABASE_URL`); let CI run them.
 - **Web:** `cd web && npm run typecheck` (run `npm install` first if needed; or `npm run build` to also check the Vite bundle). The Docker build type-checks the frontend, so a TypeScript error fails verify.
-- **Browser (E2E):** `./verify.sh e2e tests/<file>.spec.js` or `./verify.sh e2e -g <pattern>` (narrow to the relevant spec or test rather than running all browser tests). When one fails, read its screenshot at `e2e/test-results/<test>/test-failed-1.png` before guessing.
-- **Android:** `cd android && ./gradlew :<module>:testDebugUnitTest --tests '*<TestName>'` (JDK 21 and the Android SDK; `./gradlew lintNative` when checking lint). `./verify.sh` doesn't cover `android/`. Only run the full `./gradlew testDebugUnitTest -Proborazzi.test.record=true` locally when you specifically need the screens drawn (into each module's `build/outputs/roborazzi/`); otherwise let CI's `android` job run the full suite, lint and release build, and keep them as `native-screenshots`.
+- **Android:** `cd android && ./gradlew :<module>:testDebugUnitTest --tests '*<TestName>'` (JDK 21 and the Android SDK; `./gradlew lintNative` when checking lint). `./verify.sh` doesn't cover `android/`. Let CI's `android` job run the full suite, lint and release build, and keep screenshots as `native-screenshots`.
 
-### Full local verify (last resort only)
+### Local verify (only if explicitly requested or offline)
 
-Run full `./verify.sh` locally **only** when the user explicitly asks for it, or when you can't push (no remote access, or the user doesn't want a PR yet):
+Run `./verify.sh` (full, `go`, or `e2e`) locally **only** when the user explicitly asks for it, or when you can't push (no remote access, or the user doesn't want a PR yet):
 
 ```sh
 ./verify.sh                 # everything: go vet, all Go tests, browser tests (prefer CI)
@@ -40,8 +39,8 @@ Run full `./verify.sh` locally **only** when the user explicitly asks for it, or
 The user reviews changes by looking at them, not by deploying them. When you change anything visible:
 
 1. Extend a browser test in `e2e/tests/` (one file per feature; import `{ test, expect }` from `./fixtures`, which fails on any console error or CSP violation). For new screens, add a step to `e2e/tests/screens.spec.js`, which saves phone and desktop screenshots.
-2. Verify (on CI, as above, or with a targeted `./verify.sh e2e ...`), then **Read the screenshots** from `./ci-results.sh` (or `e2e/test-results/` after a local run) and check the change looks right at both widths.
-3. On the user's machine, run `./preview.sh` and tell the user: "Preview at http://localhost:8081, sign in as preview@example.com / preview-password", plus what to click to see the change. In a cloud session the user can't open that address, so send them the screenshots instead. You don't need to stop it: it stops by itself after two hours (`PREVIEW_MINUTES`), when the PR from its branch is merged, and when this session ends (`.claude/hooks/session-end.sh`, which also clears anything a killed `verify.sh` left).
+2. Verify on CI, then **Read the screenshots** from `./ci-results.sh` (or `e2e/test-results/` after a local run) and check the change looks right at both widths.
+3. **Do not run `./preview.sh` unless the user explicitly asks for it.** Only when the user asks for a local preview, run `./preview.sh` and tell the user: "Preview at http://localhost:8081, sign in as preview@example.com / preview-password", plus what to click to see the change. In a cloud session the user can't open that address, so send them the screenshots instead. When started, it stops by itself after two hours (`PREVIEW_MINUTES`), when the PR from its branch is merged, and when this session ends (`.claude/hooks/session-end.sh`, which also clears anything a killed `verify.sh` left).
 
 ## Rules
 
