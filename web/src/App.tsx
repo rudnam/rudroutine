@@ -96,6 +96,7 @@ export function App() {
     <>
       <header className="topbar">
         <a className="brand" href="/">
+          <img className="brand-logo" src="/icon.svg" alt="" />
           RudRoutine
         </a>
         {!resetting && session.status === 'signed-in' && route.page !== 'connect' && <TabBar page={route.page} />}

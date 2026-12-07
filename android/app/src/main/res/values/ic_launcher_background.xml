@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Terracotta, as behind the latte in web/public/icon.svg (drawable/ic_launcher_gradient is the lit tile). -->
-    <color name="ic_launcher_background">#C8643B</color>
+    <!-- Warm cream paper, as behind the pebble checklist in web/public/icon.svg (drawable/ic_launcher_gradient is the lit tile). -->
+    <color name="ic_launcher_background">#F5F0EA</color>
 </resources>

@@ -10,7 +10,7 @@
 .landing-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
 .landing-bar-end { display: flex; align-items: center; gap: 8px; }
 .landing-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.15rem; }
-.landing-brand .logo { width: 32px; height: 32px; border-radius: 8px; }
+.landing-brand .logo { width: 32px; height: 32px; border-radius: 9px; box-shadow: 0 1px 3px light-dark(rgb(43 29 22 / 0.14), rgb(0 0 0 / 0.4)), 0 0 0 1px var(--border); }
 .landing h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.08; letter-spacing: -0.035em; margin: 0; }
 :lang(ja) .landing h2 { letter-spacing: 0; line-height: 1.25; }
 .landing p { margin: 0; line-height: 1.6; }

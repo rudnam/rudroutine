@@ -1,20 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The reminder's notification icon, which the system draws flat in one colour: the latte of
-     web/public/icon.svg in solid shapes, cropped to fill the icon. The cup's rim and the coffee,
-      with a tick cut out of it (even, so it holds at a status bar's 24dp). -->
+<!-- The reminder's notification icon, which the system draws flat in one colour: the stacked
+     pebble checklist of web/public/icon.svg in solid shapes. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="46"
-    android:viewportHeight="46">
-    <group android:translateX="-26.36" android:translateY="-31">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
     <path
         android:fillColor="#000000"
-        android:fillType="evenOdd"
-        android:pathData="M49.36,32.9a21.1,21.1 0,1 0,0.01 0M49.36,35.8a18.2,18.2 0,1 0,0.01 0" />
+        android:pathData="M6,3.5 H18 A2,2 0 0 1 20,5.5 A2,2 0 0 1 18,7.5 H6 A2,2 0 0 1 4,5.5 A2,2 0 0 1 6,3.5 Z" />
     <path
         android:fillColor="#000000"
-        android:fillType="evenOdd"
-        android:pathData="M49.36,38.6a15.4,15.4 0,1 0,0.01 0M42.17,52.76L46.13,56.72L56.42,45.02A2.95,2.95 0,0 1,60.86,48.92L48.48,62.98A2.95,2.95 0,0 1,44.18,63.12L37.99,56.93A2.95,2.95 0,0 1,42.17,52.76Z" />
-    </group>
+        android:pathData="M6,9.5 H18 A2,2 0 0 1 20,11.5 A2,2 0 0 1 18,13.5 H6 A2,2 0 0 1 4,11.5 A2,2 0 0 1 6,9.5 Z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M6.5,17.2 L10.2,20.8 L17.5,14.5" />
 </vector>
