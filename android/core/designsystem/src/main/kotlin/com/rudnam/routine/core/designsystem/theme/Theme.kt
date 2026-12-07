@@ -51,17 +51,17 @@ data class RoutineColors(
     val doneSoft: Color,
 )
 
-// The website's tokens (web/src/styles.css), "Sky": the icon's latte, espresso ink on cream, with
-// its terracotta for what's done; the sky behind the routine you're on (feature/today's Sky) is
-// the other colour. The main action is ink.
+// The website's tokens (web/src/styles.css), "Sky": echoes the pebble-checklist icon —
+// espresso ink and pebble sand on warm cream paper, with terracotta for what's done; the sky
+// behind the routine you're on (feature/today's Sky) is the other colour. The main action is ink.
 val LightRoutineColors = RoutineColors(
     isDark = false,
     ground = Color(0xFFF5F0EA),
     surface = Color(0xFFFFFDFA),
-    sunken = Color(0xFFEDE5DB),
+    sunken = Color(0xFFE5DBCE),
     text = Color(0xFF2B1D16),
     muted = Color(0xFF6F5F54),
-    border = Color(0xFFE3D8CB),
+    border = Color(0xFFE0D4C6),
     action = Color(0xFF2B1D16),
     onAction = Color(0xFFFFFFFF),
     attention = Color(0xFFB9552F),
@@ -79,10 +79,10 @@ val DarkRoutineColors = RoutineColors(
     isDark = true,
     ground = Color(0xFF1C1512),
     surface = Color(0xFF261D18),
-    sunken = Color(0xFF32261F),
+    sunken = Color(0xFF342821),
     text = Color(0xFFF4ECE4),
     muted = Color(0xFFB5A496),
-    border = Color(0xFF3A2D26),
+    border = Color(0xFF3B2E26),
     action = Color(0xFFF4ECE4),
     onAction = Color(0xFF1C1512),
     attention = Color(0xFFE8906A),

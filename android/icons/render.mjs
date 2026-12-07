@@ -1,5 +1,5 @@
 // Draws every raster icon from web/public/icon.svg, so the web app, the Play Store
-// listing and the Android app all show the same latte. Run it with android/icons.sh
+// listing and the Android app all show the same icon. Run it with android/icons.sh
 // (it needs a browser, so it runs in Docker).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -7,20 +7,19 @@ import { chromium } from 'playwright';
 const root = process.argv[2];
 const square = readFileSync(`${root}/web/public/icon.svg`, 'utf8'); // full bleed: platforms mask it
 const res = `${root}/android/app/src/main/res`;
-// Android 8+'s adaptive icon: the cup without its tile, on the 108dp canvas with the
+// Android 8+'s adaptive icon: the foreground without its tile, on the 108dp canvas with the
 // tile's 512 units in the middle 72dp (the part every launcher mask shows). The tile's
-// colour is drawable/ic_launcher_gradient. A vector can't draw the foam or the soft
-// shadows, so this layer is a bitmap.
+// colour is drawable/ic_launcher_gradient.
 const foreground = square
   .replace(/<rect id="tile"[^>]*\/>/, '')
   .replace('viewBox="0 0 512 512"', 'viewBox="-128 -128 768 768"');
 // Android 13's themed icon: the same foreground, which the launcher tints with one colour,
-// keeping only how opaque each pixel is. So lightness becomes opacity: the white cup and
-// the foam come out solid, the coffee faint, with its swirls and the foam's soft edge as
-// texture. (The notification icon, which must be flat, is drawable/ic_notification.)
-const monochrome = foreground.replace(/^<svg([^>]*)>/, '<svg$1><defs><filter id="mono" color-interpolation-filters="sRGB" x="-30%" y="-30%" width="160%" height="160%">'
-  + '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .26 .88 .09 0 -.32"/>'
-  + '<feComposite in2="SourceGraphic" operator="in"/></filter></defs><g filter="url(#mono)">')
+// keeping only how opaque each pixel is. Strip the drop shadow and flatten colours to solid
+// alpha-preserving silhouettes so the pills and checkmark read crisply at any tint.
+const monochrome = foreground
+  .replace(/ filter="url\(#pebble-shadow\)"/g, '')
+  .replace(/^<svg([^>]*)>/, '<svg$1><defs><filter id="mono" color-interpolation-filters="sRGB" x="-20%" y="-20%" width="140%" height="140%">'
+    + '<feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></defs><g filter="url(#mono)">')
   .replace(/<\/svg>\s*$/, '</g></svg>');
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 

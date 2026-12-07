@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tile of web/public/icon.svg: terracotta, lit from the top left, on the 108dp adaptive-icon canvas. -->
+<!-- The tile of web/public/icon.svg: warm cream paper, lit from the top left, on the 108dp adaptive-icon canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <path android:pathData="M0,0 H108 V108 H0 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="32" android:centerY="13" android:gradientRadius="119">
-                <item android:offset="0" android:color="#FFE07A50" />
-                <item android:offset="1" android:color="#FFB9552F" />
+            <gradient android:type="radial" android:centerX="30" android:centerY="19" android:gradientRadius="113">
+                <item android:offset="0" android:color="#FFFAF6F0" />
+                <item android:offset="0.55" android:color="#FFF5F0EA" />
+                <item android:offset="1" android:color="#FFEDE5DA" />
             </gradient>
         </aapt:attr>
     </path>
