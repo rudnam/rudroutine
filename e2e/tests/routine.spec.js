@@ -263,7 +263,12 @@ test('connect Claude with a token', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await claude.getByRole('button', { name: 'Copy address' }).click();
   await expect(claude.getByRole('button', { name: 'Copied' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/mcp$/);
+  // Over plain HTTP (as here, http://server:8080) there's no Clipboard API to
+  // read back; the button copies the selected address instead.
+  const copied = await page.evaluate(() =>
+    window.isSecureContext ? navigator.clipboard.readText() : String(getSelection()),
+  );
+  expect(copied).toMatch(/\/mcp$/);
   await claude.getByRole('button', { name: 'Make a token instead' }).click();
   await expect(claude.getByTestId('mcp-token')).toHaveText(/^rmcp_/);
   await expect(claude.getByRole('button', { name: 'Copy token' })).toBeVisible();

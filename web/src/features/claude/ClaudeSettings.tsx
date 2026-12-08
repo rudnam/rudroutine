@@ -24,11 +24,15 @@ function CopyField({ value, label, testId }: { value: string; label: string; tes
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      return;
     } catch {
-      // No clipboard (an insecure page, or permission refused): select it
-      // so a long-press or Ctrl+C copies it instead.
-      if (code.current) getSelection()?.selectAllChildren(code.current);
+      // No Clipboard API: the page isn't HTTPS (a server on the LAN), or
+      // permission was refused. Fall back to selecting it and copying the
+      // selection; if even that fails, it stays selected to copy by hand.
     }
+    if (!code.current) return;
+    getSelection()?.selectAllChildren(code.current);
+    if (document.execCommand('copy')) setCopied(true);
   }
 
   return (
