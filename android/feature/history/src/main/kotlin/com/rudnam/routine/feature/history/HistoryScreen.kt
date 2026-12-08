@@ -1,9 +1,7 @@
 package com.rudnam.routine.feature.history
 
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,26 +11,30 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -45,22 +47,30 @@ import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.designsystem.component.PageLoading
 import com.rudnam.routine.core.designsystem.component.ProblemMessage
 import com.rudnam.routine.core.designsystem.component.RoutinePanel
+import com.rudnam.routine.core.designsystem.icon.LineIcon
+import com.rudnam.routine.core.designsystem.icon.RoutineIcons
 import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
-import com.rudnam.routine.core.model.DayResult
-import com.rudnam.routine.core.model.History
-import com.rudnam.routine.core.model.RoutineHistory
+import com.rudnam.routine.core.model.Habit
+import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitRoutine
+import com.rudnam.routine.core.model.Habits
+import com.rudnam.routine.core.model.PastHabit
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+
+// History: each habit (an item, followed if it moved to another routine) as
+// a line of its last five weeks, and the habits taken out, folded away at the
+// end, as on the website. Two marks only: done, and not done. A day nothing
+// was expected is empty, and past days show as they were. No streaks, and no
+// score for what was dropped.
 
 const val WEEKS = 5
 
@@ -69,7 +79,7 @@ sealed interface HistoryUiState {
 
     data object Problem : HistoryUiState
 
-    data class Ready(val history: History) : HistoryUiState
+    data class Ready(val history: Habits) : HistoryUiState
 }
 
 @HiltViewModel
@@ -96,7 +106,8 @@ fun HistoryDestination(viewModel: HistoryViewModel = hiltViewModel()) {
 }
 
 @Composable
-internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}) {
+internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, pastOpenAtFirst: Boolean = false) {
+    var pastOpen by rememberSaveable { mutableStateOf(pastOpenAtFirst) }
     when (state) {
         HistoryUiState.Loading -> PageLoading(Modifier.fillMaxSize())
         HistoryUiState.Problem -> ProblemMessage(stringResource(R.string.feature_history_offline), Modifier.padding(24.dp), onRetry)
@@ -106,117 +117,108 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}) {
             verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.history.routines.isEmpty()) {
+            val h = state.history
+            if (h.routines.isEmpty() && h.past.isEmpty()) {
                 item { Text(stringResource(R.string.feature_history_empty), color = RoutineTheme.colors.muted) }
             }
-            items(state.history.routines, key = { it.id }) { RoutineCard(it, state.history.to) }
+            items(h.routines, key = { it.id }) { RoutineCard(it, h.from, h.to) }
+            if (h.past.isNotEmpty()) {
+                item(key = "past") { PastHabits(h.past, pastOpen) { pastOpen = !pastOpen } }
+            }
         }
     }
 }
 
 @Composable
-private fun RoutineCard(routine: RoutineHistory, today: LocalDate) {
-    val colors = RoutineTheme.colors
-    val past = routine.days.filter { it.day < today && !it.off && it.total > 0 }
-    val kept = past.count { it.all }
+private fun RoutineCard(routine: HabitRoutine, from: LocalDate, today: LocalDate) {
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(RoutineSpacing.InPanel)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(routine.name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                if (past.isNotEmpty()) {
-                    Text(stringResource(R.string.feature_history_kept, kept, past.size), color = colors.muted, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            Calendar(routine.days, today)
-            Legend(rest = routine.days.any { it.rest })
-            if (routine.mostMissed.isNotEmpty()) {
-                Text(stringResource(R.string.feature_history_missed_most), style = MaterialTheme.typography.titleSmall)
-                Column {
-                    routine.mostMissed.forEach { m ->
-                        HorizontalDivider(color = colors.border)
-                        Row(Modifier.padding(vertical = 8.dp)) {
-                            Text(m.name, Modifier.weight(1f))
-                            Text(stringResource(R.string.feature_history_missed_of, m.missed, m.of), color = colors.muted)
-                        }
-                    }
-                }
-            }
+        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Text(routine.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            routine.habits.forEach { HabitLine(it, from, today) }
         }
     }
 }
 
-private val dayFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-
-/** Five weeks, Monday to Sunday, ending with the week of today. */
+/** A habit: its name, how many days it was done of those it counted, and five weeks of dots. */
 @Composable
-private fun Calendar(days: List<DayResult>, today: LocalDate) {
+private fun HabitLine(habit: Habit, from: LocalDate, today: LocalDate) {
     val colors = RoutineTheme.colors
-    val locale = LocalConfiguration.current.locales[0]
-    val byDay = days.associateBy { it.day }
-    val lastSunday = today.plusDays((7 - today.dayOfWeek.value).toLong())
-    val first = lastSunday.minusDays(WEEKS * 7L - 1)
-    val doneOf = stringResource(R.string.feature_history_done_of)
-    val notToday = stringResource(R.string.feature_history_not_today)
-    val restDay = stringResource(R.string.feature_history_rest)
-    Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            DayOfWeek.entries.forEach {
+    val said = stringResource(R.string.feature_history_habit, habit.name, habit.done, habit.of)
+    Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            if (habit.of > 0) {
                 Text(
-                    it.getDisplayName(TextStyle.NARROW, locale),
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall,
+                    stringResource(R.string.feature_history_done_of, habit.done, habit.of),
                     color = colors.muted,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
-        for (week in 0 until WEEKS) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (d in 0 until 7) {
-                    val day = first.plusDays(week * 7L + d)
-                    val r = byDay[day]
-                    val future = day > today
-                    val (fill, kind) = when {
-                        future -> Color.Transparent to null
-                        r == null -> colors.sunken.copy(alpha = 0.45f) to null
-                        // Not a day it's on: an empty outline, as a day to come.
-                        r.rest -> Color.Transparent to restDay
-                        r.off -> colors.border to notToday
-                        r.total == 0 -> colors.sunken to null
-                        r.all -> colors.done to doneOf.format(r.done, r.total)
-                        r.done > 0 -> colors.doneSoft to doneOf.format(r.done, r.total)
-                        else -> colors.sunken to doneOf.format(r.done, r.total)
+        // Five weeks, Monday to Sunday, ending with this week; days after today are empty.
+        val first = today.minusDays(today.dayOfWeek.value - 1L + (WEEKS - 1) * 7L)
+        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (week in 0 until WEEKS) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    for (d in 0 until 7) {
+                        val day = first.plusDays(week * 7L + d)
+                        val at = ChronoUnit.DAYS.between(from, day).toInt()
+                        val state = habit.days.getOrNull(at) ?: HabitDay.None
+                        var dot = Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                        // Today not done yet looks like a day not done: it isn't counted until it's done.
+                        when (state) {
+                            HabitDay.Done -> dot = dot.background(colors.done)
+                            HabitDay.Missed, HabitDay.Today -> dot = dot.background(colors.sunken)
+                            HabitDay.None -> {}
+                        }
+                        Box(dot)
                     }
-                    val label = dayFormat.withLocale(locale).format(day) + (kind?.let { ": $it" } ?: "")
-                    var cell = Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(6.dp)).background(fill)
-                    if (future || (r != null && (r.rest || !r.off) && r.done == 0)) cell = cell.border(1.dp, colors.border, RoundedCornerShape(6.dp))
-                    if (day == today) cell = cell.border(2.dp, colors.text, RoundedCornerShape(6.dp))
-                    Box(cell.semantics { contentDescription = label })
                 }
             }
         }
     }
 }
 
-/** What the cells mean; with [rest], also the days of the week the routine isn't on (as on the website). */
-@OptIn(ExperimentalLayoutApi::class)
+/** The habits taken out: folded until asked for; when, and for how long, and no score. */
 @Composable
-private fun Legend(rest: Boolean) {
+private fun PastHabits(past: List<PastHabit>, open: Boolean, onToggle: () -> Unit) {
     val colors = RoutineTheme.colors
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOfNotNull(
-            colors.done to R.string.feature_history_all,
-            colors.doneSoft to R.string.feature_history_some,
-            colors.sunken to R.string.feature_history_none,
-            colors.border to R.string.feature_history_not_today,
-            (Color.Transparent to R.string.feature_history_rest_legend).takeIf { rest },
-        ).forEach { (c, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                var swatch = Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(c)
-                if (c == Color.Transparent) swatch = swatch.border(1.dp, colors.border, RoundedCornerShape(3.dp))
-                Box(swatch)
-                Text(stringResource(label), style = MaterialTheme.typography.labelSmall, color = colors.muted)
+    val locale = LocalConfiguration.current.locales[0]
+    val format = DateTimeFormatter.ofPattern(if (locale.language == "ja") "M月d日" else "MMM d", locale)
+    val shown = stringResource(if (open) R.string.feature_history_expanded else R.string.feature_history_collapsed)
+    RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { stateDescription = shown }.padding(horizontal = 18.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.feature_history_past), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text(past.size.toString(), color = colors.muted)
+            LineIcon(RoutineIcons.expand, contentDescription = null, size = 20.dp, tint = colors.muted, modifier = if (open) Modifier.scale(1f, -1f) else Modifier)
+        }
+        if (open) {
+            Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp)) {
+                past.forEach { p ->
+                    HorizontalDivider(color = colors.border)
+                    Column(Modifier.padding(vertical = 11.dp)) {
+                        Text(p.name)
+                        val span = if (p.from == p.to) format.format(p.from) else "${format.format(p.from)} – ${format.format(p.to)}"
+                        Text(
+                            listOf(p.routine, span, duration(p.days)).filter { it.isNotEmpty() }.joinToString(" · "),
+                            color = colors.muted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/** How long a habit lasted: days, then weeks, then months. */
+@Composable
+private fun duration(days: Int): String = when {
+    days < 14 -> pluralStringResource(R.plurals.feature_history_days, days, days)
+    days < 60 -> ((days + 3) / 7).let { pluralStringResource(R.plurals.feature_history_weeks, it, it) }
+    else -> ((days + 15) / 30).let { pluralStringResource(R.plurals.feature_history_months, it, it) }
 }

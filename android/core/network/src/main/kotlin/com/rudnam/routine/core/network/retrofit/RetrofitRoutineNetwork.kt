@@ -10,7 +10,6 @@ import com.rudnam.routine.core.network.model.NetworkDayOff
 import com.rudnam.routine.core.network.model.NetworkDeleteMe
 import com.rudnam.routine.core.network.model.NetworkDemo
 import com.rudnam.routine.core.network.model.NetworkEmail
-import com.rudnam.routine.core.network.model.NetworkHistory
 import com.rudnam.routine.core.network.model.NetworkItem
 import com.rudnam.routine.core.network.model.NetworkMe
 import com.rudnam.routine.core.network.model.NetworkName
@@ -55,7 +54,6 @@ private interface RoutineApi {
     @GET("api/today") suspend fun today(@Query("day") day: String?): NetworkToday
     @PUT("api/checks") suspend fun check(@Body body: NetworkCheck): Response<Unit>
     @PUT("api/days-off") suspend fun setOff(@Body body: NetworkDayOff): Response<Unit>
-    @GET("api/history") suspend fun history(@Query("days") days: Int): NetworkHistory
     @GET("api/routines") suspend fun routines(): List<NetworkRoutine>
     @POST("api/routines") suspend fun createRoutine(@Body body: NetworkRoutineInput): NetworkRoutine
     @PUT("api/routines/{id}") suspend fun updateRoutine(@Path("id") id: Long, @Body body: NetworkRoutineInput): Response<Unit>
@@ -107,7 +105,6 @@ internal class RetrofitRoutineNetwork @Inject constructor(retrofit: Retrofit, pr
     override suspend fun today(day: String?) = call { today(day) }
     override suspend fun check(itemId: Long, day: String, done: Boolean) = empty { check(NetworkCheck(itemId, day, done)) }
     override suspend fun setOff(routineId: Long, day: String, off: Boolean) = empty { setOff(NetworkDayOff(routineId, day, off)) }
-    override suspend fun history(days: Int) = call { history(days) }
     override suspend fun routines() = call { routines() }
     override suspend fun createRoutine(input: NetworkRoutineInput) = call { createRoutine(input) }
     override suspend fun updateRoutine(id: Long, input: NetworkRoutineInput) = empty { updateRoutine(id, input) }

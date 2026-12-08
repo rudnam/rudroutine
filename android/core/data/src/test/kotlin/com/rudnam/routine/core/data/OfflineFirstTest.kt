@@ -13,6 +13,7 @@ import com.rudnam.routine.core.data.sync.Syncer
 import com.rudnam.routine.core.database.RoutineDatabase
 import com.rudnam.routine.core.datastore.SessionStore
 import com.rudnam.routine.core.model.DaySettings
+import com.rudnam.routine.core.model.HabitDay
 import com.rudnam.routine.core.network.RoutineNetworkDataSource
 import com.rudnam.routine.core.network.model.NetworkDeleteMe
 import com.rudnam.routine.core.network.model.NetworkRoutineInput
@@ -32,7 +33,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -82,7 +82,9 @@ class OfflineFirstTest {
             ch.routines.forEach { routines[it.uid] = it }
             ch.items.forEach { items[it.uid] = it }
             ch.checks.forEach { checks[it.itemUid to it.day] = it }
-            ch.deletedRoutines.forEach { routines.remove(it); deleted += it }
+            // As the server does for a phone that keeps archived routines: archived, and sent so.
+            assertTrue(req.keepsArchived)
+            ch.deletedRoutines.forEach { uid -> routines[uid]?.let { routines[uid] = it.copy(archivedAt = "2026-11-27T23:00:00Z") } }
             if (ch != NetworkSyncChanges()) rev++
             // Simple: everything, every time (the phone must cope with that too).
             return NetworkSyncResponse(
@@ -121,7 +123,6 @@ class OfflineFirstTest {
         override suspend fun me() = error("unexpected")
         override suspend fun logout() = error("unexpected")
         override suspend fun deleteMe(body: NetworkDeleteMe) = error("unexpected")
-        override suspend fun history(days: Int) = error("unexpected")
         override suspend fun routines() = error("unexpected")
         override suspend fun createRoutine(input: NetworkRoutineInput) = error("unexpected")
         override suspend fun updateRoutine(id: Long, input: NetworkRoutineInput) = error("unexpected")
@@ -188,7 +189,7 @@ class OfflineFirstTest {
         assertTrue(scheduled > 0)
         // The history and other pages work from the phone too.
         val history = (repo.history(7) as Fetched.Done).value
-        assertEquals(1, history.routines.first { it.name == "Morning" }.days.last().done)
+        assertEquals(HabitDay.Done, history.routines.first { it.name == "Morning" }.habits.first { it.name == "Water" }.days.last())
         assertEquals(SyncResult.Offline, repo.sendPending())
         assertTrue(item("Water").done) // a failed sync undoes nothing
 
@@ -230,8 +231,12 @@ class OfflineFirstTest {
         assertTrue(repo.today.value!!.routines.none { it.name == "Evening" })
         server.offline = false
         repo.sendPending()
-        assertFalse("r-evening" in server.routines)
+        assertTrue(server.routines.getValue("r-evening").archivedAt != null)
         assertTrue(repo.today.value!!.routines.none { it.name == "Evening" })
+        // Its items stay in History, as past habits.
+        val history = (repo.history(7) as Fetched.Done).value
+        assertTrue(history.routines.none { it.name == "Evening" })
+        assertEquals(listOf("Brush teeth"), history.past.map { it.name })
     }
 
     @Test

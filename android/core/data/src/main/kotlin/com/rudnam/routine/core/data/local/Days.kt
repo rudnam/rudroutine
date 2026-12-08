@@ -5,24 +5,27 @@ import com.rudnam.routine.core.database.model.DayOffEntity
 import com.rudnam.routine.core.database.model.ItemEntity
 import com.rudnam.routine.core.database.model.RoutineEntity
 import com.rudnam.routine.core.database.model.SettingsEntity
+import com.rudnam.routine.core.database.model.WeekdayChangeEntity
 import com.rudnam.routine.core.model.DayItem
-import com.rudnam.routine.core.model.DayResult
 import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.DaySettings
-import com.rudnam.routine.core.model.History
+import com.rudnam.routine.core.model.Habit
+import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitRoutine
+import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Item
-import com.rudnam.routine.core.model.Missed
+import com.rudnam.routine.core.model.PastHabit
 import com.rudnam.routine.core.model.Routine
-import com.rudnam.routine.core.model.RoutineHistory
 import com.rudnam.routine.core.model.Today
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 
 // Days, worked out on the phone from what it keeps, as the server works
-// them out (internal/routine: day.go, store.go's Day and History), so the
+// them out (internal/routine: day.go, store.go's Day, habits.go's Habits), so the
 // app shows the same online or not. A day starts at the user's
 // day_starts_at (04:00) in their time zone, not at midnight.
 
@@ -120,61 +123,114 @@ internal fun dayView(
     )
 }
 
+/** A routine's weekday mask on [day], given its mask now and its [changes] (oldest first). */
+internal fun maskOn(now: Int, changes: List<WeekdayChangeEntity>, day: LocalDate): Int {
+    val d = day.toString()
+    return changes.firstOrNull { d < it.day }?.weekdays ?: now
+}
+
 /**
- * The history from [from0] to [to] (inclusive), as the server's: each day's
- * done and total per routine, and the items missed most. [today] shows, but
- * doesn't count as missed while it's still going. [firstDay] is the first
- * day anything was ticked or set aside.
+ * History by habit from [from] to [to] (inclusive), as the server's
+ * (internal/routine/habits.go): each item, followed across the routines it
+ * moved between, with each day done, missed or nothing expected, as it was
+ * then; and the habits taken out in the last year. [today] is the user's
+ * day; [firstDay] the first day anything was ticked or set aside.
  */
-internal fun history(
+internal fun habits(
     c: DayClock,
     routines: List<RoutineEntity>,
     items: List<ItemEntity>,
     checks: List<CheckEntity>,
     daysOff: List<DayOffEntity>,
+    weekdayChanges: List<WeekdayChangeEntity>,
     firstDay: LocalDate?,
-    from0: LocalDate,
+    from: LocalDate,
     to: LocalDate,
     today: LocalDate,
-): History {
+): Habits {
     // History starts the day the user started, or on the first day they
     // ticked something, if that's earlier (a day changed afterwards).
     val start = if (firstDay != null && firstDay < c.since) firstDay else c.since
-    val from = if (from0 < start) start else from0
+    val routineById = routines.associateBy { it.id }
+    val changes = weekdayChanges.groupBy { it.routineId }.mapValues { (_, v) -> v.sortedBy { it.day } }
 
-    // Every item, taken out or not, with the days it was part of its routine.
+    // Every item, with the days it was part of its routine: from (inclusive) until (exclusive; null while it still is).
     class Span(val item: ItemEntity, val from: LocalDate, val until: LocalDate?)
     val spans = items.sortedWith(compareBy({ it.position }, { it.id })).map { it ->
         val made = c.dayOf(it.createdAt)
+        var until = it.archivedAt?.let(c::dayOf)
+        val routineGone = routineById[it.routineId]?.archivedAt?.let(c::dayOf)
+        if (routineGone != null && (until == null || routineGone < until)) until = routineGone
         // One of the routines the user started with: there from the start of their history.
-        Span(it, if (made > c.since) made else start, it.archivedAt?.let(c::dayOf))
+        Span(it, if (made > c.since) made else start, until)
     }
     val checked = checks.filter { it.done }.map { it.itemId to it.day }.toSet()
     val off = daysOff.filter { it.off }.map { it.routineId to it.day }.toSet()
 
-    val out = c.ordered(routines).map { r ->
-        val days = mutableListOf<DayResult>()
-        val missed = LinkedHashMap<Long, Missed>()
+    // A habit is an item that no other follows, with the items it follows.
+    val byUid = spans.associateBy { it.item.uid }
+    val followed = spans.mapNotNull { it.item.followsUid }.toSet()
+    fun chain(head: Span): List<Span> {
+        val out = mutableListOf(head)
+        val seen = mutableSetOf(head.item.uid)
+        var at = head
+        while (true) {
+            val prev = at.item.followsUid?.takeIf { it !in seen }?.let(byUid::get) ?: break
+            seen += prev.item.uid
+            out += prev
+            at = prev
+        }
+        return out
+    }
+
+    val current = mutableMapOf<Long, MutableList<Habit>>()
+    val past = mutableListOf<PastHabit>()
+    for (head in spans) {
+        if (head.item.uid in followed) continue
+        val links = chain(head)
+        val until = head.until
+        if (until != null) {
+            val first = links.minOf { it.from }
+            val days = ChronoUnit.DAYS.between(first, until).toInt()
+            if (days <= 0 || until.plusDays(PAST_HABITS_FOR) <= today) continue // never had a day, or ended over a year ago
+            past += PastHabit(head.item.id, head.item.name, routineById[head.item.routineId]?.name.orEmpty(), first, until.minusDays(1), days)
+            continue
+        }
+        val days = mutableListOf<HabitDay>()
+        var done = 0
+        var of = 0
         var d = from
         while (d <= to) {
             val ds = d.toString()
-            val rest = !r.on(d)
-            val setAside = rest || (r.id to ds) in off
-            var done = 0
-            var total = 0
-            for (s in spans) {
-                if (s.item.routineId != r.id || d < s.from || (s.until != null && d >= s.until)) continue
-                total++
-                val isDone = (s.item.id to ds) in checked
-                if (isDone) done++
-                if (setAside || d >= today) continue
-                val m = missed[s.item.id] ?: Missed(s.item.id, s.item.name, 0, 0)
-                missed[s.item.id] = m.copy(missed = m.missed + if (isDone) 0 else 1, of = m.of + 1)
+            val on = links.lastOrNull { d >= it.from && (it.until == null || d < it.until) }
+            val isDone = links.any { (it.item.id to ds) in checked }
+            days += if (on == null) {
+                HabitDay.None
+            } else {
+                val r = routineById[on.item.routineId]
+                val expected = r != null && onDay(maskOn(r.weekdays, changes[r.id].orEmpty(), d), d) && (r.id to ds) !in off
+                when {
+                    isDone -> HabitDay.Done.also { done++; of++ }
+                    !expected -> HabitDay.None
+                    d < today -> HabitDay.Missed.also { of++ }
+                    d == today -> HabitDay.Today
+                    else -> HabitDay.None
+                }
             }
-            days += DayResult(d, done, total, setAside, rest)
             d = d.plusDays(1)
         }
-        RoutineHistory(r.id, r.name, days, missed.values.filter { it.missed > 0 }.sortedByDescending { it.missed }.take(3))
+        current.getOrPut(head.item.routineId) { mutableListOf() } += Habit(head.item.id, head.item.name, days, done, of)
     }
-    return History(from, to, out)
+    val live = c.ordered(routines.filter { it.archivedAt == null })
+    return Habits(
+        from = from,
+        to = to,
+        routines = live.mapNotNull { r -> current[r.id]?.let { HabitRoutine(r.id, r.name, it) } },
+        past = past.sortedByDescending { it.to },
+    )
 }
+
+/** How long a habit stays in History's past habits after it ended. */
+private const val PAST_HABITS_FOR = 365L
+
+private fun onDay(mask: Int, day: LocalDate): Boolean = mask and (1 shl (day.dayOfWeek.value - 1)) != 0

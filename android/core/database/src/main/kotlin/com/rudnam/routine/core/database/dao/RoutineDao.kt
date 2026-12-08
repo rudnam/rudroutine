@@ -12,6 +12,7 @@ import com.rudnam.routine.core.database.model.ItemEntity
 import com.rudnam.routine.core.database.model.RoutineEntity
 import com.rudnam.routine.core.database.model.SettingsEntity
 import com.rudnam.routine.core.database.model.SyncStateEntity
+import com.rudnam.routine.core.database.model.WeekdayChangeEntity
 
 @Dao
 interface RoutineDao {
@@ -20,10 +21,16 @@ interface RoutineDao {
     @Query("SELECT * FROM settings WHERE id = 0")
     suspend fun settings(): SettingsEntity?
 
-    @Query("SELECT * FROM routines ORDER BY startsAt, id")
+    /** The routines in use (not deleted). */
+    @Query("SELECT * FROM routines WHERE archivedAt IS NULL ORDER BY startsAt, id")
     suspend fun routines(): List<RoutineEntity>
 
-    @Query("SELECT * FROM routines WHERE id = :id")
+    /** Every routine, deleted ones too (History and syncing keep them). */
+    @Query("SELECT * FROM routines ORDER BY startsAt, id")
+    suspend fun allRoutines(): List<RoutineEntity>
+
+    /** A routine in use. */
+    @Query("SELECT * FROM routines WHERE id = :id AND archivedAt IS NULL")
     suspend fun routine(id: Long): RoutineEntity?
 
     @Query("SELECT * FROM routines WHERE uid = :uid")
@@ -54,6 +61,9 @@ interface RoutineDao {
     @Query("SELECT * FROM days_off WHERE routineId = :routineId AND day = :day")
     suspend fun dayOff(routineId: Long, day: String): DayOffEntity?
 
+    @Query("SELECT * FROM weekday_changes ORDER BY routineId, day")
+    suspend fun weekdayChanges(): List<WeekdayChangeEntity>
+
     /** The first day anything was ticked or set aside, if any. */
     @Query("SELECT min(day) FROM (SELECT day FROM checks WHERE done UNION ALL SELECT day FROM days_off WHERE off)")
     suspend fun firstDay(): String?
@@ -76,6 +86,12 @@ interface RoutineDao {
     @Upsert suspend fun upsertCheck(c: CheckEntity)
 
     @Upsert suspend fun upsertDayOff(d: DayOffEntity)
+
+    /** Of several changes on one day, the first keeps what it was before them. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addWeekdayChange(c: WeekdayChangeEntity)
+
+    @Upsert suspend fun upsertWeekdayChange(c: WeekdayChangeEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addDeleted(d: DeletedRoutineEntity)

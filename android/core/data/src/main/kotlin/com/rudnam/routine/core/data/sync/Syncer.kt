@@ -15,6 +15,7 @@ import com.rudnam.routine.core.database.model.ItemEntity
 import com.rudnam.routine.core.database.model.RoutineEntity
 import com.rudnam.routine.core.database.model.SettingsEntity
 import com.rudnam.routine.core.database.model.SyncStateEntity
+import com.rudnam.routine.core.database.model.WeekdayChangeEntity
 import com.rudnam.routine.core.datastore.SessionStore
 import com.rudnam.routine.core.network.ApiException
 import com.rudnam.routine.core.network.RoutineNetworkDataSource
@@ -85,7 +86,8 @@ class Syncer @Inject internal constructor(
 
     private suspend fun once(since: Long?): SyncResult {
         val sent = changes()
-        val answer = network.sync(NetworkSyncRequest(since, sent.changes))
+        // This app keeps deleted routines (archived) for History: the server sends them so.
+        val answer = network.sync(NetworkSyncRequest(since, sent.changes, keepsArchived = true))
         if (since != null && answer.rev < since) {
             // The server is behind what the phone saw (restored from a backup):
             // what's here is sent again and everything comes back.
@@ -104,7 +106,7 @@ class Syncer @Inject internal constructor(
     private class Outgoing(val changes: NetworkSyncChanges, val done: suspend () -> Unit)
 
     private suspend fun changes(): Outgoing = db.withTransaction {
-        val routines = dao.routines()
+        val routines = dao.allRoutines()
         val routineUid = routines.associate { it.id to it.uid }
         val items = dao.items()
         val itemUid = items.associate { it.id to it.uid }
@@ -171,6 +173,7 @@ class Syncer @Inject internal constructor(
                     createdAt = millis(r.createdAt),
                     changedAt = millis(r.changedAt),
                     dirty = false,
+                    archivedAt = r.archivedAt?.let(::millis),
                 ),
             )
         }
@@ -189,6 +192,7 @@ class Syncer @Inject internal constructor(
                     archivedAt = i.archivedAt?.let(::millis),
                     changedAt = millis(i.changedAt),
                     dirty = false,
+                    followsUid = i.followsUid ?: here?.followsUid,
                 ),
             )
         }
@@ -196,6 +200,11 @@ class Syncer @Inject internal constructor(
             val item = dao.itemByUid(c.itemUid) ?: continue
             if (dao.check(item.id, c.day)?.dirty == true) continue
             dao.upsertCheck(CheckEntity(item.id, c.day, c.done, millis(c.changedAt), dirty = false))
+        }
+        for (w in ch.weekdayChanges) {
+            val routine = dao.routineByUid(w.routineUid) ?: continue
+            val mask = weekdayMask(w.weekdays.toSet()).takeIf { it != 0 } ?: 0x7f
+            dao.upsertWeekdayChange(WeekdayChangeEntity(routine.id, w.day, mask))
         }
         for (d in ch.daysOff) {
             val routine = dao.routineByUid(d.routineUid) ?: continue
@@ -209,13 +218,13 @@ class Syncer @Inject internal constructor(
     private suspend fun dropWhatTheServerHasNot(ch: NetworkSyncChanges) {
         val routines = ch.routines.map { it.uid }.toSet()
         val items = ch.items.map { it.uid }.toSet()
-        dao.routines().filter { !it.dirty && it.uid !in routines }.forEach { dao.deleteRoutine(it.id) }
+        dao.allRoutines().filter { !it.dirty && it.uid !in routines }.forEach { dao.deleteRoutine(it.id) }
         val all = dao.items()
         val byId = all.associateBy { it.id }
         all.filter { !it.dirty && it.uid !in items }.forEach { dao.upsertItem(it.copy(archivedAt = it.archivedAt ?: it.changedAt)) }
         val done = ch.checks.filter { it.done }.map { it.itemUid to it.day }.toSet()
         val off = ch.daysOff.filter { it.off }.map { it.routineUid to it.day }.toSet()
-        val routineUid = dao.routines().associate { it.id to it.uid }
+        val routineUid = dao.allRoutines().associate { it.id to it.uid }
         for (c in dao.checks("0000-01-01", "9999-12-31")) {
             val uid = byId[c.itemId]?.uid ?: continue
             if (!c.dirty && c.done && (uid to c.day) !in done) dao.upsertCheck(c.copy(done = false))
@@ -228,7 +237,7 @@ class Syncer @Inject internal constructor(
 
     /** Everything here goes to the server again (it lost what it had). */
     private suspend fun markAllDirty() {
-        dao.routines().forEach { dao.upsertRoutine(it.copy(dirty = true)) }
+        dao.allRoutines().forEach { dao.upsertRoutine(it.copy(dirty = true)) }
         dao.items().forEach { dao.upsertItem(it.copy(dirty = true)) }
         dao.checks("0000-01-01", "9999-12-31").forEach { dao.upsertCheck(it.copy(dirty = true)) }
         dao.daysOff("0000-01-01", "9999-12-31").forEach { dao.upsertDayOff(it.copy(dirty = true)) }

@@ -16,7 +16,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): RoutineDatabase =
-        Room.databaseBuilder(context, RoutineDatabase::class.java, "routines.db").build()
+        Room.databaseBuilder(context, RoutineDatabase::class.java, "routines.db")
+            .addMigrations(RoutineDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun routineDao(db: RoutineDatabase) = db.routineDao()
