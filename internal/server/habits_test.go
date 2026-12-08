@@ -258,9 +258,19 @@ func TestSyncArchivedRoutines(t *testing.T) {
 			morningUID = r.UID
 		}
 	}
-	syncAs(true, &newer.Rev, &syncChangesJSON{DeletedRoutines: []string{morningUID}})
+	// (This account started today, so the morning has no past day to show:
+	// TestHabits covers past habits.)
+	after := syncAs(true, &newer.Rev, &syncChangesJSON{DeletedRoutines: []string{morningUID}})
 	h := habits(t, c, 7)
-	if len(h.Routines) != 1 || h.Routines[0].Name != "Gym" || len(h.Past) == 0 {
+	if len(h.Routines) != 1 || h.Routines[0].Name != "Gym" {
 		t.Errorf("after the phone deleted the morning: %+v", h)
+	}
+	again := syncAs(true, &after.Rev, nil)
+	archived := false
+	for _, r := range append(after.Changes.Routines, again.Changes.Routines...) {
+		archived = archived || (r.UID == morningUID && r.ArchivedAt != nil)
+	}
+	if !archived {
+		t.Errorf("the morning, archived, wasn't sent back: %+v %+v", after.Changes.Routines, again.Changes.Routines)
 	}
 }
