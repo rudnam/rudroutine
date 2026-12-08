@@ -29,3 +29,9 @@ export function weekdayNames(): string[] {
     parse(shiftDay('2024-01-01', i)).toLocaleDateString(locale(), { weekday: 'narrow', timeZone: 'UTC' }),
   );
 }
+
+/** e.g. "Nov 15 – 20" (or "11月15日～20日"): a span of days, as short as the language writes it. */
+export function formatDays(from: string, to: string): string {
+  const f = new Intl.DateTimeFormat(locale(), { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return from === to ? f.format(parse(from)) : f.formatRange(parse(from), parse(to));
+}

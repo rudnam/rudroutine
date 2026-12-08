@@ -7,6 +7,7 @@ const paths = {
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   remove: <path d="M6 6l12 12M18 6L6 18" />,
+  move: <path d="M5 12h13M13 7l5 5-5 5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   settings: <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />,
   chevron: <path d="M6 9l6 6 6-6" />,

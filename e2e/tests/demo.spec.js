@@ -25,7 +25,7 @@ test('the introduction page opens a demo with sample data', async ({ page }) => 
 
   // It comes with weeks of history.
   await page.getByRole('link', { name: 'History' }).click();
-  await expect(page.getByRole('article', { name: 'Morning' }).getByText(/^All done \d+ of \d+ days$/)).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Morning' }).getByText(/^\d+ of \d+$/).first()).toBeVisible();
 
   // From the demo to an account of one's own.
   await page.getByRole('button', { name: 'Create your account' }).click();

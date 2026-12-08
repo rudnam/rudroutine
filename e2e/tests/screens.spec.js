@@ -42,9 +42,28 @@ for (const [name, viewport] of [
     // Done is said to screen readers; on screen, the ticks, count and sun say it.
     await expect(main.getByRole('status').filter({ hasText: /done\./ })).toHaveCount(1);
     await shot('3-today-done');
+    // Three weeks behind it, an item moved to another routine and one taken
+    // out, so History has something to show.
+    const td = await (await page.request.get('/api/today')).json();
+    const back = (n) => {
+      const d = new Date(`${td.day}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - n);
+      return d.toISOString().slice(0, 10);
+    };
+    for (let n = 21; n >= 1; n--) {
+      const ticks = td.routines.flatMap((r) => r.items.filter((_, i) => (n * 7 + i * 3) % 10 < 7 + (i % 3)));
+      await Promise.all(ticks.map((it) => page.request.put('/api/checks', { data: { item_id: it.id, day: back(n), done: true } })));
+    }
+    const [morning, evening] = td.routines;
+    await page.request.post(`/api/items/${morning.items[2].id}/move`, { data: { routine_id: evening.id } });
+    await page.request.delete(`/api/items/${morning.items[morning.items.length - 1].id}`);
     await page.getByRole('link', { name: 'History' }).click();
     await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+    await expect(page.locator('.habit-day.done').first()).toBeVisible();
     await shot('4-history');
+    await page.getByRole('button', { name: 'Past habits' }).click();
+    await expect(page.getByRole('button', { name: 'Past habits' })).toHaveAttribute('aria-expanded', 'true');
+    await shot('4a-history-past');
 
     await page.getByRole('link', { name: 'Routines' }).click();
     await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();

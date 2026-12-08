@@ -53,8 +53,10 @@ test('tick a routine, set one aside, and see it in history', async ({ page }) =>
   await expect(evening.getByRole('checkbox', { name: 'Tidy up' })).toBeVisible();
 
   await page.getByRole('link', { name: 'History' }).click();
+  // Each habit has had one day, today, and it's done.
   const history = page.getByRole('article', { name: 'Morning' });
-  await expect(history.getByRole('img', { name: /: 5 of 5 done$/ })).toHaveCount(1);
+  await expect(history.getByRole('img', { name: /: done 1 of 1 days$/ })).toHaveCount(5);
+  await expect(history.getByText('1 of 1')).toHaveCount(5);
 });
 
 test('tick something forgotten yesterday', async ({ page }) => {
@@ -74,7 +76,10 @@ test('tick something forgotten yesterday', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Back to today' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Next day' })).toBeDisabled();
   await page.getByRole('link', { name: 'History' }).click();
-  await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: /: 1 of 4 done$/ })).toHaveCount(1);
+  // Yesterday counts: done once, and the other evening items missed once.
+  const evening2 = page.getByRole('article', { name: 'Evening' });
+  await expect(evening2.getByRole('img', { name: 'Brush teeth: done 1 of 1 days' })).toBeVisible();
+  await expect(evening2.getByRole('img', { name: 'Tidy up: done 0 of 1 days' })).toBeVisible();
 });
 
 test('edit routines', async ({ page }) => {
@@ -162,8 +167,10 @@ test('a routine only on some days of the week', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
   await expect(page.getByText('Morning').first()).toBeVisible();
   await expect(page.getByText('Evening')).toHaveCount(0);
+  // In History, nothing was expected of the evening today; of the morning, it was.
   await page.getByRole('link', { name: 'History' }).click();
-  await expect(page.getByRole('article', { name: 'Evening' }).locator('.cell.today')).toHaveAttribute('aria-label', /not on this day of the week/);
+  await expect(page.getByRole('article', { name: 'Evening' }).locator(`.habit-day[data-day="${day}"]`).first()).toHaveClass(/^habit-day\s*$/);
+  await expect(page.getByRole('article', { name: 'Morning' }).locator(`.habit-day[data-day="${day}"]`).first()).toHaveClass(/missed/);
 });
 
 test('delete a routine, undo, then delete it for good', async ({ page }) => {
@@ -182,6 +189,52 @@ test('delete a routine, undo, then delete it for good', async ({ page }) => {
   await page.getByRole('link', { name: 'Routines' }).click();
   await expect(page.getByRole('article', { name: 'Morning' })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Evening' })).toHaveCount(0);
+});
+
+test('a deleted routine stays in History, as past habits', async ({ page }) => {
+  await signUp(page);
+  // Something done yesterday, so the evening has a day behind it.
+  await page.getByRole('button', { name: 'Previous day' }).click();
+  await page.getByRole('article', { name: 'Evening' }).getByText('Brush teeth').click();
+  await expect(page.getByRole('article', { name: 'Evening' }).getByLabel('1 of 4 done')).toBeVisible();
+  await page.getByRole('link', { name: 'Routines' }).click();
+  await (await openEditor(page, 'Evening')).getByRole('button', { name: 'Delete routine' }).click();
+  const deleted = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/routines/'));
+  await page.getByRole('link', { name: 'History' }).click();
+  expect((await deleted).status()).toBe(204);
+  await page.reload();
+
+  // Folded away until asked for, and no score: when, and for how long.
+  await expect(page.getByRole('article', { name: 'Evening' })).toHaveCount(0);
+  const past = page.getByRole('button', { name: 'Past habits' });
+  await expect(past).toHaveAttribute('aria-expanded', 'false');
+  await expect(past).toContainText('4');
+  await expect(page.getByText('Tidy up')).toHaveCount(0);
+  await past.click();
+  await expect(page.getByText('Tidy up')).toBeVisible();
+  await expect(page.getByText(/^Evening · .+ · 1 day$/).first()).toBeVisible();
+});
+
+test('move an item to another routine; History keeps it as one habit', async ({ page }) => {
+  await signUp(page);
+  const morning = await openRoutine(page, 'Morning');
+  await morning.getByText('Stretch').click();
+  await expect(morning.getByLabel('1 of 5 done')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Routines' }).click();
+  const editor = await openEditor(page, 'Morning');
+  await editor.getByLabel('Move Stretch to').selectOption({ label: 'Evening' });
+  await expect(editor.getByLabel('Item name')).toHaveCount(4);
+  const evening = await openEditor(page, 'Evening');
+  await expect.poll(() => itemNames(evening)).toEqual(['Tidy up', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away', 'Stretch']);
+
+  // Ticked today before it moved: still ticked, in the evening now.
+  await page.getByRole('link', { name: 'Today' }).click();
+  const eveningToday = await openRoutine(page, 'Evening');
+  await expect(eveningToday.getByRole('checkbox', { name: 'Stretch' })).toBeChecked();
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: 'Stretch: done 1 of 1 days' })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Morning' }).getByText('Stretch')).toHaveCount(0);
 });
 
 test('make a routine with its items', async ({ page }) => {
@@ -301,8 +354,7 @@ test('tabs opened before draw at once, and show changes made since', async ({ pa
 
   // History drew from what it had, then caught up with the tick.
   await page.getByRole('link', { name: 'History' }).click();
-  const calendar = page.getByRole('group', { name: 'Morning, last 5 weeks' });
-  await expect(calendar.locator('.cell.today')).toHaveAttribute('aria-label', /1 of 5 done/);
+  await expect(page.getByRole('article', { name: 'Morning' }).getByRole('img', { name: 'Make the bed: done 1 of 1 days' })).toBeVisible();
   expect(await page.evaluate(() => window.sawLoading)).toBe(false);
 });
 

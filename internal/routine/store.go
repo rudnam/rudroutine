@@ -140,7 +140,7 @@ func (s *Store) UpdateSettings(ctx context.Context, userID int64, zone string, d
 // them, each with its items in order.
 func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Routine, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, starts_at, nudge_at, weekdays FROM routines WHERE user_id = $1 ORDER BY starts_at, id`, userID)
+		`SELECT id, name, starts_at, nudge_at, weekdays FROM routines WHERE user_id = $1 AND archived_at IS NULL ORDER BY starts_at, id`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -221,13 +221,16 @@ func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, st
 // UpdateRoutine changes a routine; weekdays (a mask) only when it isn't nil.
 func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, nudge *int, weekdays *int) error {
 	return affected(s.db.ExecContext(ctx,
-		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = $5, weekdays = COALESCE($6, weekdays) WHERE id = $1 AND user_id = $2`,
+		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = $5, weekdays = COALESCE($6, weekdays)
+		 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`,
 		id, userID, name, startsAt, nudge, weekdays))
 }
 
-// DeleteRoutine deletes a routine with its items and history.
+// DeleteRoutine takes a routine away: it's archived, so it leaves Today and
+// Routines, and its items' days stay in History (as past habits).
 func (s *Store) DeleteRoutine(ctx context.Context, userID, id int64) error {
-	return affected(s.db.ExecContext(ctx, `DELETE FROM routines WHERE id = $1 AND user_id = $2`, id, userID))
+	return affected(s.db.ExecContext(ctx,
+		`UPDATE routines SET archived_at = now() WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`, id, userID))
 }
 
 // AddItem adds an item at the end of a routine.
@@ -236,7 +239,7 @@ func (s *Store) AddItem(ctx context.Context, userID, routineID int64, name strin
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO routine_items (routine_id, user_id, name, position)
 		 SELECT r.id, r.user_id, $3, COALESCE((SELECT max(position) + 1 FROM routine_items WHERE routine_id = r.id), 0)
-		 FROM routines r WHERE r.id = $1 AND r.user_id = $2
+		 FROM routines r WHERE r.id = $1 AND r.user_id = $2 AND r.archived_at IS NULL
 		 RETURNING id`, routineID, userID, name).Scan(&it.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return it, db.ErrNotFound
@@ -246,13 +249,13 @@ func (s *Store) AddItem(ctx context.Context, userID, routineID int64, name strin
 
 func (s *Store) RenameItem(ctx context.Context, userID, id int64, name string) error {
 	return affected(s.db.ExecContext(ctx,
-		`UPDATE routine_items SET name = $3 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`, id, userID, name))
+		`UPDATE routine_items SET name = $3 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`+liveRoutine, id, userID, name))
 }
 
 // ArchiveItem takes an item out of its routine. Past days keep it.
 func (s *Store) ArchiveItem(ctx context.Context, userID, id int64) error {
 	return affected(s.db.ExecContext(ctx,
-		`UPDATE routine_items SET archived_at = now() WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`, id, userID))
+		`UPDATE routine_items SET archived_at = now() WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`+liveRoutine, id, userID))
 }
 
 // ReorderItems puts a routine's items in the order of ids, which must be
@@ -265,7 +268,7 @@ func (s *Store) ReorderItems(ctx context.Context, userID, routineID int64, ids [
 	defer tx.Rollback()
 	var exists bool
 	if err := tx.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM routines WHERE id = $1 AND user_id = $2)`, routineID, userID).Scan(&exists); err != nil {
+		`SELECT EXISTS (SELECT 1 FROM routines WHERE id = $1 AND user_id = $2 AND archived_at IS NULL)`, routineID, userID).Scan(&exists); err != nil {
 		return err
 	}
 	if !exists {
@@ -304,6 +307,10 @@ func (s *Store) ReorderItems(ctx context.Context, userID, routineID int64, ids [
 	}
 	return tx.Commit()
 }
+
+// liveRoutine, after a condition on routine_items, keeps to items whose
+// routine isn't archived.
+const liveRoutine = ` AND routine_id IN (SELECT id FROM routines WHERE archived_at IS NULL)`
 
 // ErrItemsChanged means a reorder didn't name exactly the routine's items.
 var ErrItemsChanged = errors.New("the items have changed")
@@ -370,7 +377,7 @@ func (s *Store) Day(ctx context.Context, userID int64, st Settings, day time.Tim
 func (s *Store) SetCheck(ctx context.Context, userID, itemID int64, day time.Time, done bool) error {
 	var exists bool
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM routine_items WHERE id = $1 AND user_id = $2 AND archived_at IS NULL)`,
+		`SELECT EXISTS (SELECT 1 FROM routine_items WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`+liveRoutine+`)`,
 		itemID, userID).Scan(&exists); err != nil {
 		return err
 	}
@@ -406,7 +413,7 @@ func (s *Store) SetCheck(ctx context.Context, userID, itemID int64, day time.Tim
 func (s *Store) SetOff(ctx context.Context, userID, routineID int64, day time.Time, off bool) error {
 	var exists bool
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM routines WHERE id = $1 AND user_id = $2)`, routineID, userID).Scan(&exists); err != nil {
+		`SELECT EXISTS (SELECT 1 FROM routines WHERE id = $1 AND user_id = $2 AND archived_at IS NULL)`, routineID, userID).Scan(&exists); err != nil {
 		return err
 	}
 	if !exists {
@@ -475,20 +482,13 @@ type Missed struct {
 // History summarises the days from..to (inclusive). today is the user's
 // day now: it shows, but doesn't count as missed while it's still going.
 func (s *Store) History(ctx context.Context, userID int64, st Settings, from, to, today time.Time) (History, error) {
-	// History starts the day the user started, or on the first day they
-	// ticked something, if that's earlier (a day changed afterwards).
-	start := st.since
-	var first sql.NullString
-	if err := s.db.QueryRowContext(ctx,
-		`SELECT to_char(min(day), 'YYYY-MM-DD') FROM (
-		   SELECT day FROM routine_checks WHERE user_id = $1
-		   UNION ALL SELECT day FROM routine_days_off WHERE user_id = $1) d`, userID).Scan(&first); err != nil {
+	start, err := s.historyStart(ctx, userID, st)
+	if err != nil {
 		return History{}, err
 	}
-	if first.Valid {
-		if d, err := time.Parse(dayLayout, first.String); err == nil && d.Before(start) {
-			start = d
-		}
+	changes, err := s.weekdayChanges(ctx, userID)
+	if err != nil {
+		return History{}, err
 	}
 	if from.Before(start) {
 		from = start
@@ -562,7 +562,7 @@ func (s *Store) History(ctx context.Context, userID int64, st Settings, from, to
 		for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
 			ds := d.Format(dayLayout)
 			res := DayResult{Day: ds, Off: off[key{r.ID, ds}]}
-			if !r.onDay(d) {
+			if maskOn(r.weekdays, changes[r.ID], d)&weekdayBit(d) == 0 {
 				res.Off, res.Rest = true, true
 			}
 			for _, it := range items {

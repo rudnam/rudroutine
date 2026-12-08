@@ -15,7 +15,7 @@ function prefetchOtherTabs(demo?: boolean) {
   const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
   idle(() => {
     const ignore = () => {};
-    api.history().catch(ignore);
+    api.habits().catch(ignore);
     api.routines().catch(ignore);
     api.settings().catch(ignore);
     if (!demo) api.mcpTokens().catch(ignore);

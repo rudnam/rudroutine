@@ -6,13 +6,14 @@ import (
 )
 
 type syncRoutineJSON struct {
-	UID       string    `json:"uid"`
-	Name      string    `json:"name"`
-	StartsAt  string    `json:"starts_at"`
-	NudgeAt   *string   `json:"nudge_at"`
-	Weekdays  []int     `json:"weekdays"`
-	CreatedAt time.Time `json:"created_at"`
-	ChangedAt time.Time `json:"changed_at"`
+	UID        string     `json:"uid"`
+	Name       string     `json:"name"`
+	StartsAt   string     `json:"starts_at"`
+	NudgeAt    *string    `json:"nudge_at"`
+	Weekdays   []int      `json:"weekdays"`
+	CreatedAt  time.Time  `json:"created_at"`
+	ChangedAt  time.Time  `json:"changed_at"`
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 }
 
 type syncItemJSON struct {
