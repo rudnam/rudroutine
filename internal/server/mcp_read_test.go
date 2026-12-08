@@ -51,11 +51,15 @@ func TestMCPReadOnly(t *testing.T) {
 	for _, tl := range out["result"].(map[string]any)["tools"].([]any) {
 		names[tl.(map[string]any)["name"].(string)] = true
 	}
-	if !names["get_today"] || !names["get_history"] || names["set_items_done"] || names["remove_item"] {
+	if !names["get_today"] || !names["get_history"] || names["set_items_done"] || names["remove_item"] || names["reorder_items"] {
 		t.Errorf("read-only tools: %v", names)
 	}
 	if _, msg := tool(t, ts.URL, access, "set_items_done", map[string]any{"item_ids": []int64{item.ID}}); !strings.Contains(msg, "read-only") {
 		t.Errorf("write through a read-only token: %q", msg)
+	}
+	r := today(t, alice).Routines[0]
+	if _, msg := tool(t, ts.URL, access, "reorder_items", map[string]any{"routine_id": r.ID, "item_ids": []int64{r.Items[1].ID, r.Items[0].ID, r.Items[2].ID}}); !strings.Contains(msg, "read-only") {
+		t.Errorf("reorder through a read-only token: %q", msg)
 	}
 	if today(t, alice).Routines[0].Items[0].Done {
 		t.Fatal("the read-only token ticked an item")
