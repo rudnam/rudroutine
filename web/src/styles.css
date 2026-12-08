@@ -434,3 +434,4 @@ html:not([data-nav='forward'], [data-nav='back']) { --nav-rise: 8px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.copy-field { align-items: stretch; }

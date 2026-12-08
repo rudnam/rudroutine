@@ -170,6 +170,11 @@ export const ja = {
   // Today, after the redesign
   'Next day': '次の日',
   'From {time}': '{time}から',
+  // Settings › Claude: copy buttons
+  Copy: 'コピー',
+  Copied: 'コピーしました',
+  'Copy address': 'アドレスをコピー',
+  'Copy token': 'トークンをコピー',
 } as const;
 
 // The server's messages, which are written in English (internal/, the

@@ -1,13 +1,47 @@
 // Claude: connections that let an MCP client (the Claude app, Claude
 // Desktop, Claude Code) reach your routines, to see how they're going and
 // tick items. As in RudWallet's Settings → Claude.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, cached, errorMessage, type MCPToken } from '../../api';
 import { t } from '../../i18n';
 import { locale } from '../../language';
 
 /** Where MCP clients connect: this site. */
 const mcpURL = `${location.origin}/mcp`;
+
+/** An address or token shown in full, with a button that copies it. */
+function CopyField({ value, label, testId }: { value: string; label: string; testId: string }) {
+  const [copied, setCopied] = useState(false);
+  const code = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      // No clipboard (an insecure page, or permission refused): select it
+      // so a long-press or Ctrl+C copies it instead.
+      if (code.current) getSelection()?.selectAllChildren(code.current);
+    }
+  }
+
+  return (
+    <div className="row copy-field">
+      <code ref={code} className="address grow" data-testid={testId}>
+        {value}
+      </code>
+      <button type="button" className="secondary" onClick={copy} aria-label={copied ? t('Copied') : label}>
+        {copied ? t('Copied') : t('Copy')}
+      </button>
+    </div>
+  );
+}
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 
@@ -51,15 +85,11 @@ export function ClaudeSettings({ demo }: { demo?: boolean }) {
       ) : (
         <>
           <p className="hint-text">{t('In the Claude app: Settings › Connectors › Add custom connector, paste this address, then allow it here.')}</p>
-          <code className="address" data-testid="mcp-url">
-            {mcpURL}
-          </code>
+          <CopyField value={mcpURL} label={t('Copy address')} testId="mcp-url" />
           {fresh?.token && (
             <div className="notice stack" role="status">
               <strong>{t("Copy this token now. It won't be shown again.")}</strong>
-              <code className="address" data-testid="mcp-token">
-                {fresh.token}
-              </code>
+              <CopyField value={fresh.token} label={t('Copy token')} testId="mcp-token" />
               <span className="muted hint-text">
                 Claude Code: <code>claude mcp add --transport http routine {mcpURL} --header "Authorization: Bearer …"</code>
               </span>
