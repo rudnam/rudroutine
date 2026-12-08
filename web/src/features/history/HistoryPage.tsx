@@ -1,100 +1,97 @@
-// History: the last five weeks of each routine as a calendar, and the items
-// left undone most often. No streaks: what's useful is what to change.
+// History: each habit (an item, followed if it moved to another routine) as
+// a line of its last five weeks, and the habits taken out, folded away at
+// the end. Two marks only: done, and not done. A day nothing was expected
+// (before the habit began, a day off, "not today") is empty, and past days
+// show as they were, whatever changed since. No streaks, no scores for what
+// was dropped: what's useful is what to change.
 import { useEffect, useState } from 'react';
-import { api, cached, errorMessage, type DayResult, type History } from '../../api';
-import { t } from '../../i18n';
-import { formatDay, shiftDay, weekday, weekdayNames } from '../../days';
+import { api, cached, errorMessage, type HabitDay, type Habits } from '../../api';
+import { Icon } from '../../components/Icon';
+import { t, tn } from '../../i18n';
+import { formatDays, shiftDay, weekday } from '../../days';
 
 const WEEKS = 5;
 
 export function HistoryPage() {
-  const [history, setHistory] = useState<History | null>(() => cached.history(WEEKS * 7));
+  const [habits, setHabits] = useState<Habits | null>(() => cached.habits(WEEKS * 7));
   const [error, setError] = useState('');
+  const [pastOpen, setPastOpen] = useState(false);
 
   useEffect(() => {
-    api.history(WEEKS * 7).then(setHistory, (err) => setError(errorMessage(err)));
+    api.habits(WEEKS * 7).then(setHabits, (err) => setError(errorMessage(err)));
   }, []);
 
-  if (!history) {
+  if (!habits) {
     return error ? <p role="alert" className="error">{error}</p> : <p className="muted">{t('Loading…')}</p>;
   }
 
-  // Calendar rows run Monday to Sunday and end with the week of today.
-  const lastSunday = shiftDay(history.to, 6 - weekday(history.to));
-  const first = shiftDay(lastSunday, -(WEEKS * 7 - 1));
-  const calendar = Array.from({ length: WEEKS * 7 }, (_, i) => shiftDay(first, i));
-  const names = weekdayNames();
+  // Five weeks, Monday to Sunday, ending with this week; days after today are empty.
+  const first = shiftDay(habits.to, -weekday(habits.to) - (WEEKS - 1) * 7);
+  const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => shiftDay(first, w * 7 + d)));
+  const offset = (day: string) => Math.round((Date.parse(day) - Date.parse(habits.from)) / 86_400_000);
 
   return (
     <section className="stack">
       <h1>{t('History')}</h1>
-      {history.routines.length === 0 && <p className="muted">{t('No routines yet.')}</p>}
-      {history.routines.map((r) => {
-        const byDay = new Map(r.days.map((d) => [d.day, d]));
-        const past = r.days.filter((d) => d.day < history.to && !d.off && d.total > 0);
-        const kept = past.filter((d) => d.done === d.total).length;
-        return (
-          <article key={r.id} className="card stack history" aria-label={r.name}>
-            <header className="row">
-              <h2 className="grow">{r.name}</h2>
-              {past.length > 0 && (
-                <span className="muted">{t('All done {kept} of {days} days', { kept, days: past.length })}</span>
-              )}
-            </header>
-            <div className="calendar" role="group" aria-label={t('{routine}, last {weeks} weeks', { routine: r.name, weeks: WEEKS })}>
-              {names.map((n, i) => (
-                <span key={i} className="weekday" aria-hidden="true">
-                  {n}
-                </span>
-              ))}
-              {calendar.map((day) => (
-                <Cell key={day} day={day} result={byDay.get(day)} today={day === history.to} future={day > history.to} />
-              ))}
-            </div>
-            <p className="legend muted" aria-hidden="true">
-              <span className="cell all" /> {t('all')} <span className="cell some" /> {t('some')}{' '}
-              <span className="cell none" /> {t('none')} <span className="cell off" /> {t('not today')}
-              {r.days.some((d) => d.rest) && (
-                <>
-                  {' '}
-                  <span className="cell rest" /> {t('day off')}
-                </>
-              )}
-            </p>
-            {r.most_missed.length > 0 && (
-              <div>
-                <h3>{t('Missed most')}</h3>
-                <ul className="missed">
-                  {r.most_missed.map((m) => (
-                    <li key={m.item_id} className="row">
-                      <span className="grow">{m.name}</span>
-                      <span className="muted">{t('{missed} of {days} days', { missed: m.missed, days: m.of })}</span>
-                    </li>
+      {habits.routines.length === 0 && habits.past.length === 0 && <p className="muted">{t('No routines yet.')}</p>}
+      {habits.routines.map((r) => (
+        <article key={r.id} className="card stack" aria-label={r.name}>
+          <h2>{r.name}</h2>
+          <ul className="habits">
+            {r.habits.map((h) => (
+              <li key={h.id} className="habit">
+                <div className="habit-head">
+                  <span className="grow">{h.name}</span>
+                  {h.of > 0 && <span className="habit-count">{t('{done} of {days}', { done: h.done, days: h.of })}</span>}
+                </div>
+                <div className="habit-days" role="img" aria-label={t('{habit}: done {done} of {days} days', { habit: h.name, done: h.done, days: h.of })}>
+                  {weeks.map((days, w) => (
+                    <span key={w} className="habit-week">
+                      {days.map((day) => (
+                        <Dot key={day} day={day} state={h.days[offset(day)] ?? ''} />
+                      ))}
+                    </span>
                   ))}
-                </ul>
-              </div>
-            )}
-          </article>
-        );
-      })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+      {habits.past.length > 0 && (
+        <div className={`others past-habits${pastOpen ? ' open' : ''}`}>
+          <button type="button" className="folded" aria-expanded={pastOpen} onClick={() => setPastOpen(!pastOpen)}>
+            <span className="grow routine-name">{t('Past habits')}</span>
+            <span className="count">{habits.past.length}</span>
+            <Icon name="chevron" />
+          </button>
+          {pastOpen && (
+            <ul>
+              {habits.past.map((p) => (
+                <li key={p.id}>
+                  <span className="block">{p.name}</span>
+                  <span className="muted small block">
+                    {[p.routine, formatDays(p.from, p.to), duration(p.days)].filter(Boolean).join(' · ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-function Cell({ day, result, today, future }: { day: string; result?: DayResult; today: boolean; future: boolean }) {
-  let kind = future ? 'future' : 'empty';
-  let label = formatDay(day);
-  if (result && !future) {
-    if (result.rest) {
-      kind = 'rest';
-      label += `: ${t('not on this day of the week')}`;
-    } else if (result.off) {
-      kind = 'off';
-      label += `: ${t('not today')}`;
-    } else if (result.total > 0) {
-      kind = result.done === result.total ? 'all' : result.done > 0 ? 'some' : 'none';
-      label += `: ${t('{done} of {total} done', { done: result.done, total: result.total })}`;
-    }
-  }
-  return <span className={`cell ${kind}${today ? ' today' : ''}`} role="img" aria-label={label} title={label} />;
+function Dot({ day, state }: { day: string; state: HabitDay }) {
+  // Today not done yet looks like a day not done: it isn't counted until it's done.
+  const kind = state === 'done' ? 'done' : state === 'missed' || state === 'today' ? 'missed' : '';
+  return <span className={`habit-day ${kind}`} data-day={day} />;
+}
+
+/** How long a habit lasted: days, then weeks, then months. */
+function duration(days: number): string {
+  if (days < 14) return tn(days, '{n} day', '{n} days');
+  if (days < 60) return tn(Math.round(days / 7), '{n} week', '{n} weeks');
+  return tn(Math.round(days / 30), '{n} month', '{n} months');
 }

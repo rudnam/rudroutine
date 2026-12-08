@@ -57,26 +57,30 @@ export interface Today {
   time_zone: string;
 }
 
-export interface DayResult {
-  day: string;
-  done: number;
-  total: number;
-  off: boolean;
-  /** A day of the week the routine isn't on (off is true too). */
-  rest?: boolean;
-}
+/** A day of a habit: done, expected and not done, today and not done yet, or nothing expected. */
+export type HabitDay = 'done' | 'missed' | 'today' | '';
 
-export interface History {
+/** History by habit (GET /api/habits): each item, followed across the routines it moved between. */
+export interface Habits {
   from: string;
   to: string;
+  /** The current routines in the day's order, each with its current habits. */
   routines: {
     id: number;
     name: string;
-    /** Oldest first, from the day the user started (or from). */
-    days: DayResult[];
-    /** Left undone most often, on past days not set aside; at most three. */
-    most_missed: { item_id: number; name: string; missed: number; of: number }[];
+    habits: {
+      /** The item it is now. */
+      id: number;
+      name: string;
+      /** One per day from `from` to `to`. */
+      days: HabitDay[];
+      /** Done on `done` of `of` days (today counts once it's done). */
+      done: number;
+      of: number;
+    }[];
   }[];
+  /** Habits taken out (or whose routine was deleted) in the last year, the latest first. */
+  past: { id: number; name: string; routine: string; from: string; to: string; days: number }[];
 }
 
 export interface Settings {
@@ -199,7 +203,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 
 const paths = {
   today: (day?: string) => (day ? `/api/today?day=${day}` : '/api/today'),
-  history: (days = 35) => `/api/history?days=${days}`,
+  habits: (days = 35) => `/api/habits?days=${days}`,
   routines: () => '/api/routines',
   settings: () => '/api/settings',
   mcpTokens: () => '/api/mcp/tokens',
@@ -208,7 +212,7 @@ const paths = {
 /** The last answer the server gave, if any, to draw before the fresh one arrives. */
 export const cached = {
   today: (day?: string) => (answers.get(paths.today(day)) as Today | undefined) ?? null,
-  history: (days?: number) => (answers.get(paths.history(days)) as History | undefined) ?? null,
+  habits: (days?: number) => (answers.get(paths.habits(days)) as Habits | undefined) ?? null,
   routines: () => (answers.get(paths.routines()) as Routine[] | undefined) ?? null,
   settings: () => (answers.get(paths.settings()) as Settings | undefined) ?? null,
   mcpTokens: () => (answers.get(paths.mcpTokens()) as MCPToken[] | undefined) ?? null,
@@ -236,7 +240,7 @@ export const api = {
     request<void>('PUT', '/api/checks', { item_id: itemId, day, done }),
   setOff: (routineId: number, day: string, off: boolean) =>
     request<void>('PUT', '/api/days-off', { routine_id: routineId, day, off }),
-  history: (days = 35) => request<History>('GET', paths.history(days)),
+  habits: (days = 35) => request<Habits>('GET', paths.habits(days)),
 
   routines: () => request<Routine[]>('GET', paths.routines()),
   createRoutine: (r: NewRoutineInput) => request<Routine>('POST', '/api/routines', r),
@@ -247,6 +251,8 @@ export const api = {
     request<void>('PUT', `/api/routines/${routineId}/order`, { item_ids: itemIds }),
   renameItem: (id: number, name: string) => request<void>('PUT', `/api/items/${id}`, { name }),
   removeItem: (id: number) => request<void>('DELETE', `/api/items/${id}`),
+  /** Moves an item to the end of another routine; History keeps it as one habit. Answers with the item there. */
+  moveItem: (id: number, routineId: number) => request<Item>('POST', `/api/items/${id}/move`, { routine_id: routineId }),
 
   settings: () => request<Settings>('GET', paths.settings()),
   updateSettings: (s: Settings) => request<Settings>('PUT', '/api/settings', s),

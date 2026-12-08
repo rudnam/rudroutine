@@ -6,7 +6,7 @@ import com.rudnam.routine.core.common.Dispatcher
 import com.rudnam.routine.core.common.RoutineDispatchers
 import com.rudnam.routine.core.data.local.DayClock
 import com.rudnam.routine.core.data.local.dayView
-import com.rudnam.routine.core.data.local.history
+import com.rudnam.routine.core.data.local.habits
 import com.rudnam.routine.core.data.local.minutes
 import com.rudnam.routine.core.data.local.routineList
 import com.rudnam.routine.core.data.local.weekdayMask
@@ -19,9 +19,10 @@ import com.rudnam.routine.core.database.model.DayOffEntity
 import com.rudnam.routine.core.database.model.DeletedRoutineEntity
 import com.rudnam.routine.core.database.model.ItemEntity
 import com.rudnam.routine.core.database.model.RoutineEntity
+import com.rudnam.routine.core.database.model.WeekdayChangeEntity
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.EveryDay
-import com.rudnam.routine.core.model.History
+import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.model.Today
 import kotlinx.coroutines.CoroutineDispatcher
@@ -69,13 +70,14 @@ interface RoutineRepository {
     /** Syncs with the server: sends what's waiting and takes in what changed there. */
     suspend fun sendPending(): SyncResult
 
-    suspend fun history(days: Int = 35): Fetched<History>
+    /** History by habit, from the last [days] days (as GET /api/habits). */
+    suspend fun history(days: Int = 35): Fetched<Habits>
 
     /**
      * What was last worked out, so a page opened again draws at once and then
      * refreshes, instead of showing a spinner. Null at first; gone when signed out.
      */
-    val lastHistory: History? get() = null
+    val lastHistory: Habits? get() = null
 
     val lastRoutines: List<Routine>? get() = null
 
@@ -135,12 +137,12 @@ internal class LocalRoutineRepository @Inject constructor(
     private val _today = MutableStateFlow<Today?>(null)
     override val today: StateFlow<Today?> = _today.asStateFlow()
 
-    @Volatile private var keptHistory: History? = null
+    @Volatile private var keptHistory: Habits? = null
     @Volatile private var routineList: List<Routine>? = null
     @Volatile private var daySettings: DaySettings? = null
     private val pastDays = ConcurrentHashMap<LocalDate, Today>()
 
-    override val lastHistory: History? get() = keptHistory
+    override val lastHistory: Habits? get() = keptHistory
     override val lastRoutines: List<Routine>? get() = routineList
     override val lastSettings: DaySettings? get() = daySettings
 
@@ -208,12 +210,12 @@ internal class LocalRoutineRepository @Inject constructor(
         null
     }.also { if (it == ChangeResult.Saved) pastDays.remove(day) }
 
-    override suspend fun history(days: Int): Fetched<History> = local { c ->
+    override suspend fun history(days: Int): Fetched<Habits> = local { c ->
         val today = c.dayOf(clock.millis())
         val from = today.minusDays((days - 1).toLong())
         val (f, t) = from.toString() to today.toString()
-        history(
-            c, dao.routines(), dao.items(), dao.checks(f, t), dao.daysOff(f, t),
+        habits(
+            c, dao.allRoutines(), dao.items(), dao.checks(f, t), dao.daysOff(f, t), dao.weekdayChanges(),
             dao.firstDay()?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, from, today, today,
         ).also { keptHistory = it }
     }
@@ -236,14 +238,20 @@ internal class LocalRoutineRepository @Inject constructor(
         val r = dao.routine(id) ?: return@change NO_ROUTINE
         val clean = cleanName(name) ?: return@change BAD_NAME
         val mask = weekdayMask(weekdays).takeIf { it != 0 } ?: return@change NO_DAYS
-        dao.upsertRoutine(r.copy(name = clean, startsAt = minutes(startsAt), nudgeAt = nudgeAt?.let(::minutes), weekdays = mask, changedAt = stamp(), dirty = true))
+        val now = stamp()
+        if (mask != r.weekdays) {
+            // From today on: the days before keep the days it had (the server keeps the same).
+            dayClock()?.let { c -> dao.addWeekdayChange(WeekdayChangeEntity(id, c.dayOf(now).toString(), r.weekdays)) }
+        }
+        dao.upsertRoutine(r.copy(name = clean, startsAt = minutes(startsAt), nudgeAt = nudgeAt?.let(::minutes), weekdays = mask, changedAt = now, dirty = true))
         null
     }
 
     override suspend fun deleteRoutine(id: Long) = change {
         val r = dao.routine(id) ?: return@change NO_ROUTINE
+        // Archived, not deleted: its items' days stay in History. The server is told as of a deletion, and archives it too.
         dao.addDeleted(DeletedRoutineEntity(r.uid))
-        dao.deleteRoutine(id) // its items and days go with it
+        dao.upsertRoutine(r.copy(archivedAt = stamp()))
         null
     }
 

@@ -19,8 +19,8 @@ class HistoryScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun shot(name: String, dark: Boolean = false) {
-        compose.setContent { RoutineTheme(darkTheme = dark) { HistoryScreen(HistoryUiState.Ready(Sample.history)) } }
+    private fun shot(name: String, dark: Boolean = false, pastOpen: Boolean = false) {
+        compose.setContent { RoutineTheme(darkTheme = dark) { HistoryScreen(HistoryUiState.Ready(Sample.history), pastOpenAtFirst = pastOpen) } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/history-$name.png")
     }
 
@@ -29,4 +29,7 @@ class HistoryScreenshotTest {
 
     @Test
     fun dark() = shot("weeks-dark", dark = true)
+
+    @Test
+    fun past() = shot("past", pastOpen = true)
 }

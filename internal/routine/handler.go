@@ -39,6 +39,7 @@ func (h *Handler) Register(mux *http.ServeMux, requireUser func(http.Handler) ht
 	handle("PUT /api/checks", h.check)
 	handle("PUT /api/days-off", h.dayOff)
 	handle("GET /api/history", h.history)
+	handle("GET /api/habits", h.habits)
 	handle("GET /api/routines", h.routines)
 	handle("POST /api/routines", h.createRoutine)
 	handle("PUT /api/routines/{id}", h.updateRoutine)
@@ -47,6 +48,7 @@ func (h *Handler) Register(mux *http.ServeMux, requireUser func(http.Handler) ht
 	handle("PUT /api/routines/{id}/order", h.reorder)
 	handle("PUT /api/items/{id}", h.renameItem)
 	handle("DELETE /api/items/{id}", h.archiveItem)
+	handle("POST /api/items/{id}/move", h.moveItem)
 	handle("GET /api/settings", h.settings)
 	handle("PUT /api/settings", h.updateSettings)
 	handle("POST /api/sync", h.sync)
@@ -209,15 +211,9 @@ func (h *Handler) dayOrToday(st Settings, s string) (time.Time, error) {
 // ---------- History ----------
 
 func (h *Handler) history(w http.ResponseWriter, r *http.Request) error {
-	st, err := h.settingsFor(r)
+	st, days, err := h.historyDays(r)
 	if err != nil {
 		return err
-	}
-	days := 35
-	if q := r.URL.Query().Get("days"); q != "" {
-		if days, err = strconv.Atoi(q); err != nil || days < 1 || days > MaxHistory {
-			return httpx.Errorf(http.StatusBadRequest, "days must be 1 to %d", MaxHistory)
-		}
 	}
 	today := st.dayOf(h.now())
 	hist, err := h.store.History(r.Context(), account.UserFrom(r).ID, st, today.AddDate(0, 0, 1-days), today, today)
@@ -226,6 +222,36 @@ func (h *Handler) history(w http.ResponseWriter, r *http.Request) error {
 	}
 	httpx.WriteJSON(w, http.StatusOK, hist)
 	return nil
+}
+
+// habits is History by habit (habits.go).
+func (h *Handler) habits(w http.ResponseWriter, r *http.Request) error {
+	st, days, err := h.historyDays(r)
+	if err != nil {
+		return err
+	}
+	today := st.dayOf(h.now())
+	out, err := h.store.Habits(r.Context(), account.UserFrom(r).ID, st, today.AddDate(0, 0, 1-days), today, today)
+	if err != nil {
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// historyDays reads ?days= (35 by default), with the user's settings.
+func (h *Handler) historyDays(r *http.Request) (Settings, int, error) {
+	st, err := h.settingsFor(r)
+	if err != nil {
+		return st, 0, err
+	}
+	days := 35
+	if q := r.URL.Query().Get("days"); q != "" {
+		if days, err = strconv.Atoi(q); err != nil || days < 1 || days > MaxHistory {
+			return st, 0, httpx.Errorf(http.StatusBadRequest, "days must be 1 to %d", MaxHistory)
+		}
+	}
+	return st, days, nil
 }
 
 // ---------- Routines and items ----------
@@ -423,6 +449,36 @@ func (h *Handler) archiveItem(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return noContent(w, h.store.ArchiveItem(r.Context(), account.UserFrom(r).ID, id), "no such item")
+}
+
+// moveItem moves an item to another routine, at its end; History keeps it
+// as one habit. It answers with the item there (a new id).
+func (h *Handler) moveItem(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r, "no such item")
+	if err != nil {
+		return err
+	}
+	var in struct {
+		RoutineID int64 `json:"routine_id"`
+	}
+	if err := httpx.ReadJSON(w, r, httpx.MaxBody, &in); err != nil {
+		return err
+	}
+	st, err := h.settingsFor(r)
+	if err != nil {
+		return err
+	}
+	it, err := h.store.MoveItem(r.Context(), account.UserFrom(r).ID, id, in.RoutineID, st.dayOf(h.now()))
+	switch {
+	case errors.Is(err, db.ErrNotFound):
+		return httpx.Errorf(http.StatusNotFound, "no such item")
+	case errors.Is(err, ErrNoSuchRoutine):
+		return httpx.Errorf(http.StatusBadRequest, "no such routine")
+	case err != nil:
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusOK, it)
+	return nil
 }
 
 // ---------- Settings ----------

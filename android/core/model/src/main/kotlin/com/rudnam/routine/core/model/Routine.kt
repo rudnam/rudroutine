@@ -102,16 +102,27 @@ data class Today(
     private fun minutes(t: LocalTime) = t.hour * 60 + t.minute
 }
 
-/** A day in a routine's history; [rest] is a day of the week it isn't on ([off] is true then too). */
-data class DayResult(val day: LocalDate, val done: Int, val total: Int, val off: Boolean, val rest: Boolean = false) {
-    val all: Boolean get() = total > 0 && done == total
-}
+/** A day of a habit: done, expected and not done, today and not done yet, or nothing expected. */
+enum class HabitDay { Done, Missed, Today, None }
 
-data class Missed(val itemId: Long, val name: String, val missed: Int, val of: Int)
+/**
+ * A habit: an item, followed across the routines it moved between ([id] is
+ * the item it is now). [days] run from [Habits.from] to [Habits.to]; it was
+ * done on [done] of [of] days (today counts once it's done).
+ */
+data class Habit(val id: Long, val name: String, val days: List<HabitDay>, val done: Int, val of: Int)
 
-data class RoutineHistory(val id: Long, val name: String, val days: List<DayResult>, val mostMissed: List<Missed>)
+data class HabitRoutine(val id: Long, val name: String, val habits: List<Habit>)
 
-data class History(val from: LocalDate, val to: LocalDate, val routines: List<RoutineHistory>)
+/** A habit taken out of its routine, or whose routine was deleted: its first and last days, and how many. */
+data class PastHabit(val id: Long, val name: String, val routine: String, val from: LocalDate, val to: LocalDate, val days: Int)
+
+/**
+ * History by habit, as the server's (GET /api/habits): the current routines
+ * in the day's order with their habits, and the habits taken out in the last
+ * year, the latest first. Past days show as they were, whatever changed since.
+ */
+data class Habits(val from: LocalDate, val to: LocalDate, val routines: List<HabitRoutine>, val past: List<PastHabit>)
 
 /**
  * An app (Claude, Claude Code, …) connected to the account over MCP: set up

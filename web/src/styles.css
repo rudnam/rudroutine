@@ -265,23 +265,25 @@ button.folded:hover { background: var(--sunken); }
 .empty { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .empty p { margin: 0 0 8px; }
 
-/* History */
-.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 380px; }
-.weekday { text-align: center; font-size: 0.75rem; color: var(--muted); }
-.cell { display: inline-block; aspect-ratio: 1; border-radius: 8px; background: var(--sunken); }
-.legend .cell { width: 12px; height: 12px; vertical-align: -1px; border-radius: 4px; margin-left: 10px; }
-.legend .cell:first-child { margin-left: 0; }
-.cell.all { background: var(--done); }
-.cell.some { background: var(--done-soft); }
-.cell.none { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--border); }
-.cell.off { background: repeating-linear-gradient(45deg, var(--sunken), var(--sunken) 3px, var(--border) 3px, var(--border) 5px); }
-.cell.empty { background: var(--sunken); opacity: 0.5; }
-.cell.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.45; }
-.cell.future { background: transparent; box-shadow: inset 0 0 0 1px var(--border); opacity: 0.6; }
-.cell.today { outline: 2px solid var(--text); outline-offset: 1px; }
-.legend { margin: 0; font-size: 0.75rem; }
-.missed { list-style: none; margin: 0; padding: 0; }
-.missed li { padding: 8px 0; border-top: 1px solid var(--border); }
+/* History: a line per habit, five weeks of dots. Two marks only (done, and
+   not done); a day nothing was expected is empty. */
+.habits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.habit { display: flex; flex-direction: column; gap: 7px; }
+.habit-head { display: flex; align-items: baseline; gap: 12px; }
+.habit-head .grow { font-weight: 500; }
+.habit-count { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Five weeks across the card, as on Android; days before the habit began are blank. */
+.habit-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.habit-week { display: grid; grid-template-columns: repeat(7, minmax(0, 9px)); justify-content: space-between; }
+.habit-day { aspect-ratio: 1; border-radius: 50%; }
+.habit-day.done { background: var(--done); }
+.habit-day.missed { background: var(--sunken); }
+/* Past habits: folded at the end, like Today's other routines. */
+.past-habits .folded .icon { color: var(--muted); transition: transform 0.2s var(--ease-out); }
+.past-habits.open .folded .icon { transform: rotate(180deg); }
+.past-habits ul { list-style: none; margin: 0; padding: 0 18px 6px; border-top: 1px solid var(--border); }
+.past-habits li { padding: 11px 0; }
+.past-habits li + li { border-top: 1px solid var(--border); }
 
 /* Routines */
 .title-input { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; background: none; padding: 4px 8px; margin: -4px -8px; }
@@ -305,6 +307,15 @@ input.plain { background: none; padding: 8px 6px; }
   box-shadow: var(--shadow);
 }
 .edit-items li.dragging + li { border-top-color: var(--border); }
+/* Move to another routine: an arrow over the device's own list of routines. */
+.edit-items .move {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex: none;
+  border-radius: 50%; color: var(--muted);
+}
+.edit-items .move:hover { background: var(--hover); }
+.edit-items .move .icon { width: 18px; height: 18px; }
+.edit-items .move select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; padding: 0; }
+.edit-items .move:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* A routine on the Routines page: a row saying what it is, which opens
    into its editor. */

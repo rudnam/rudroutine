@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="feature_history_kept">All done %1$d of %2$d days</string>
-    <string name="feature_history_missed_most">Missed most</string>
-    <string name="feature_history_missed_of">%1$d of %2$d days</string>
-    <string name="feature_history_done_of">%1$d of %2$d done</string>
-    <string name="feature_history_all">all</string>
-    <string name="feature_history_some">some</string>
-    <string name="feature_history_none">none</string>
-    <string name="feature_history_not_today">not today</string>
+    <string name="feature_history_done_of">%1$d of %2$d</string>
+    <string name="feature_history_habit">%1$s: done %2$d of %3$d days</string>
+    <string name="feature_history_past">Past habits</string>
+    <string name="feature_history_expanded">Open</string>
+    <string name="feature_history_collapsed">Folded</string>
+    <plurals name="feature_history_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="feature_history_weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="feature_history_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
     <string name="feature_history_empty">No routines yet.</string>
     <string name="feature_history_offline">Can’t reach the server. Try again in a moment.</string>
-    <string name="feature_history_rest">not on this day of the week</string>
-    <string name="feature_history_rest_legend">day off</string>
 </resources>

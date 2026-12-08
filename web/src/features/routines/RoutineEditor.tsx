@@ -49,6 +49,8 @@ export function RoutineEditor({
   onChange,
   onDelete,
   onRemoveItem,
+  others,
+  onMoveItem,
   justMade = false,
 }: {
   routine: Routine;
@@ -58,6 +60,9 @@ export function RoutineEditor({
   onChange: (r: Routine) => void;
   onDelete: () => void;
   onRemoveItem: (item: Item, index: number) => void;
+  /** The other routines, which an item can move to. */
+  others: { id: number; name: string }[];
+  onMoveItem: (item: Item, routineId: number) => void;
   justMade?: boolean;
 }) {
   const [newItem, setNewItem] = useState('');
@@ -179,6 +184,8 @@ export function RoutineEditor({
                   move(i, i + by);
                 }}
                 onRemove={() => onRemoveItem(it, i)}
+                moveTo={others}
+                onMove={(to) => onMoveItem(it, to)}
               />
             ))}
           </ol>
@@ -199,7 +206,8 @@ export function RoutineEditor({
 
 /**
  * An item in the editor: a handle to drag it (or move it with the arrow
- * keys), its name to edit in place, and a cross to take it out.
+ * keys), its name to edit in place, an arrow to move it to another routine
+ * (the device's own list of them), and a cross to take it out.
  */
 function ItemRow({
   id,
@@ -210,6 +218,8 @@ function ItemRow({
   onRename,
   onStep,
   onRemove,
+  moveTo,
+  onMove,
 }: {
   id: number;
   name: string;
@@ -219,6 +229,8 @@ function ItemRow({
   onRename: (name: string) => void;
   onStep: (by: -1 | 1) => void;
   onRemove: () => void;
+  moveTo: { id: number; name: string }[];
+  onMove: (routineId: number) => void;
 }) {
   const field = useNameField(name, onRename);
   return (
@@ -239,6 +251,21 @@ function ItemRow({
         <Icon name="grip" />
       </button>
       <input className="grow plain" aria-label={t('Item name')} maxLength={60} enterKeyHint="done" {...field} />
+      {moveTo.length > 0 && (
+        <label className="move" title={t('Move {item} to', { item: name })}>
+          <Icon name="move" />
+          <select aria-label={t('Move {item} to', { item: name })} value="" onChange={(e) => e.target.value && onMove(Number(e.target.value))}>
+            <option value="" disabled>
+              {t('Move to…')}
+            </option>
+            {moveTo.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <button type="button" className="icon-button" aria-label={t('Remove {item}', { item: name })} onClick={onRemove}>
         <Icon name="remove" />
       </button>

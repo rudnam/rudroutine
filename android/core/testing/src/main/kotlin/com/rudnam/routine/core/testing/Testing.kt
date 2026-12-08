@@ -5,14 +5,15 @@ import com.rudnam.routine.core.data.repository.Fetched
 import com.rudnam.routine.core.data.repository.RoutineRepository
 import com.rudnam.routine.core.data.repository.SyncResult
 import com.rudnam.routine.core.model.DayItem
-import com.rudnam.routine.core.model.DayResult
 import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.DaySettings
-import com.rudnam.routine.core.model.History
+import com.rudnam.routine.core.model.Habit
+import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitRoutine
+import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Item
-import com.rudnam.routine.core.model.Missed
+import com.rudnam.routine.core.model.PastHabit
 import com.rudnam.routine.core.model.Routine
-import com.rudnam.routine.core.model.RoutineHistory
 import com.rudnam.routine.core.model.Today
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,21 +56,46 @@ object Sample {
         },
     )
 
-    val history = History(
-        from = day.minusDays(34),
-        to = day,
-        routines = listOf(
-            RoutineHistory(
-                1, "Morning",
-                days = (0L..34L).map { back ->
-                    val d = day.minusDays(34 - back)
-                    DayResult(d, done = if (back % 7 == 3L) 3 else 5, total = 5, off = back == 20L)
-                },
-                mostMissed = listOf(Missed(13, "Stretch", 9, 30), Missed(14, "Tidy up a bit", 3, 30)),
+    /**
+     * Five weeks of habits: most done most days, stretching often skipped, one
+     * added a week and a half ago, and two taken out (one when its routine went).
+     */
+    val history: Habits = run {
+        val from = day.minusDays(34)
+        fun habit(id: Long, name: String, since: Int, rate: Int, doneToday: Boolean): Habit {
+            val days = (0..34).map { i ->
+                val back = 34 - i
+                when {
+                    back > since -> HabitDay.None
+                    back == 0 -> if (doneToday) HabitDay.Done else HabitDay.Today
+                    back == 20 -> HabitDay.None // set aside
+                    (i * 7 + id.toInt() * 3) % 10 < rate -> HabitDay.Done
+                    else -> HabitDay.Missed
+                }
+            }
+            return Habit(id, name, days, days.count { it == HabitDay.Done }, days.count { it == HabitDay.Done || it == HabitDay.Missed })
+        }
+        Habits(
+            from = from,
+            to = day,
+            routines = listOf(
+                HabitRoutine(
+                    1, "Morning",
+                    listOf(
+                        habit(11, "Toilet", 34, 9, true),
+                        habit(12, "Weigh in", 34, 8, true),
+                        habit(13, "Stretch", 34, 4, false),
+                        habit(14, "Tidy up a bit", 10, 7, false),
+                    ),
+                ),
+                HabitRoutine(2, "Evening", listOf(habit(21, "Shower", 34, 9, false), habit(22, "Brush teeth", 34, 8, false))),
             ),
-            RoutineHistory(2, "Evening", days = (0L..34L).map { DayResult(day.minusDays(34 - it), 2, 2, false) }, mostMissed = emptyList()),
-        ),
-    )
+            past = listOf(
+                PastHabit(15, "Cold shower", "Morning", day.minusDays(13), day.minusDays(8), 6),
+                PastHabit(31, "Meditate for 10 minutes", "Reading", day.minusDays(64), day.minusDays(37), 28),
+            ),
+        )
+    }
 }
 
 /** A repository with no server: it answers from [Sample] and remembers changes. */
@@ -84,7 +110,7 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
 
     override suspend fun refresh(): Fetched<Today> = _today.value?.let { Fetched.Done(it) } ?: Fetched.Offline
 
-    override var lastHistory: History? = null
+    override var lastHistory: Habits? = null
     override var lastRoutines: List<Routine>? = null
     override var lastSettings: DaySettings? = null
     private val pastDays = mutableMapOf<LocalDate, Today>()
@@ -113,7 +139,7 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
 
     override suspend fun sendPending() = SyncResult.Done
 
-    override suspend fun history(days: Int): Fetched<History> = Fetched.Done(Sample.history.also { lastHistory = it })
+    override suspend fun history(days: Int): Fetched<Habits> = Fetched.Done(Sample.history.also { lastHistory = it })
 
     override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList.also { lastRoutines = it })
 

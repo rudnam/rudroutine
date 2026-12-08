@@ -3,7 +3,6 @@ package com.rudnam.routine.core.network
 import com.rudnam.routine.core.network.model.NetworkConnection
 import com.rudnam.routine.core.network.model.NetworkAuthOptions
 import com.rudnam.routine.core.network.model.NetworkDeleteMe
-import com.rudnam.routine.core.network.model.NetworkHistory
 import com.rudnam.routine.core.network.model.NetworkItem
 import com.rudnam.routine.core.network.model.NetworkMe
 import com.rudnam.routine.core.network.model.NetworkRoutine
@@ -38,7 +37,6 @@ interface RoutineNetworkDataSource {
     suspend fun today(day: String? = null): NetworkToday
     suspend fun check(itemId: Long, day: String, done: Boolean)
     suspend fun setOff(routineId: Long, day: String, off: Boolean)
-    suspend fun history(days: Int): NetworkHistory
     suspend fun routines(): List<NetworkRoutine>
     suspend fun createRoutine(input: NetworkRoutineInput): NetworkRoutine
     suspend fun updateRoutine(id: Long, input: NetworkRoutineInput)

@@ -16,7 +16,7 @@ It also does what the website can't: the **Today widget** and the **reminders**.
 | `core:network` | The API (`RoutineNetworkDataSource`, Retrofit), signed in with a bearer token and `X-App-Client`; sends `X-Time-Zone`. |
 | `core:database` | The phone's routines (Room, `RoutineDatabase`): routines, items, ticks, days set aside and settings, each change marked `dirty` until the server has it. Schemas in `schemas/`: a new version adds a migration, never a destructive one, since unsynced changes live only here. |
 | `core:datastore` | The session token (sealed with an Android Keystore key) and preferences (the theme: Settings › Appearance). |
-| `core:data` | Repositories. `RoutineRepository` reads and writes the phone's database and works out a day and the history there (`local/Days.kt`, as the server does); `sync/Syncer.kt` syncs it with the server. |
+| `core:data` | Repositories. `RoutineRepository` reads and writes the phone's database and works out a day and the history by habit there (`local/Days.kt`, as the server does; deleted routines are kept, archived, for it); `sync/Syncer.kt` syncs it with the server. |
 | `core:designsystem`, `core:ui` | The look (from RudWallet, recoloured) and the server's messages in Japanese. |
 | `feature:signin`, `today`, `history`, `routines` | The pages (`routines` has the Settings tab too). |
 

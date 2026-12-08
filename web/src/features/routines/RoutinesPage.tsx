@@ -73,6 +73,15 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
     });
   }
 
+  /** Moves an item to the end of another routine (History keeps it as one habit). */
+  function moveItem(routine: Routine, item: Item, to: number) {
+    update(routine.id, (r) => ({ ...r, items: r.items.filter((x) => x.id !== item.id) }));
+    run(async () => {
+      const moved = await api.moveItem(item.id, to);
+      update(to, (r) => ({ ...r, items: [...r.items, moved] }));
+    });
+  }
+
   function deleteRoutine(routine: Routine) {
     setRoutines((prev) => prev?.filter((x) => x.id !== routine.id) ?? null);
     undo.offer({
@@ -114,6 +123,8 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
           onChange={(next) => update(r.id, () => next)}
           onDelete={() => deleteRoutine(r)}
           onRemoveItem={(item, index) => removeItem(r, item, index)}
+          others={routines.filter((x) => x.id !== r.id)}
+          onMoveItem={(item, to) => moveItem(r, item, to)}
           justMade={r.id === made}
         />
       ))}

@@ -3,15 +3,11 @@ package com.rudnam.routine.core.network.model
 import com.rudnam.routine.core.model.Connection
 import com.rudnam.routine.core.model.AuthOptions
 import com.rudnam.routine.core.model.DayItem
-import com.rudnam.routine.core.model.DayResult
 import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.DaySettings
-import com.rudnam.routine.core.model.History
 import com.rudnam.routine.core.model.Item
 import com.rudnam.routine.core.model.Me
-import com.rudnam.routine.core.model.Missed
 import com.rudnam.routine.core.model.Routine
-import com.rudnam.routine.core.model.RoutineHistory
 import com.rudnam.routine.core.model.Today
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -148,36 +144,6 @@ data class NetworkName(val name: String)
 data class NetworkOrder(@SerialName("item_ids") val itemIds: List<Long>)
 
 @Serializable
-data class NetworkDayResult(val day: String, val done: Int = 0, val total: Int = 0, val off: Boolean = false, val rest: Boolean = false)
-
-@Serializable
-data class NetworkMissed(@SerialName("item_id") val itemId: Long, val name: String, val missed: Int, val of: Int)
-
-@Serializable
-data class NetworkRoutineHistory(
-    val id: Long,
-    val name: String,
-    val days: List<NetworkDayResult> = emptyList(),
-    @SerialName("most_missed") val mostMissed: List<NetworkMissed> = emptyList(),
-)
-
-@Serializable
-data class NetworkHistory(val from: String, val to: String, val routines: List<NetworkRoutineHistory> = emptyList())
-
-fun NetworkHistory.asModel() = History(
-    from = LocalDate.parse(from),
-    to = LocalDate.parse(to),
-    routines = routines.map { r ->
-        RoutineHistory(
-            id = r.id,
-            name = r.name,
-            days = r.days.map { DayResult(LocalDate.parse(it.day), it.done, it.total, it.off, it.rest) },
-            mostMissed = r.mostMissed.map { Missed(it.itemId, it.name, it.missed, it.of) },
-        )
-    },
-)
-
-@Serializable
 data class NetworkSettings(
     @SerialName("time_zone") val timeZone: String,
     @SerialName("day_starts_at") val dayStartsAt: String,
@@ -217,6 +183,8 @@ data class NetworkSyncRoutine(
     val weekdays: List<Int> = EVERY_DAY,
     @SerialName("created_at") val createdAt: String,
     @SerialName("changed_at") val changedAt: String,
+    /** When it was deleted; only from the server. */
+    @SerialName("archived_at") val archivedAt: String? = null,
 )
 
 @Serializable
@@ -228,6 +196,8 @@ data class NetworkSyncItem(
     @SerialName("created_at") val createdAt: String,
     @SerialName("archived_at") val archivedAt: String? = null,
     @SerialName("changed_at") val changedAt: String,
+    /** The item this one carries on from, moved from another routine (one habit in History). */
+    @SerialName("follows_uid") val followsUid: String? = null,
 )
 
 @Serializable
@@ -263,11 +233,29 @@ data class NetworkSyncChanges(
     @SerialName("days_off") val daysOff: List<NetworkSyncDayOff> = emptyList(),
     @SerialName("deleted_routines") val deletedRoutines: List<String> = emptyList(),
     val settings: NetworkSyncSettings? = null,
+    /** Routines' days of the week before a change; only from the server. */
+    @SerialName("weekday_changes") val weekdayChanges: List<NetworkSyncWeekdayChange> = emptyList(),
 )
 
-/** What the phone changed, and the last revision it has (null: send everything). */
+/** On days before [day], the routine was on [weekdays]. */
 @Serializable
-data class NetworkSyncRequest(val since: Long?, val changes: NetworkSyncChanges)
+data class NetworkSyncWeekdayChange(
+    @SerialName("routine_uid") val routineUid: String,
+    val day: String,
+    val weekdays: List<Int> = EVERY_DAY,
+)
+
+/**
+ * What the phone changed, and the last revision it has (null: send everything).
+ * [keepsArchived]: this app keeps deleted routines for History, so the server
+ * sends them archived rather than as deleted.
+ */
+@Serializable
+data class NetworkSyncRequest(
+    val since: Long?,
+    val changes: NetworkSyncChanges,
+    @SerialName("keeps_archived") val keepsArchived: Boolean,
+)
 
 /** What changed after the phone's revision (everything, when [full]), up to [rev]. */
 @Serializable

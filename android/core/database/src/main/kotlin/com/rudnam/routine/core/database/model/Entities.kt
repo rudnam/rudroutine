@@ -23,6 +23,8 @@ data class RoutineEntity(
     val createdAt: Long,
     val changedAt: Long,
     val dirty: Boolean,
+    /** When it was deleted: gone from the day, while its items' days stay in History. */
+    val archivedAt: Long? = null,
 )
 
 @Entity(
@@ -41,6 +43,8 @@ data class ItemEntity(
     val archivedAt: Long?,
     val changedAt: Long,
     val dirty: Boolean,
+    /** The item this one carries on from, moved from another routine: one habit in History. */
+    val followsUid: String? = null,
 )
 
 /** An item ticked ([done]) or unticked on a day (YYYY-MM-DD). */
@@ -72,6 +76,14 @@ data class DayOffEntity(
     val changedAt: Long,
     val dirty: Boolean,
 )
+
+/** A routine's days of the week before a change: on days before [day], it was on [weekdays] (a mask). */
+@Entity(
+    tableName = "weekday_changes",
+    primaryKeys = ["routineId", "day"],
+    foreignKeys = [ForeignKey(RoutineEntity::class, ["id"], ["routineId"], onDelete = ForeignKey.CASCADE)],
+)
+data class WeekdayChangeEntity(val routineId: Long, val day: String, val weekdays: Int)
 
 /** When a day starts, in which time zone, and the day the user started ([since]). One row. */
 @Entity(tableName = "settings")
