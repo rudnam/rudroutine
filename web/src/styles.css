@@ -272,9 +272,9 @@ button.folded:hover { background: var(--sunken); }
 .habit-head { display: flex; align-items: baseline; gap: 12px; }
 .habit-head .grow { font-weight: 500; }
 .habit-count { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.habit-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 400px; }
-.habit-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.habit-day { aspect-ratio: 1; border-radius: 50%; }
+.habit-days { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+.habit-week { display: flex; gap: 4px; }
+.habit-day { width: 8px; height: 8px; border-radius: 50%; }
 .habit-day.done { background: var(--done); }
 .habit-day.missed { background: var(--sunken); }
 /* Past habits: folded at the end, like Today's other routines. */

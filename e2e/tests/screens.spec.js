@@ -63,6 +63,9 @@ for (const [name, viewport] of [
     await shot('4-history');
     await page.getByRole('button', { name: 'Past habits' }).click();
     await expect(page.getByRole('button', { name: 'Past habits' })).toHaveAttribute('aria-expanded', 'true');
+    // Scrolled down, as one would, so the bar at the bottom doesn't cover the list.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await shot('4a-history-past');
 
     await page.getByRole('link', { name: 'Routines' }).click();
