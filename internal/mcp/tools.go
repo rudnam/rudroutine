@@ -210,6 +210,18 @@ var toolList = []*tool{
 		run:         renameItem,
 	},
 	{
+		Name:  "reorder_items",
+		Title: "Reorder a routine's items",
+		Description: "Puts a routine's items in a new order. item_ids must be all of the routine's current items (from get_today), in the order they should go. " +
+			"Routines themselves are ordered by starts_at: to move a routine earlier or later in the day, change its starts_at with update_routine.",
+		InputSchema: object(map[string]any{
+			"routine_id": map[string]any{"type": "integer"},
+			"item_ids":   map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "minItems": 1, "maxItems": 200},
+		}, "routine_id", "item_ids"),
+		Annotations: changes,
+		run:         reorderItems,
+	},
+	{
 		Name:        "remove_item",
 		Title:       "Remove an item",
 		Description: "Takes an item out of its routine from today on. Past days keep it. Ask the user first.",
@@ -494,6 +506,31 @@ func renameItem(c *call, args json.RawMessage) (any, error) {
 		return nil, notFound(err, "item")
 	}
 	return map[string]any{"item_id": in.ItemID, "name": n}, nil
+}
+
+func reorderItems(c *call, args json.RawMessage) (any, error) {
+	var in struct {
+		RoutineID int64   `json:"routine_id"`
+		ItemIDs   []int64 `json:"item_ids"`
+	}
+	if err := decode(args, &in); err != nil {
+		return nil, err
+	}
+	if len(in.ItemIDs) == 0 {
+		return nil, toolErrorf("give the routine's item_ids in their new order")
+	}
+	st, err := c.settings()
+	if err != nil {
+		return nil, err
+	}
+	err = c.h.routines.ReorderItems(c.r.Context(), c.userID, in.RoutineID, in.ItemIDs)
+	if errors.Is(err, routine.ErrItemsChanged) {
+		return nil, toolErrorf("item_ids must be exactly the routine's current items, each once; read them again with get_today")
+	}
+	if err != nil {
+		return nil, notFound(err, "routine")
+	}
+	return routineByID(c, st, in.RoutineID)
 }
 
 func removeItem(c *call, args json.RawMessage) (any, error) {

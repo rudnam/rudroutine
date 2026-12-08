@@ -127,6 +127,32 @@ func TestMCP(t *testing.T) {
 	if r, msg = tool(t, ts.URL, tok.Token, "add_item", map[string]any{"routine_id": lunch, "name": "Stretch"}); msg != "" || len(r["items"].([]any)) != 3 {
 		t.Errorf("add_item: %v %q", r, msg)
 	}
+	itemIDs := func(r map[string]any) []int64 {
+		var out []int64
+		for _, it := range r["items"].([]any) {
+			out = append(out, int64(it.(map[string]any)["id"].(float64)))
+		}
+		return out
+	}
+	// reorder_items: all of the routine's items, in their new order.
+	before := itemIDs(r)
+	reversed := []int64{before[2], before[1], before[0]}
+	if r, msg = tool(t, ts.URL, tok.Token, "reorder_items", map[string]any{"routine_id": lunch, "item_ids": reversed}); msg != "" || itemIDs(r)[0] != reversed[0] || itemIDs(r)[2] != reversed[2] {
+		t.Errorf("reorder_items: %v %q", r, msg)
+	}
+	if _, msg := tool(t, ts.URL, tok.Token, "reorder_items", map[string]any{"routine_id": lunch, "item_ids": reversed[:2]}); !strings.Contains(msg, "exactly") {
+		t.Errorf("reorder_items, missing an item: %q", msg)
+	}
+	if _, msg := tool(t, ts.URL, tok.Token, "reorder_items", map[string]any{"routine_id": lunch, "item_ids": []int64{before[0], before[1], bobsItem.ID}}); !strings.Contains(msg, "exactly") {
+		t.Errorf("reorder_items with bob's item: %q", msg)
+	}
+	bobsRoutine := today(t, bob).Routines[0]
+	if _, msg := tool(t, ts.URL, tok.Token, "reorder_items", map[string]any{"routine_id": bobsRoutine.ID, "item_ids": []int64{bobsItem.ID}}); !strings.Contains(msg, "no such routine") {
+		t.Errorf("reorder bob's routine: %q", msg)
+	}
+	if r, msg = tool(t, ts.URL, tok.Token, "reorder_items", map[string]any{"routine_id": lunch, "item_ids": before}); msg != "" {
+		t.Errorf("reorder_items back: %v %q", r, msg)
+	}
 	walk := int64(r["items"].([]any)[0].(map[string]any)["id"].(float64))
 	if _, msg := tool(t, ts.URL, tok.Token, "rename_item", map[string]any{"item_id": walk, "name": "Long walk"}); msg != "" {
 		t.Errorf("rename_item: %q", msg)
