@@ -67,6 +67,10 @@ for (const [name, viewport] of [
     await page.mouse.move(0, 0);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await shot('4a-history-past');
+    // A habit's whole history: the one moved to the evening.
+    await page.getByRole('article', { name: 'Evening' }).getByRole('link', { name: /^Stretch/ }).click();
+    await expect(page.locator('.calendar .habit-day.done').first()).toBeVisible();
+    await shot('4b-habit');
 
     await page.getByRole('link', { name: 'Routines' }).click();
     await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();

@@ -366,3 +366,87 @@ func (s *Store) MoveItem(ctx context.Context, userID, itemID, routineID int64, t
 
 // ErrNoSuchRoutine means a move named a routine that isn't the user's (or is gone).
 var ErrNoSuchRoutine = errors.New("no such routine")
+
+// HabitHistory is one habit's every day, from the first to today: what
+// History opens when a habit is tapped.
+type HabitHistory struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Routine string `json:"routine"`
+	// Days are from From (its first day) to To (today), as in Habit.
+	From  string      `json:"from"`
+	To    string      `json:"to"`
+	Days  []string    `json:"days"`
+	Moves []HabitMove `json:"moves"`
+}
+
+// HabitMove: on Day, the habit was moved from one routine to another.
+type HabitMove struct {
+	Day  string `json:"day"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+// HabitHistory is the history of the habit that item id is now (a current
+// item, in a routine not deleted); db.ErrNotFound otherwise.
+func (s *Store) HabitHistory(ctx context.Context, userID int64, st Settings, id int64, today time.Time) (HabitHistory, error) {
+	out := HabitHistory{ID: id, Days: []string{}, Moves: []HabitMove{}}
+	// The items it was, the first first, with their routines' names.
+	type link struct {
+		created time.Time
+		routine string
+	}
+	var links []link
+	if err := s.each(ctx, func(rows *sql.Rows) error {
+		var l link
+		if err := rows.Scan(&l.created, &l.routine, &out.Name); err != nil {
+			return err
+		}
+		links = append(links, l)
+		return nil
+	}, `WITH RECURSIVE chain AS (
+	      SELECT id, follows_uid, routine_id, created_at, name, 0 AS n FROM routine_items
+	       WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`+liveRoutine+`
+	      UNION ALL
+	      SELECT i.id, i.follows_uid, i.routine_id, i.created_at, c.name, c.n + 1
+	        FROM routine_items i JOIN chain c ON i.uid = c.follows_uid
+	       WHERE i.user_id = $2 AND c.n < 1000)
+	    SELECT c.created_at, r.name, c.name FROM chain c JOIN routines r ON r.id = c.routine_id ORDER BY c.n DESC`,
+		id, userID); err != nil {
+		return out, err
+	}
+	if len(links) == 0 {
+		return out, db.ErrNotFound
+	}
+	out.Routine = links[len(links)-1].routine
+	for i := 1; i < len(links); i++ {
+		out.Moves = append(out.Moves, HabitMove{Day: st.dayOf(links[i].created).Format(dayLayout), From: links[i-1].routine, To: links[i].routine})
+	}
+
+	// As Habits: one of the routines the user started with was there from
+	// the start of their history.
+	start, err := s.historyStart(ctx, userID, st)
+	if err != nil {
+		return out, err
+	}
+	from := st.dayOf(links[0].created)
+	if !from.After(st.since) || from.Before(start) {
+		from = start
+	}
+	if from.After(today) {
+		from = today
+	}
+	h, err := s.Habits(ctx, userID, st, from, today, today)
+	if err != nil {
+		return out, err
+	}
+	for _, r := range h.Routines {
+		for _, hb := range r.Habits {
+			if hb.ID == id {
+				out.From, out.To, out.Days = h.From, h.To, hb.Days
+				return out, nil
+			}
+		}
+	}
+	return out, db.ErrNotFound
+}

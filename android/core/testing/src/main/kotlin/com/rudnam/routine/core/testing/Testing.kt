@@ -9,6 +9,8 @@ import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.Habit
 import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitHistory
+import com.rudnam.routine.core.model.HabitMove
 import com.rudnam.routine.core.model.HabitRoutine
 import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Item
@@ -96,6 +98,21 @@ object Sample {
             ),
         )
     }
+
+    /** Weigh in's whole history: three months, more often done lately, moved from the evening a month ago. */
+    val habit: HabitHistory = run {
+        val from = day.minusDays(78)
+        val days = (0..78).map { i ->
+            val back = 78 - i
+            when {
+                back == 0 -> HabitDay.Today
+                back == 20 -> HabitDay.None // set aside
+                (i * 7 + 3) % 10 < (if (back > 40) 5 else 8) -> HabitDay.Done
+                else -> HabitDay.Missed
+            }
+        }
+        HabitHistory(12, "Weigh in", "Morning", from, day, days, listOf(HabitMove(day.minusDays(30), "Evening", "Morning")))
+    }
 }
 
 /** A repository with no server: it answers from [Sample] and remembers changes. */
@@ -140,6 +157,8 @@ class FakeRoutineRepository(start: Today? = Sample.today) : RoutineRepository {
     override suspend fun sendPending() = SyncResult.Done
 
     override suspend fun history(days: Int): Fetched<Habits> = Fetched.Done(Sample.history.also { lastHistory = it })
+
+    override suspend fun habit(id: Long): Fetched<HabitHistory> = if (id == Sample.habit.id) Fetched.Done(Sample.habit) else Fetched.Failed("no such habit")
 
     override suspend fun routines(): Fetched<List<Routine>> = Fetched.Done(routineList.also { lastRoutines = it })
 

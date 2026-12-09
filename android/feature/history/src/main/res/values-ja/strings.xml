@@ -16,4 +16,7 @@
     </plurals>
     <string name="feature_history_empty">ルーティンはまだありません。</string>
     <string name="feature_history_offline">サーバーに接続できません。少ししてからお試しください。</string>
+    <string name="feature_history_back">記録</string>
+    <string name="feature_history_since">%1$s・%2$sから</string>
+    <string name="feature_history_moved">%2$sに%1$sから移動</string>
 </resources>

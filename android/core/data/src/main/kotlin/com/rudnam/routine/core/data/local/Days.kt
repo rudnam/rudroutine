@@ -11,6 +11,8 @@ import com.rudnam.routine.core.model.DayRoutine
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.Habit
 import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitHistory
+import com.rudnam.routine.core.model.HabitMove
 import com.rudnam.routine.core.model.HabitRoutine
 import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Item
@@ -234,3 +236,42 @@ internal fun habits(
 private const val PAST_HABITS_FOR = 365L
 
 private fun onDay(mask: Int, day: LocalDate): Boolean = mask and (1 shl (day.dayOfWeek.value - 1)) != 0
+
+/**
+ * The whole history of the habit that item [id] is now (a current item in a
+ * routine not deleted), as the server's GET /api/habits/{id}; null if it isn't one.
+ */
+internal fun habitHistory(
+    c: DayClock,
+    routines: List<RoutineEntity>,
+    items: List<ItemEntity>,
+    checks: List<CheckEntity>,
+    daysOff: List<DayOffEntity>,
+    weekdayChanges: List<WeekdayChangeEntity>,
+    firstDay: LocalDate?,
+    id: Long,
+    today: LocalDate,
+): HabitHistory? {
+    val routineById = routines.associateBy { it.id }
+    val head = items.firstOrNull { it.id == id && it.archivedAt == null } ?: return null
+    if (routineById[head.routineId]?.archivedAt != null) return null
+    // The items it was, the first first.
+    val byUid = items.associateBy { it.uid }
+    val links = mutableListOf(head)
+    while (true) {
+        val prev = links.last().followsUid?.let(byUid::get)?.takeIf { p -> links.none { it.uid == p.uid } } ?: break
+        links += prev
+    }
+    links.reverse()
+    val name = { i: ItemEntity -> routineById[i.routineId]?.name.orEmpty() }
+    val moves = (1 until links.size).map { HabitMove(c.dayOf(links[it].createdAt), name(links[it - 1]), name(links[it])) }
+
+    // As habits(): one of the routines the user started with was there from the start of their history.
+    val start = if (firstDay != null && firstDay < c.since) firstDay else c.since
+    val made = c.dayOf(links.first().createdAt)
+    // At most three years back (and never after today).
+    val from = minOf(maxOf(if (made > c.since && made >= start) made else start, today.minusYears(3)), today)
+    val h = habits(c, routines, items, checks, daysOff, weekdayChanges, firstDay, from, today, today)
+    val habit = h.routines.flatMap { it.habits }.firstOrNull { it.id == id } ?: return null
+    return HabitHistory(id, head.name, name(head), from, today, habit.days, moves)
+}

@@ -108,6 +108,25 @@ func TestHabits(t *testing.T) {
 		t.Errorf("moving to no routine: %d, want 400", code)
 	}
 
+	// Its whole history: from the start, with the move.
+	var hh struct {
+		Name, Routine, From, To string
+		Days                    []string
+		Moves                   []struct{ Day, From, To string }
+	}
+	if code := c.do("GET", fmt.Sprintf("/api/habits/%d", moved.ID), nil, &hh); code != 200 {
+		t.Fatalf("GET /api/habits/{id}: %d", code)
+	}
+	if hh.Name != bed.Name || hh.Routine != "Evening" || hh.From != day(3) || hh.To != td.Day || !slices.Equal(hh.Days, []string{"done", "done", "", "done"}) {
+		t.Errorf("habit history: %+v", hh)
+	}
+	if len(hh.Moves) != 1 || hh.Moves[0].Day != td.Day || hh.Moves[0].From != "Morning" || hh.Moves[0].To != "Evening" {
+		t.Errorf("moves: %+v", hh.Moves)
+	}
+	if code := c.do("GET", fmt.Sprintf("/api/habits/%d", bed.ID), nil, nil); code != 404 {
+		t.Errorf("the item it was moved from: %d, want 404", code)
+	}
+
 	// Changing the evening's days of the week: from today on. Before, it was every day.
 	iso := (int(d.Weekday())+6)%7 + 1
 	other := iso%7 + 1

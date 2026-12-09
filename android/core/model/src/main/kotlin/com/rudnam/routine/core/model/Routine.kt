@@ -124,6 +124,20 @@ data class PastHabit(val id: Long, val name: String, val routine: String, val fr
  */
 data class Habits(val from: LocalDate, val to: LocalDate, val routines: List<HabitRoutine>, val past: List<PastHabit>)
 
+/** One habit's every day, from its first ([from]) to today ([to]), as GET /api/habits/{id}; and its moves. */
+data class HabitHistory(
+    val id: Long,
+    val name: String,
+    val routine: String,
+    val from: LocalDate,
+    val to: LocalDate,
+    val days: List<HabitDay>,
+    val moves: List<HabitMove>,
+)
+
+/** On [day], a habit was moved from one routine to another. */
+data class HabitMove(val day: LocalDate, val from: String, val to: String)
+
 /**
  * An app (Claude, Claude Code, …) connected to the account over MCP: set up
  * on the website (Settings › Claude), listed and disconnected anywhere.

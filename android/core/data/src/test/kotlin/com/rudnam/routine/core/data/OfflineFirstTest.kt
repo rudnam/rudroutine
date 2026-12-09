@@ -14,6 +14,7 @@ import com.rudnam.routine.core.database.RoutineDatabase
 import com.rudnam.routine.core.datastore.SessionStore
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitMove
 import com.rudnam.routine.core.network.RoutineNetworkDataSource
 import com.rudnam.routine.core.network.model.NetworkDeleteMe
 import com.rudnam.routine.core.network.model.NetworkRoutineInput
@@ -220,6 +221,25 @@ class OfflineFirstTest {
         assertTrue(item("Make the bed").done)
         // …and it went to the server with the sync after.
         assertTrue(server.checks.getValue("i-bed" to day.toString()).done)
+    }
+
+    @Test
+    fun `a habit's whole history works from the phone, with its move`() = runTest {
+        // Moved from the morning to the evening on 20 November (07:00 in Tokyo), ticked on the 10th.
+        val moved = "2026-11-19T22:00:00Z"
+        server.items["i-water"] = server.items.getValue("i-water").copy(archivedAt = moved)
+        server.items["i-water2"] = NetworkSyncItem("i-water2", "r-evening", "Water", 1, moved, null, moved, followsUid = "i-water")
+        server.checks["i-water" to "2026-11-10"] = NetworkSyncCheck("i-water", "2026-11-10", true, t0)
+        repo.refresh()
+
+        val h = (repo.habit(item("Water").id) as Fetched.Done).value
+        assertEquals("Evening", h.routine)
+        assertEquals(LocalDate.of(2026, 11, 1), h.from)
+        assertEquals(day, h.to)
+        assertEquals(28, h.days.size)
+        assertEquals(HabitDay.Done, h.days[9])
+        assertEquals(listOf(HabitMove(LocalDate.of(2026, 11, 20), "Morning", "Evening")), h.moves)
+        assertTrue(repo.habit(999_999) is Fetched.Failed)
     }
 
     @Test

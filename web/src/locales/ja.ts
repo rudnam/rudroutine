@@ -87,6 +87,8 @@ export const ja = {
   '{n} months': '{n}か月',
   'Move {item} to': '{item}の移動先',
   'Move to…': '移動先…',
+  '{routine} · since {day}': '{routine}・{day}から',
+  'Moved from {from} on {day}': '{day}に{from}から移動',
 
   // Routines
   'New routine': '新しいルーティン',
@@ -196,6 +198,7 @@ export const jaServer = {
   'a routine needs at least one day of the week': 'ルーティンには曜日が1日以上必要です',
   'no such routine': 'ルーティンが見つかりません',
   'no such item': '項目が見つかりません',
+  'no such habit': '習慣が見つかりません',
   'day must be today or one of the last {n} days': '日付は今日か、過去{n}日以内にしてください',
   'days must be 1 to {max}': '日数は1〜{max}にしてください',
   'starts_at must be a time, HH:MM': '表示する時刻を HH:MM で入力してください',

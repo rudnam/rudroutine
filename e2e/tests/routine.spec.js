@@ -235,6 +235,15 @@ test('move an item to another routine; History keeps it as one habit', async ({ 
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('article', { name: 'Evening' }).getByRole('img', { name: 'Stretch: done 1 of 1 days' })).toBeVisible();
   await expect(page.getByRole('article', { name: 'Morning' }).getByText('Stretch')).toHaveCount(0);
+
+  // Its whole history, a month at a time, says where it came from.
+  await page.getByRole('article', { name: 'Evening' }).getByRole('link', { name: /^Stretch/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Stretch' })).toBeVisible();
+  await expect(page.getByText('Evening · since')).toBeVisible();
+  await expect(page.getByText(/^Moved from Morning on /)).toBeVisible();
+  await expect(page.locator('.calendar .habit-day.done')).toHaveCount(1);
+  await page.getByRole('link', { name: 'History' }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'History' })).toBeVisible();
 });
 
 test('make a routine with its items', async ({ page }) => {

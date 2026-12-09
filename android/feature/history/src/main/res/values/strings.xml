@@ -19,4 +19,7 @@
     </plurals>
     <string name="feature_history_empty">No routines yet.</string>
     <string name="feature_history_offline">Can’t reach the server. Try again in a moment.</string>
+    <string name="feature_history_back">History</string>
+    <string name="feature_history_since">%1$s · since %2$s</string>
+    <string name="feature_history_moved">Moved from %1$s on %2$s</string>
 </resources>

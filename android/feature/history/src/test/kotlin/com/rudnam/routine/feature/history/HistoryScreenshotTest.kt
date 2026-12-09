@@ -34,6 +34,12 @@ class HistoryScreenshotTest {
     fun past() = shot("past", pastOpen = true)
 
     @Test
+    fun habit() {
+        compose.setContent { RoutineTheme { HabitScreen(HabitUiState.Ready(Sample.habit), onBack = {}) } }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/history-habit.png")
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h780dp-xxhdpi")
     fun narrow() = shot("weeks-narrow")
 }
