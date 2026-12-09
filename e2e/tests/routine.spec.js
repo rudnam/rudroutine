@@ -385,6 +385,11 @@ test('moving between tabs slides the way the tabs go', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  // A habit's history is a level down: it slides in forward, and back out.
+  await page.locator('a.habit').first().click();
+  await expect(page.locator('.habit-page')).toBeVisible();
+  await page.locator('a.back').click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   // The tab bar stays clickable above the page, on a phone too, and every tab's name fits on a narrow one.
   await page.setViewportSize({ width: 360, height: 780 });
   const bar = await page.getByRole('navigation', { name: 'Pages' }).boundingBox();
@@ -398,5 +403,5 @@ test('moving between tabs slides the way the tabs go', async ({ page }) => {
   }
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
-  expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'back']);
+  expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'forward', 'back', 'back']);
 });

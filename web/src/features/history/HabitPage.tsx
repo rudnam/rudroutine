@@ -3,7 +3,7 @@
 // (done, not done). A month starts at the week the habit began, and the
 // current one ends today, so there are no rows of nothing. A move between
 // routines is said once, in the month it happened.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, cached, errorMessage, type HabitDay, type HabitHistory } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
@@ -14,6 +14,8 @@ import { href } from '../../router';
 export function HabitPage({ id }: { id: number }) {
   const [habit, setHabit] = useState<HabitHistory | null>(() => cached.habit(id));
   const [error, setError] = useState('');
+  // Fetched after the page slid in: the months rise in when they come.
+  const late = useRef(!habit);
 
   useEffect(() => {
     api.habit(id).then(setHabit, (err) => setError(errorMessage(err)));
@@ -47,7 +49,7 @@ export function HabitPage({ id }: { id: number }) {
         <h1>{habit.name}</h1>
         <p className="muted">{t('{routine} · since {day}', { routine: habit.routine, day: monthDay(habit.from) })}</p>
       </div>
-      <div className="months">
+      <div className={late.current ? 'months arrived' : 'months'}>
         {months(habit).map((m) => (
           <Month key={m.first} habit={habit} {...m} />
         ))}

@@ -464,6 +464,8 @@ code.address { display: block; padding: 10px 14px; background: var(--bg); border
 .notice, p.error[role='alert'] { animation: rise 0.24s var(--ease-out); }
 /* "Loading…" only shows if it's slow, so a quick load doesn't flash it. */
 .loading { animation: fade 0.3s ease 0.35s both; }
+/* What a page fetched after it slid in (a habit's months) rises in when it comes. */
+.arrived { animation: rise 0.26s var(--snap); }
 /* A label that changes in place ("Copy" › "Copied") rolls in. */
 .swap { display: inline-block; animation: roll 0.22s var(--ease-out); }
 .day-content.from-back { animation: from-left 0.22s var(--snap); }
