@@ -220,10 +220,13 @@ private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: I
             }
         }
         // One row of days, evenly spaced across the card.
-        val size = if (LocalConfiguration.current.screenWidthDp < 400) 7.dp else 8.dp
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (state in shown) {
-                var dot = Modifier.size(size).clip(CircleShape)
+        val narrow = LocalConfiguration.current.screenWidthDp < 400
+        val size = if (narrow) 7.dp else 8.dp
+        // Today, the last, a bit bigger: what's still open today shows at a glance.
+        val todaySize = if (narrow) 11.dp else 12.dp
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            shown.forEachIndexed { i, state ->
+                var dot = Modifier.size(if (i == shown.lastIndex) todaySize else size).clip(CircleShape)
                 // Today not done yet looks like a day not done: it isn't counted until it's done.
                 when (state) {
                     HabitDay.Done -> dot = dot.background(colors.done)
