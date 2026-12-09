@@ -1,4 +1,4 @@
-// History: each habit as a line of its last five weeks, and the habits taken out, folded away. No streaks.
+// History: each habit as a line of its last 30 days, and the habits taken out, folded away. No streaks.
 plugins {
     alias(libs.plugins.rudroutine.android.feature)
 }

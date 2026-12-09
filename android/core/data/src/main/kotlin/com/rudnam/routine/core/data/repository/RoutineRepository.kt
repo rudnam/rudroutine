@@ -73,7 +73,7 @@ interface RoutineRepository {
     suspend fun sendPending(): SyncResult
 
     /** History by habit, from the last [days] days (as GET /api/habits). */
-    suspend fun history(days: Int = 35): Fetched<Habits>
+    suspend fun history(days: Int = 30): Fetched<Habits>
 
     /** The whole history of the habit that item [id] is now (as GET /api/habits/{id}); [Fetched.Problem] if it isn't one. */
     suspend fun habit(id: Long): Fetched<HabitHistory>

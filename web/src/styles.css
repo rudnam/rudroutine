@@ -265,7 +265,7 @@ button.folded:hover { background: var(--sunken); }
 .empty { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .empty p { margin: 0 0 8px; }
 
-/* History: a line per habit, five weeks of dots. Two marks only (done, and
+/* History: a line per habit, 30 days of dots. Two marks only (done, and
    not done); a day nothing was expected is empty. */
 .habits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
 .habit { display: flex; flex-direction: column; gap: 7px; }

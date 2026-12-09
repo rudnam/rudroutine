@@ -214,7 +214,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 
 const paths = {
   today: (day?: string) => (day ? `/api/today?day=${day}` : '/api/today'),
-  habits: (days = 35) => `/api/habits?days=${days}`,
+  habits: (days = 30) => `/api/habits?days=${days}`,
   habit: (id: number) => `/api/habits/${id}`,
   routines: () => '/api/routines',
   settings: () => '/api/settings',
@@ -253,7 +253,7 @@ export const api = {
     request<void>('PUT', '/api/checks', { item_id: itemId, day, done }),
   setOff: (routineId: number, day: string, off: boolean) =>
     request<void>('PUT', '/api/days-off', { routine_id: routineId, day, off }),
-  habits: (days = 35) => request<Habits>('GET', paths.habits(days)),
+  habits: (days = 30) => request<Habits>('GET', paths.habits(days)),
   habit: (id: number) => request<HabitHistory>('GET', paths.habit(id)),
 
   routines: () => request<Routine[]>('GET', paths.routines()),

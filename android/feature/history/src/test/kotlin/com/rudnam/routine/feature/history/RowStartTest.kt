@@ -19,7 +19,7 @@ class RowStartTest {
     )
 
     @Test
-    fun `with five weeks of history, the rows end today`() {
+    fun `with enough history, the rows end today`() {
         assertEquals(today.minusDays(34), rowStart(habits(0), 35))
         assertEquals(today.minusDays(27), rowStart(habits(0), 28))
     }
