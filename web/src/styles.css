@@ -282,7 +282,7 @@ button.folded:hover { background: var(--sunken); }
 }
 /* On a wide screen, History takes more room than the other pages: bigger dots, more air. */
 @media (min-width: 800px) {
-  .page:has(> .history) { max-width: 760px; }
+  .page:has(.history) { max-width: 760px; }
   .history .habits { gap: 24px; }
   .history .habit { gap: 10px; }
   .history .habit-head .grow { font-size: 1.0625rem; }
