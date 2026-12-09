@@ -41,13 +41,13 @@ export function HistoryPage() {
     );
   }
 
-  // The weeks shown, as the last days up to today, seven at a time.
+  // The days shown: the last weeks' worth, up to today, in one evenly spaced row.
   const first = shiftDay(habits.to, 1 - shown * 7);
-  const weeks = Array.from({ length: shown }, (_, w) => Array.from({ length: 7 }, (_, d) => shiftDay(first, w * 7 + d)));
+  const days = Array.from({ length: shown * 7 }, (_, d) => shiftDay(first, d));
   const offset = (day: string) => Math.round((Date.parse(day) - Date.parse(habits.from)) / 86_400_000);
   // Counted over the days shown (as the server counts: done, of done or missed).
-  const count = (days: HabitDay[]) => {
-    const seen = weeks.flat().map((day) => days[offset(day)] ?? '');
+  const count = (states: HabitDay[]) => {
+    const seen = days.map((day) => states[offset(day)] ?? '');
     const done = seen.filter((d) => d === 'done').length;
     return { done, of: done + seen.filter((d) => d === 'missed').length };
   };
@@ -77,12 +77,8 @@ export function HistoryPage() {
                       days: of,
                     })}
                   >
-                    {weeks.map((days, w) => (
-                      <span key={w} className="habit-week">
-                        {days.map((day) => (
-                          <Dot key={day} day={day} state={h.days[offset(day)] ?? ''} />
-                        ))}
-                      </span>
+                    {days.map((day) => (
+                      <Dot key={day} day={day} state={h.days[offset(day)] ?? ''} />
                     ))}
                   </div>
                 </li>

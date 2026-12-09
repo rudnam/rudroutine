@@ -272,12 +272,10 @@ button.folded:hover { background: var(--sunken); }
 .habit-head { display: flex; align-items: baseline; gap: 12px; }
 .habit-head .grow { font-weight: 500; }
 .habit-count { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* The weeks across the card, spread apart; days before the habit began are blank. */
-.habit-days { display: flex; justify-content: space-between; gap: 12px; }
-.habit-week { display: flex; gap: 4px; }
+/* One row of days across the card, evenly spaced; days before the habit began are blank. */
+.habit-days { display: flex; justify-content: space-between; gap: 2px; }
 .habit-day { width: 9px; height: 9px; border-radius: 50%; }
 @media (max-width: 520px) {
-  .habit-week { gap: 3px; }
   .habit-day { width: 7px; height: 7px; }
 }
 /* On a wide screen, History takes more room than the other pages: bigger dots, more air. */
@@ -286,7 +284,6 @@ button.folded:hover { background: var(--sunken); }
   .history .habits { gap: 24px; }
   .history .habit { gap: 10px; }
   .history .habit-head .grow { font-size: 1.0625rem; }
-  .habit-week { gap: 5px; }
   .habit-day { width: 12px; height: 12px; }
 }
 .habit-day.done { background: var(--done); }

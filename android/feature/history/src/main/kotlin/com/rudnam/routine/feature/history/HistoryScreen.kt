@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -165,21 +165,18 @@ private fun HabitLine(habit: Habit, from: LocalDate, today: LocalDate) {
                 )
             }
         }
-        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (week in 0 until weeks) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (d in 0 until 7) {
-                        val state = shown[week * 7 + d]
-                        var dot = Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                        // Today not done yet looks like a day not done: it isn't counted until it's done.
-                        when (state) {
-                            HabitDay.Done -> dot = dot.background(colors.done)
-                            HabitDay.Missed, HabitDay.Today -> dot = dot.background(colors.sunken)
-                            HabitDay.None -> {}
-                        }
-                        Box(dot)
-                    }
+        // One row of days, evenly spaced across the card.
+        val size = if (weeks < WEEKS) 7.dp else 8.dp
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (state in shown) {
+                var dot = Modifier.size(size).clip(CircleShape)
+                // Today not done yet looks like a day not done: it isn't counted until it's done.
+                when (state) {
+                    HabitDay.Done -> dot = dot.background(colors.done)
+                    HabitDay.Missed, HabitDay.Today -> dot = dot.background(colors.sunken)
+                    HabitDay.None -> {}
                 }
+                Box(dot)
             }
         }
     }
