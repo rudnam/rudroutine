@@ -104,10 +104,11 @@ object Sample {
         val from = day.minusDays(78)
         val days = (0..78).map { i ->
             val back = 78 - i
+            val rate = if (back > 40) 5 else 8
             when {
                 back == 0 -> HabitDay.Today
                 back == 20 -> HabitDay.None // set aside
-                (i * 7 + 3) % 10 < (if (back > 40) 5 else 8) -> HabitDay.Done
+                (i * 7 + 3) % 10 < rate -> HabitDay.Done
                 else -> HabitDay.Missed
             }
         }
