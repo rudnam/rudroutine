@@ -3,10 +3,12 @@
 // out, folded away at the end. Two marks only: done, and not done. A day nothing was expected
 // (before the habit began, a day off, "not today") is empty, and past days
 // show as they were, whatever changed since. No streaks, no scores for what
-// was dropped: what's useful is what to change.
+// was dropped: what's useful is what to change. A habit opens its whole
+// history (HabitPage).
 import { useEffect, useState } from 'react';
 import { api, cached, errorMessage, type HabitDay, type Habits } from '../../api';
 import { Icon } from '../../components/Icon';
+import { href } from '../../router';
 import { t, tn } from '../../i18n';
 import { formatDays, shiftDay } from '../../days';
 
@@ -68,24 +70,26 @@ export function HistoryPage() {
             {r.habits.map((h) => {
               const { done, of } = count(h.days);
               return (
-                <li key={h.id} className="habit">
-                  <div className="habit-head">
-                    <span className="grow">{h.name}</span>
-                    {of > 0 && <span className="habit-count">{t('{done} of {days}', { done, days: of })}</span>}
-                  </div>
-                  <div
-                    className="habit-days"
-                    role="img"
-                    aria-label={t('{habit}: done {done} of {days} days', {
-                      habit: h.name,
-                      done,
-                      days: of,
-                    })}
-                  >
-                    {days.map((day) => (
-                      <Dot key={day} day={day} state={h.days[offset(day)] ?? ''} />
-                    ))}
-                  </div>
+                <li key={h.id}>
+                  <a className="habit" href={href('history', { habit: h.id })}>
+                    <div className="habit-head">
+                      <span className="grow">{h.name}</span>
+                      {of > 0 && <span className="habit-count">{t('{done} of {days}', { done, days: of })}</span>}
+                    </div>
+                    <div
+                      className="habit-days"
+                      role="img"
+                      aria-label={t('{habit}: done {done} of {days} days', {
+                        habit: h.name,
+                        done,
+                        days: of,
+                      })}
+                    >
+                      {days.map((day) => (
+                        <Dot key={day} day={day} state={h.days[offset(day)] ?? ''} />
+                      ))}
+                    </div>
+                  </a>
                 </li>
               );
             })}

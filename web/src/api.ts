@@ -83,6 +83,17 @@ export interface Habits {
   past: { id: number; name: string; routine: string; from: string; to: string; days: number }[];
 }
 
+/** One habit's every day, from its first to today (GET /api/habits/{id}), and its moves between routines. */
+export interface HabitHistory {
+  id: number;
+  name: string;
+  routine: string;
+  from: string;
+  to: string;
+  days: HabitDay[];
+  moves: { day: string; from: string; to: string }[];
+}
+
 export interface Settings {
   time_zone: string;
   /** HH:MM, 00:00 to 12:00. */
@@ -204,6 +215,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 const paths = {
   today: (day?: string) => (day ? `/api/today?day=${day}` : '/api/today'),
   habits: (days = 35) => `/api/habits?days=${days}`,
+  habit: (id: number) => `/api/habits/${id}`,
   routines: () => '/api/routines',
   settings: () => '/api/settings',
   mcpTokens: () => '/api/mcp/tokens',
@@ -213,6 +225,7 @@ const paths = {
 export const cached = {
   today: (day?: string) => (answers.get(paths.today(day)) as Today | undefined) ?? null,
   habits: (days?: number) => (answers.get(paths.habits(days)) as Habits | undefined) ?? null,
+  habit: (id: number) => (answers.get(paths.habit(id)) as HabitHistory | undefined) ?? null,
   routines: () => (answers.get(paths.routines()) as Routine[] | undefined) ?? null,
   settings: () => (answers.get(paths.settings()) as Settings | undefined) ?? null,
   mcpTokens: () => (answers.get(paths.mcpTokens()) as MCPToken[] | undefined) ?? null,
@@ -241,6 +254,7 @@ export const api = {
   setOff: (routineId: number, day: string, off: boolean) =>
     request<void>('PUT', '/api/days-off', { routine_id: routineId, day, off }),
   habits: (days = 35) => request<Habits>('GET', paths.habits(days)),
+  habit: (id: number) => request<HabitHistory>('GET', paths.habit(id)),
 
   routines: () => request<Routine[]>('GET', paths.routines()),
   createRoutine: (r: NewRoutineInput) => request<Routine>('POST', '/api/routines', r),

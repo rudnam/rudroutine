@@ -287,6 +287,25 @@ button.folded:hover { background: var(--sunken); }
   .habit-day { width: 12px; height: 12px; }
 }
 .habit-day.done { background: var(--done); }
+/* A habit opens its whole history. */
+a.habit { color: inherit; text-decoration: none; border-radius: 12px; margin: -6px -8px; padding: 6px 8px; }
+a.habit:hover { background: var(--sunken); }
+a.habit:hover .habit-day.missed { background: var(--border); }
+/* A habit's whole history: a calendar a month. */
+a.back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 0.9375rem; align-self: flex-start; margin-left: -4px; }
+a.back .icon { width: 18px; height: 18px; }
+.habit-page h1 + p { margin: 4px 0 0; }
+.months { display: flex; flex-direction: column; gap: var(--space); }
+.month h2 { font-size: 1.0625rem; margin: 0; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 12px; }
+.calendar .weekday { font-size: 0.75rem; color: var(--muted); text-align: center; }
+.calendar-day { display: flex; justify-content: center; }
+.calendar .habit-day { width: 14px; height: 14px; }
+.month p { margin: 0; }
+@media (min-width: 800px) {
+  .page:has(.habit-page) { max-width: 760px; }
+  .months { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+}
 .habit-day.missed { background: var(--sunken); }
 /* Past habits: folded at the end, like Today's other routines. */
 .past-habits .folded .icon { color: var(--muted); transition: transform 0.2s var(--ease-out); }

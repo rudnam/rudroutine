@@ -5,6 +5,7 @@ import { Icon, type IconName } from './components/Icon';
 import { LanguagePicker } from './components/LanguagePicker';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
 import { ConnectPage, rememberConnect, resumeConnect } from './features/claude/ConnectPage';
+import { HabitPage } from './features/history/HabitPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { RoutinesPage } from './features/routines/RoutinesPage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -154,7 +155,11 @@ export function App() {
             {route.page === 'connect' ? (
               <ConnectPage route={route} email={session.me.email} />
             ) : route.page === 'history' ? (
-              <HistoryPage />
+              route.params.has('habit') ? (
+                <HabitPage id={Number(route.params.get('habit'))} />
+              ) : (
+                <HistoryPage />
+              )
             ) : route.page === 'routines' ? (
               <RoutinesPage startNew={route.params.has('new')} />
             ) : route.page === 'settings' ? (

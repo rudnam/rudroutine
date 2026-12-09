@@ -6,6 +6,7 @@ import com.rudnam.routine.core.common.Dispatcher
 import com.rudnam.routine.core.common.RoutineDispatchers
 import com.rudnam.routine.core.data.local.DayClock
 import com.rudnam.routine.core.data.local.dayView
+import com.rudnam.routine.core.data.local.habitHistory
 import com.rudnam.routine.core.data.local.habits
 import com.rudnam.routine.core.data.local.minutes
 import com.rudnam.routine.core.data.local.routineList
@@ -22,6 +23,7 @@ import com.rudnam.routine.core.database.model.RoutineEntity
 import com.rudnam.routine.core.database.model.WeekdayChangeEntity
 import com.rudnam.routine.core.model.DaySettings
 import com.rudnam.routine.core.model.EveryDay
+import com.rudnam.routine.core.model.HabitHistory
 import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.Routine
 import com.rudnam.routine.core.model.Today
@@ -72,6 +74,9 @@ interface RoutineRepository {
 
     /** History by habit, from the last [days] days (as GET /api/habits). */
     suspend fun history(days: Int = 35): Fetched<Habits>
+
+    /** The whole history of the habit that item [id] is now (as GET /api/habits/{id}); [Fetched.Problem] if it isn't one. */
+    suspend fun habit(id: Long): Fetched<HabitHistory>
 
     /**
      * What was last worked out, so a page opened again draws at once and then
@@ -218,6 +223,25 @@ internal class LocalRoutineRepository @Inject constructor(
             c, dao.allRoutines(), dao.items(), dao.checks(f, t), dao.daysOff(f, t), dao.weekdayChanges(),
             dao.firstDay()?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, from, today, today,
         ).also { keptHistory = it }
+    }
+
+    override suspend fun habit(id: Long): Fetched<HabitHistory> {
+        val found = local { c ->
+            val today = c.dayOf(clock.millis())
+            // Every day it could have: from the earliest there is.
+            val first = dao.firstDay()?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val from = maxOf(listOfNotNull(first, c.since).min(), today.minusYears(3)).toString()
+            habitHistory(
+                c, dao.allRoutines(), dao.items(), dao.checks(from, today.toString()), dao.daysOff(from, today.toString()),
+                dao.weekdayChanges(), first, id, today,
+            )
+        }
+        return when (found) {
+            is Fetched.Done -> found.value?.let { Fetched.Done(it) } ?: Fetched.Failed("no such habit")
+            Fetched.Offline -> Fetched.Offline
+            Fetched.SignedOut -> Fetched.SignedOut
+            is Fetched.Failed -> found
+        }
     }
 
     override suspend fun routines(): Fetched<List<Routine>> = local { c -> routineList(c, dao.routines(), dao.items()).also { routineList = it } }

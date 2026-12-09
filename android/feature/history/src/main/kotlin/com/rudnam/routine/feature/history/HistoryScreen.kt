@@ -1,5 +1,6 @@
 package com.rudnam.routine.feature.history
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,9 +32,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,7 @@ import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.model.Habit
 import com.rudnam.routine.core.model.HabitDay
+import com.rudnam.routine.core.model.HabitHistory
 import com.rudnam.routine.core.model.HabitRoutine
 import com.rudnam.routine.core.model.Habits
 import com.rudnam.routine.core.model.PastHabit
@@ -82,6 +88,15 @@ sealed interface HistoryUiState {
     data class Ready(val history: Habits) : HistoryUiState
 }
 
+/** A habit's whole history, opened from History. */
+sealed interface HabitUiState {
+    data object Loading : HabitUiState
+
+    data object Problem : HabitUiState
+
+    data class Ready(val habit: HabitHistory) : HabitUiState
+}
+
 @HiltViewModel
 class HistoryViewModel @Inject constructor(private val repository: RoutineRepository) : ViewModel() {
     // What was fetched before (or ahead, by Today) shows at once; load() refreshes it.
@@ -96,17 +111,41 @@ class HistoryViewModel @Inject constructor(private val repository: RoutineReposi
             }
         }
     }
+
+    // The habit opened, if any: its item's id, and its history.
+    private val _habit = MutableStateFlow<Pair<Long, HabitUiState>?>(null)
+    val habit: StateFlow<Pair<Long, HabitUiState>?> = _habit.asStateFlow()
+
+    fun open(id: Long) {
+        _habit.value = id to HabitUiState.Loading
+        viewModelScope.launch {
+            val r = repository.habit(id)
+            if (_habit.value?.first != id) return@launch
+            _habit.value = id to if (r is Fetched.Done) HabitUiState.Ready(r.value) else HabitUiState.Problem
+        }
+    }
+
+    fun close() {
+        _habit.value = null
+    }
 }
 
 @Composable
 fun HistoryDestination(viewModel: HistoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val habit by viewModel.habit.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
-    HistoryScreen(state, onRetry = viewModel::load)
+    val open = habit
+    if (open != null) {
+        BackHandler(onBack = viewModel::close)
+        HabitScreen(open.second, onBack = viewModel::close, onRetry = { viewModel.open(open.first) })
+    } else {
+        HistoryScreen(state, onRetry = viewModel::load, onOpen = viewModel::open)
+    }
 }
 
 @Composable
-internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, pastOpenAtFirst: Boolean = false) {
+internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, pastOpenAtFirst: Boolean = false, onOpen: (Long) -> Unit = {}) {
     var pastOpen by rememberSaveable { mutableStateOf(pastOpenAtFirst) }
     when (state) {
         HistoryUiState.Loading -> PageLoading(Modifier.fillMaxSize())
@@ -125,7 +164,7 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
                 if (h.routines.isEmpty() && h.past.isEmpty()) {
                     item { Text(stringResource(R.string.feature_history_empty), color = RoutineTheme.colors.muted) }
                 }
-                items(h.routines, key = { it.id }) { RoutineCard(it, h.from, first, length) }
+                items(h.routines, key = { it.id }) { RoutineCard(it, h.from, first, length, onOpen) }
                 if (h.past.isNotEmpty()) {
                     item(key = "past") { PastHabits(h.past, pastOpen) { pastOpen = !pastOpen } }
                 }
@@ -147,18 +186,20 @@ internal fun rowStart(h: Habits, length: Int): LocalDate {
 }
 
 @Composable
-private fun RoutineCard(routine: HabitRoutine, from: LocalDate, first: LocalDate, length: Int) {
+private fun RoutineCard(routine: HabitRoutine, from: LocalDate, first: LocalDate, length: Int, onOpen: (Long) -> Unit) {
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
-        Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text(routine.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            routine.habits.forEach { HabitLine(it, from, first, length) }
+        // A habit's line is a touch target that reaches past its text (8dp across, 6dp up and down):
+        // the panel's edge less that, so the text lines up as before.
+        Column(Modifier.padding(horizontal = RoutineSpacing.Panel - 8.dp, vertical = RoutineSpacing.Panel - 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(routine.name, Modifier.semantics { heading() }.padding(start = 8.dp, top = 6.dp, bottom = 6.dp), style = MaterialTheme.typography.titleLarge)
+            routine.habits.forEach { HabitLine(it, from, first, length) { onOpen(it.id) } }
         }
     }
 }
 
 /** A habit: its name, how many days it was done of those it counted, and a row of dots from [first]. */
 @Composable
-private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: Int) {
+private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: Int, onOpen: () -> Unit) {
     val colors = RoutineTheme.colors
     // Days after today have nothing, and show as nothing.
     val shown = (0 until length).map { habit.days.getOrNull(ChronoUnit.DAYS.between(from, first.plusDays(it.toLong())).toInt()) ?: HabitDay.None }
@@ -166,7 +207,19 @@ private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: I
     val done = shown.count { it == HabitDay.Done }
     val of = done + shown.count { it == HabitDay.Missed }
     val said = stringResource(R.string.feature_history_habit, habit.name, done, of)
-    Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    // Tapping it opens its whole history.
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onOpen)
+            .clearAndSetSemantics {
+                contentDescription = said
+                role = Role.Button
+                onClick { onOpen(); true }
+            }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             if (of > 0) {

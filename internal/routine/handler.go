@@ -40,6 +40,7 @@ func (h *Handler) Register(mux *http.ServeMux, requireUser func(http.Handler) ht
 	handle("PUT /api/days-off", h.dayOff)
 	handle("GET /api/history", h.history)
 	handle("GET /api/habits", h.habits)
+	handle("GET /api/habits/{id}", h.habit)
 	handle("GET /api/routines", h.routines)
 	handle("POST /api/routines", h.createRoutine)
 	handle("PUT /api/routines/{id}", h.updateRoutine)
@@ -232,6 +233,27 @@ func (h *Handler) habits(w http.ResponseWriter, r *http.Request) error {
 	}
 	today := st.dayOf(h.now())
 	out, err := h.store.Habits(r.Context(), account.UserFrom(r).ID, st, today.AddDate(0, 0, 1-days), today, today)
+	if err != nil {
+		return err
+	}
+	httpx.WriteJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// habit is one habit's whole history (habits.go): {id} is the item it is now.
+func (h *Handler) habit(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r, "no such habit")
+	if err != nil {
+		return err
+	}
+	st, err := h.settingsFor(r)
+	if err != nil {
+		return err
+	}
+	out, err := h.store.HabitHistory(r.Context(), account.UserFrom(r).ID, st, id, st.dayOf(h.now()))
+	if errors.Is(err, db.ErrNotFound) {
+		return httpx.Errorf(http.StatusNotFound, "no such habit")
+	}
 	if err != nil {
 		return err
 	}

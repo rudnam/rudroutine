@@ -4,3 +4,8 @@ plugins {
 }
 
 android { namespace = "com.rudnam.routine.feature.history" }
+
+dependencies {
+    // Back from a habit's whole history to History.
+    implementation(libs.androidx.activity.compose)
+}
