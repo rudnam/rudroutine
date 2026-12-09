@@ -147,8 +147,8 @@ private fun RoutineCard(routine: HabitRoutine, from: LocalDate, today: LocalDate
 private fun HabitLine(habit: Habit, from: LocalDate, today: LocalDate) {
     val colors = RoutineTheme.colors
     val weeks = if (LocalConfiguration.current.screenWidthDp < 400) WEEKS - 1 else WEEKS
-    // The weeks shown, Monday to Sunday, ending with this week; days after today are empty.
-    val first = today.minusDays(today.dayOfWeek.value - 1L + (weeks - 1) * 7L)
+    // The weeks shown, as the last days up to today, seven at a time.
+    val first = today.minusDays(weeks * 7L - 1)
     val shown = (0 until weeks * 7).map { habit.days.getOrNull(ChronoUnit.DAYS.between(from, first.plusDays(it.toLong())).toInt()) ?: HabitDay.None }
     // Counted over the days shown, as the server counts: done, of done or missed.
     val done = shown.count { it == HabitDay.Done }

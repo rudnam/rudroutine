@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { api, cached, errorMessage, type HabitDay, type Habits } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t, tn } from '../../i18n';
-import { formatDays, shiftDay, weekday } from '../../days';
+import { formatDays, shiftDay } from '../../days';
 
 const WEEKS = 5;
 // A phone has room for four weeks of dots with space between them, not five.
@@ -41,8 +41,8 @@ export function HistoryPage() {
     );
   }
 
-  // The weeks shown, Monday to Sunday, ending with this week; days after today are empty.
-  const first = shiftDay(habits.to, -weekday(habits.to) - (shown - 1) * 7);
+  // The weeks shown, as the last days up to today, seven at a time.
+  const first = shiftDay(habits.to, 1 - shown * 7);
   const weeks = Array.from({ length: shown }, (_, w) => Array.from({ length: 7 }, (_, d) => shiftDay(first, w * 7 + d)));
   const offset = (day: string) => Math.round((Date.parse(day) - Date.parse(habits.from)) / 86_400_000);
   // Counted over the days shown (as the server counts: done, of done or missed).
@@ -53,7 +53,7 @@ export function HistoryPage() {
   };
 
   return (
-    <section className="stack">
+    <section className="stack history">
       <h1>{t('History')}</h1>
       {habits.routines.length === 0 && habits.past.length === 0 && <p className="muted">{t('No routines yet.')}</p>}
       {habits.routines.map((r) => (

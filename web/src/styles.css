@@ -280,6 +280,15 @@ button.folded:hover { background: var(--sunken); }
   .habit-week { gap: 3px; }
   .habit-day { width: 7px; height: 7px; }
 }
+/* On a wide screen, History takes more room than the other pages: bigger dots, more air. */
+@media (min-width: 800px) {
+  .page:has(> .history) { max-width: 760px; }
+  .history .habits { gap: 24px; }
+  .history .habit { gap: 10px; }
+  .history .habit-head .grow { font-size: 1.0625rem; }
+  .habit-week { gap: 5px; }
+  .habit-day { width: 12px; height: 12px; }
+}
 .habit-day.done { background: var(--done); }
 .habit-day.missed { background: var(--sunken); }
 /* Past habits: folded at the end, like Today's other routines. */
