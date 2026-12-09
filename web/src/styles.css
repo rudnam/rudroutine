@@ -85,6 +85,7 @@ section.stack > h1:first-child { margin: 4px 0 4px; }
 input {
   font: inherit; color: inherit; background: var(--bg); width: 100%; min-width: 0;
   padding: 11px 14px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  transition: border-color 0.15s, background-color 0.15s;
 }
 input:hover { border-color: var(--border); }
 input[type='time'] { width: auto; font-variant-numeric: tabular-nums; }
@@ -95,7 +96,11 @@ button, a.button {
   font: inherit; cursor: pointer; border: 0; border-radius: 999px;
   padding: 11px 20px; background: var(--text); color: var(--surface); font-weight: 600;
   box-shadow: 0 2px 6px light-dark(rgb(43 29 22 / 0.14), rgb(0 0 0 / 0.35));
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s var(--ease-out);
 }
+/* Pressed, a button gives a little; full-width rows and drag handles don't. */
+:where(button, a.button):active:not(:disabled) { transform: scale(0.97); }
+button.folded:active, button.routine-summary:active, button.grip:active { transform: none; }
 a.button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; }
 button:disabled { opacity: 0.35; cursor: default; }
 a.button.secondary, button.secondary { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
@@ -137,7 +142,7 @@ select.language {
 .tabbar a {
   position: relative; display: flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 999px;
   color: var(--muted); text-decoration: none; font-weight: 600; font-size: 0.875rem; white-space: nowrap;
-  transition: color 0.15s;
+  transition: color 0.15s, transform 0.15s var(--ease-out);
 }
 .tabbar a:active { transform: scale(0.96); }
 .tabbar a .icon { width: 18px; height: 18px; }
@@ -292,12 +297,16 @@ button.folded:hover { background: var(--sunken); }
 }
 .habit-day.done { background: var(--done); }
 /* A habit opens its whole history. */
-a.habit { color: inherit; text-decoration: none; border-radius: 12px; margin: -6px -8px; padding: 6px 8px; }
+a.habit { color: inherit; text-decoration: none; border-radius: 12px; margin: -6px -8px; padding: 6px 8px; transition: background-color 0.15s; }
+.habit-day { transition: background-color 0.15s; }
 a.habit:hover { background: var(--sunken); }
 a.habit:hover .habit-day.missed { background: var(--border); }
 /* A habit's whole history: a calendar a month. */
 a.back { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none; font-size: 0.9375rem; align-self: flex-start; margin-left: -4px; }
-a.back .icon { width: 18px; height: 18px; }
+a.back .icon { width: 18px; height: 18px; transition: transform 0.2s var(--snap); }
+a.back { transition: color 0.15s; }
+a.back:hover { color: var(--text); }
+a.back:hover .icon { transform: translateX(-3px); }
 .habit-page h1 + p { margin: 4px 0 0; }
 .months { display: flex; flex-direction: column; gap: var(--space); }
 .month h2 { font-size: 1.0625rem; margin: 0; }
@@ -314,7 +323,7 @@ a.back .icon { width: 18px; height: 18px; }
 /* Past habits: folded at the end, like Today's other routines. */
 .past-habits .folded .icon { color: var(--muted); transition: transform 0.2s var(--ease-out); }
 .past-habits.open .folded .icon { transform: rotate(180deg); }
-.past-habits ul { list-style: none; margin: 0; padding: 0 18px 6px; border-top: 1px solid var(--border); }
+.past-habits ul { list-style: none; margin: 0; padding: 0 18px 6px; border-top: 1px solid var(--border); animation: unfold 0.2s var(--snap); }
 .past-habits li { padding: 11px 0; }
 .past-habits li + li { border-top: 1px solid var(--border); }
 
@@ -343,7 +352,7 @@ input.plain { background: none; padding: 8px 6px; }
 /* Move to another routine: an arrow over the device's own list of routines. */
 .edit-items .move {
   position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex: none;
-  border-radius: 50%; color: var(--muted);
+  border-radius: 50%; color: var(--muted); transition: background-color 0.15s;
 }
 .edit-items .move:hover { background: var(--hover); }
 .edit-items .move .icon { width: 18px; height: 18px; }
@@ -371,20 +380,23 @@ button.routine-summary:hover { background: var(--sunken); }
 .weekdays button {
   width: 40px; height: 40px; padding: 0; border-radius: 50%; font-weight: 600; font-size: 0.875rem;
   background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--border);
-  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s, transform 0.15s var(--ease-out);
 }
+.weekdays button:active { transform: scale(0.9); }
 .weekdays button:hover:not(.on) { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--muted); }
 .weekdays button.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
 /* "Removed Shower · Undo": above the phone's tab bar, at the bottom on a computer. */
 .toast {
-  position: fixed; z-index: 20; left: 50%; transform: translateX(-50%);
+  position: fixed; z-index: 20; left: 50%; translate: -50% 0;
   bottom: calc(92px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 440px);
   display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border-radius: 16px;
   background: var(--text); color: var(--surface); box-shadow: var(--shadow); animation: rise 0.2s var(--ease-out);
 }
 .toast button.link { color: light-dark(#f2b79a, #b9552f); font-weight: 700; padding: 8px 12px; }
 @media (min-width: 720px) { .toast { bottom: 28px; } }
+/* Gone (undone, or the time ran out): it sinks away rather than vanishing. */
+.toast.leaving { animation: sink 0.16s ease-in both; pointer-events: none; }
 
 /* Adding a routine: a dashed slot where the next card goes, which opens
    into the form. */
@@ -392,8 +404,10 @@ button.add-routine {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
   padding: 18px; border-radius: var(--radius); background: none; color: var(--muted);
   box-shadow: inset 0 0 0 1.5px var(--border); border: 0; outline-offset: 2px;
-  transition: color 0.15s, background 0.15s, box-shadow 0.15s;
+  transition: color 0.15s, background 0.15s, box-shadow 0.15s, transform 0.15s var(--ease-out);
 }
+button.add-routine .icon { transition: transform 0.3s var(--snap); }
+button.add-routine:hover .icon { transform: rotate(90deg); }
 button.add-routine:hover { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px transparent; }
 button.add-routine:active { transform: scale(0.99); }
 .new-routine { box-shadow: 0 0 0 2px var(--accent-soft); animation: unfold 0.24s var(--snap); }
@@ -417,8 +431,9 @@ button.add-routine:active { transform: scale(0.99); }
 .segmented { display: flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); align-self: flex-start; max-width: 100%; }
 .segmented label {
   position: relative; padding: 8px 18px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 0.875rem;
-  color: var(--muted); white-space: nowrap; transition: background 0.15s, color 0.15s;
+  color: var(--muted); white-space: nowrap; transition: background 0.2s, color 0.2s, transform 0.15s var(--ease-out);
 }
+.segmented label:active { transform: scale(0.95); }
 .segmented label:hover:not(.on) { color: var(--text); }
 .segmented label.on { background: var(--text); color: var(--surface); }
 .segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
@@ -445,6 +460,14 @@ code.address { display: block; padding: 10px 14px; background: var(--bg); border
 /* Motion. Only ever in answer to something done: a tick, a routine opened,
    another day, another tab. */
 .sky.unfolding { animation: unfold 0.24s var(--snap); }
+/* A message in answer to what was done (saved, sent, went wrong) rises in. */
+.notice, p.error[role='alert'] { animation: rise 0.24s var(--ease-out); }
+/* "Loading…" only shows if it's slow, so a quick load doesn't flash it. */
+.loading { animation: fade 0.3s ease 0.35s both; }
+/* What a page fetched after it slid in (a habit's months) rises in when it comes. */
+.arrived { animation: rise 0.26s var(--snap); }
+/* A label that changes in place ("Copy" › "Copied") rolls in. */
+.swap { display: inline-block; animation: roll 0.22s var(--ease-out); }
 .day-content.from-back { animation: from-left 0.22s var(--snap); }
 .day-content.from-forward { animation: from-right 0.22s var(--snap); }
 
@@ -468,6 +491,12 @@ html[data-nav='back'] { --nav-from: -24px; --nav-to: 12px; }
 @keyframes page-out { to { opacity: 0; transform: translateX(var(--nav-to, 0)); } }
 @keyframes page-in { from { opacity: 0; transform: translateX(var(--nav-from, 0)) translateY(var(--nav-rise, 0)); } }
 html:not([data-nav='forward'], [data-nav='back']) { --nav-rise: 8px; }
+/* Another theme: the new colours fade in over the old (theme.ts). */
+html[data-nav='theme']::view-transition-old(*) { display: block; animation: none; }
+html[data-nav='theme']::view-transition-new(*) { animation: fade 0.3s ease both; }
+html[data-nav='theme']::view-transition-group(*) { animation: none; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes sink { to { transform: translateY(8px); opacity: 0; } }
 @keyframes pop { from { transform: scale(0.8); } to { transform: none; } }
 @keyframes roll { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -477,5 +506,6 @@ html:not([data-nav='forward'], [data-nav='back']) { --nav-rise: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+  .toast.leaving { display: none; }
 }
 .copy-field { align-items: stretch; }

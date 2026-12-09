@@ -122,6 +122,8 @@ test('edit routines', async ({ page }) => {
   await evening.getByRole('button', { name: 'Remove Tidy the desk' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Removed Tidy the desk' })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
+  // The offer sinks away, then is gone.
+  await expect(page.locator('.toast')).toHaveCount(0);
   await expect.poll(() => itemNames(evening)).toEqual(['Tidy the desk', 'Lay out clothes', 'Get tomorrow ready', 'Brush teeth', 'Put the phone away']);
   await evening.getByRole('button', { name: 'Remove Tidy the desk' }).click();
   await expect(evening.getByLabel('Item name')).toHaveCount(4);
@@ -303,7 +305,8 @@ test('pick light or dark, or follow the device', async ({ page }) => {
   expect(await bg()).toBe('rgb(245, 240, 234)');
 
   await appearance.getByRole('radiogroup').getByText('Dark', { exact: true }).click();
-  expect(await bg()).toBe('rgb(28, 21, 18)');
+  // The new colours fade in (a view transition), so the change lands a frame later.
+  await expect.poll(bg).toBe('rgb(28, 21, 18)');
   // Kept in this browser.
   await page.reload();
   await expect(page.getByRole('article', { name: 'Appearance' }).getByRole('radio', { name: 'Dark' })).toBeChecked();
@@ -312,9 +315,9 @@ test('pick light or dark, or follow the device', async ({ page }) => {
   // Light holds even on a dark device; Auto follows it.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.getByRole('article', { name: 'Appearance' }).getByRole('radiogroup').getByText('Light', { exact: true }).click();
-  expect(await bg()).toBe('rgb(245, 240, 234)');
+  await expect.poll(bg).toBe('rgb(245, 240, 234)');
   await page.getByRole('article', { name: 'Appearance' }).getByRole('radiogroup').getByText('Auto', { exact: true }).click();
-  expect(await bg()).toBe('rgb(28, 21, 18)');
+  await expect.poll(bg).toBe('rgb(28, 21, 18)');
 });
 
 test('connect Claude with a token', async ({ page }) => {
@@ -382,6 +385,11 @@ test('moving between tabs slides the way the tabs go', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Routines' })).toBeVisible();
   await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  // A habit's history is a level down: it slides in forward, and back out.
+  await page.locator('a.habit').first().click();
+  await expect(page.locator('.habit-page')).toBeVisible();
+  await page.locator('a.back').click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   // The tab bar stays clickable above the page, on a phone too, and every tab's name fits on a narrow one.
   await page.setViewportSize({ width: 360, height: 780 });
   const bar = await page.getByRole('navigation', { name: 'Pages' }).boundingBox();
@@ -395,5 +403,5 @@ test('moving between tabs slides the way the tabs go', async ({ page }) => {
   }
   await page.getByRole('link', { name: 'Today' }).click();
   await expect(page.getByRole('button', { name: 'Previous day' })).toBeVisible();
-  expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'back']);
+  expect(await page.evaluate(() => window.moves)).toEqual(['forward', 'back', 'forward', 'back', 'back']);
 });

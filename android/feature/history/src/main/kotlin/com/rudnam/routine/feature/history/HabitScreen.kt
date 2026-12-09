@@ -79,8 +79,9 @@ internal fun HabitScreen(state: HabitUiState, onBack: () -> Unit, onRetry: () ->
             }
             is HabitUiState.Ready -> {
                 val h = state.habit
+                // Fetched after the page slid in: the title and months fade in as they come.
                 item(key = "title") {
-                    Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.animateItem().widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(h.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
                         Text(
                             stringResource(R.string.feature_history_since, h.routine, monthDay(h.from)),
@@ -89,7 +90,7 @@ internal fun HabitScreen(state: HabitUiState, onBack: () -> Unit, onRetry: () ->
                         )
                     }
                 }
-                items(months(h), key = { it.first.toString() }) { (first, last) -> Month(h, first, last) }
+                items(months(h), key = { it.first.toString() }) { (first, last) -> Month(h, first, last, Modifier.animateItem()) }
             }
         }
     }
@@ -108,7 +109,7 @@ internal fun months(h: HabitHistory): List<Pair<LocalDate, LocalDate>> {
 }
 
 @Composable
-private fun Month(h: HabitHistory, first: LocalDate, last: LocalDate) {
+private fun Month(h: HabitHistory, first: LocalDate, last: LocalDate, modifier: Modifier = Modifier) {
     val colors = RoutineTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     val states = generateSequence(first) { it.plusDays(1) }.takeWhile { it <= last }
@@ -122,7 +123,7 @@ private fun Month(h: HabitHistory, first: LocalDate, last: LocalDate) {
     }
     val name = first.format(DateTimeFormatter.ofPattern(pattern, locale))
     val said = stringResource(R.string.feature_history_habit, "${h.name}, $name", done, of)
-    RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+    RoutinePanel(modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(name, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)

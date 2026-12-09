@@ -116,7 +116,7 @@ export function App() {
       </header>
       <main className="page">
         {session.status === 'loading' && (
-          <p className="muted">{session.demo ? t('Setting up your demo…') : t('Loading…')}</p>
+          <p className="muted loading">{session.demo ? t('Setting up your demo…') : t('Loading…')}</p>
         )}
         {session.status === 'error' && (
           <p role="alert" className="error">

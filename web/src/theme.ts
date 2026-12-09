@@ -34,7 +34,19 @@ export function setTheme(next: Theme) {
     // Not kept, but used until the page is closed.
   }
   current = next;
-  apply();
+  // The new colours fade in over the old (styles.css), unless motion is reduced.
+  const root = document.documentElement;
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    apply();
+    return;
+  }
+  root.dataset.nav = 'theme';
+  const tr = document.startViewTransition(apply);
+  tr.ready.catch(() => {}); // skipped: the theme still changes
+  const done = () => {
+    if (root.dataset.nav === 'theme') delete root.dataset.nav;
+  };
+  tr.finished.then(done, done);
 }
 
 function apply() {

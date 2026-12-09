@@ -1,6 +1,19 @@
 package com.rudnam.routine.feature.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +69,7 @@ import com.rudnam.routine.core.designsystem.component.ProblemMessage
 import com.rudnam.routine.core.designsystem.component.RoutinePanel
 import com.rudnam.routine.core.designsystem.icon.LineIcon
 import com.rudnam.routine.core.designsystem.icon.RoutineIcons
+import com.rudnam.routine.core.designsystem.theme.RoutineMotion
 import com.rudnam.routine.core.designsystem.theme.RoutineSpacing
 import com.rudnam.routine.core.designsystem.theme.RoutineTheme
 import com.rudnam.routine.core.model.Habit
@@ -136,17 +152,38 @@ fun HistoryDestination(viewModel: HistoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val habit by viewModel.habit.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
-    val open = habit
-    if (open != null) {
-        BackHandler(onBack = viewModel::close)
-        HabitScreen(open.second, onBack = viewModel::close, onRetry = { viewModel.open(open.first) })
-    } else {
-        HistoryScreen(state, onRetry = viewModel::load, onOpen = viewModel::open)
+    // Kept out here, so coming back from a habit lands where the list was.
+    val list = rememberLazyListState()
+    if (habit != null) BackHandler(onBack = viewModel::close)
+    // A habit is a level down: it slides in forward, and back out, as the website's does.
+    AnimatedContent(habit, contentKey = { it?.first }, transitionSpec = { level(if (targetState != null) 1 else -1) }, label = "habit") { open ->
+        if (open != null) {
+            HabitScreen(open.second, onBack = viewModel::close, onRetry = { viewModel.open(open.first) })
+        } else {
+            HistoryScreen(state, onRetry = viewModel::load, onOpen = viewModel::open, list = list)
+        }
     }
 }
 
+/*
+ * Into a habit (1) or back out (-1), as the tabs move: the old page fades out at once while
+ * the new one slides in a little from the side it comes from, quick to start and gentle to land.
+ */
+private const val LEVEL_IN = 240
+private const val LEVEL_IN_DELAY = 30
+private const val LEVEL_OUT = 90
+
+private fun level(direction: Int): ContentTransform =
+    (
+        fadeIn(tween(LEVEL_IN - LEVEL_IN_DELAY, delayMillis = LEVEL_IN_DELAY, easing = RoutineMotion.EmphasizedDecelerate)) +
+            slideInHorizontally(tween(LEVEL_IN, easing = RoutineMotion.EmphasizedDecelerate)) { w -> direction * w / 16 }
+        ) togetherWith (
+        fadeOut(tween(LEVEL_OUT, easing = LinearEasing)) +
+            slideOutHorizontally(tween(LEVEL_OUT, easing = LinearEasing)) { w -> -direction * w / 32 }
+        )
+
 @Composable
-internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, pastOpenAtFirst: Boolean = false, onOpen: (Long) -> Unit = {}) {
+internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, pastOpenAtFirst: Boolean = false, onOpen: (Long) -> Unit = {}, list: LazyListState = rememberLazyListState()) {
     var pastOpen by rememberSaveable { mutableStateOf(pastOpenAtFirst) }
     when (state) {
         HistoryUiState.Loading -> PageLoading(Modifier.fillMaxSize())
@@ -158,6 +195,7 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
             val first = h.to.minusDays(length - 1L)
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = list,
                 contentPadding = PaddingValues(RoutineSpacing.Gutter),
                 verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -246,6 +284,7 @@ private fun PastHabits(past: List<PastHabit>, open: Boolean, onToggle: () -> Uni
     val locale = LocalConfiguration.current.locales[0]
     val format = DateTimeFormatter.ofPattern(if (locale.language == "ja") "M月d日" else "MMM d", locale)
     val shown = stringResource(if (open) R.string.feature_history_expanded else R.string.feature_history_collapsed)
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { stateDescription = shown }.padding(horizontal = 18.dp, vertical = 15.dp),
@@ -254,9 +293,9 @@ private fun PastHabits(past: List<PastHabit>, open: Boolean, onToggle: () -> Uni
         ) {
             Text(stringResource(R.string.feature_history_past), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text(past.size.toString(), color = colors.muted)
-            LineIcon(RoutineIcons.expand, contentDescription = null, size = 20.dp, tint = colors.muted, modifier = if (open) Modifier.scale(1f, -1f) else Modifier)
+            LineIcon(RoutineIcons.expand, contentDescription = null, size = 20.dp, tint = colors.muted, modifier = Modifier.rotate(turn))
         }
-        if (open) {
+        AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 6.dp)) {
                 past.forEach { p ->
                     HorizontalDivider(color = colors.border)

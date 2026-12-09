@@ -61,7 +61,7 @@ export function ConnectPage({ route, email }: { route: Route; email: string }) {
 
   return (
     <div className="card stack connect">
-      {!client && !error && <p className="muted">{t('Loading…')}</p>}
+      {!client && !error && <p className="muted loading">{t('Loading…')}</p>}
       {client && (
         <>
           <h1>{t('Connect {app}', { app: client.client_name })}</h1>

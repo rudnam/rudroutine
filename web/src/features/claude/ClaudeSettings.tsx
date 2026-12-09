@@ -13,6 +13,9 @@ const mcpURL = `${location.origin}/mcp`;
 function CopyField({ value, label, testId }: { value: string; label: string; testId: string }) {
   const [copied, setCopied] = useState(false);
   const code = useRef<HTMLElement>(null);
+  // The label rolls in once it has changed, not when the page first draws it.
+  const changed = useRef(false);
+  if (copied) changed.current = true;
 
   useEffect(() => {
     if (!copied) return;
@@ -41,7 +44,9 @@ function CopyField({ value, label, testId }: { value: string; label: string; tes
         {value}
       </code>
       <button type="button" className="secondary" onClick={copy} aria-label={copied ? t('Copied') : label}>
-        {copied ? t('Copied') : t('Copy')}
+        <span key={String(copied)} className={changed.current ? 'swap' : undefined}>
+          {copied ? t('Copied') : t('Copy')}
+        </span>
       </button>
     </div>
   );

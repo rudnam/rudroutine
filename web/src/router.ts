@@ -17,10 +17,27 @@ function parse(): Route {
 const tabOrder = ['home', 'history', 'routines', 'settings'];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Which way a move between two pages goes, for the slide: see styles.css. */
-function direction(from: string, to: string): 'forward' | 'back' | 'none' {
-  const a = tabOrder.indexOf(from);
-  const b = tabOrder.indexOf(to);
+/** Where a route is, for the slide: its page, and a level down when it opens one thing in it (a habit's history). */
+interface Place {
+  page: string;
+  sub: string | null;
+}
+
+function place(r: Route): Place {
+  return { page: r.page, sub: r.params.get('habit') };
+}
+
+const same = (a: Place, b: Place) => a.page === b.page && a.sub === b.sub;
+
+/** Which way a move between two places goes, for the slide: see styles.css. Into a page's one thing is forward, out of it back. */
+function direction(from: Place, to: Place): 'forward' | 'back' | 'none' {
+  if (from.page === to.page) {
+    if (!from.sub && to.sub) return 'forward';
+    if (from.sub && !to.sub) return 'back';
+    return 'none';
+  }
+  const a = tabOrder.indexOf(from.page);
+  const b = tabOrder.indexOf(to.page);
   if (a < 0 || b < 0 || a === b) return 'none';
   return b > a ? 'forward' : 'back';
 }
@@ -28,10 +45,10 @@ function direction(from: string, to: string): 'forward' | 'back' | 'none' {
 export function useRoute(): Route {
   const [route, setRoute] = useState(parse);
   useEffect(() => {
-    let current = parse().page;
+    let current = place(parse());
     const show = () => {
       const next = parse();
-      current = next.page;
+      current = place(next);
       flushSync(() => setRoute(next));
       window.scrollTo(0, 0);
     };
@@ -39,8 +56,8 @@ export function useRoute(): Route {
     // two slide past each other (a view transition). Without support, or with
     // reduced motion, the page just changes.
     const on = () => {
-      const to = parse().page;
-      if (!document.startViewTransition || reducedMotion.matches || to === current) {
+      const to = place(parse());
+      if (!document.startViewTransition || reducedMotion.matches || same(to, current)) {
         show();
         return;
       }

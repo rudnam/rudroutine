@@ -62,3 +62,20 @@ export function useUndo(onError: (err: unknown) => void) {
 
   return { shown, offer, undo, flush };
 }
+
+/**
+ * What's shown, kept a moment after it's gone so it can animate away:
+ * leaving is true in that moment.
+ */
+export function useLinger<T>(value: T | null, ms = 160): { item: T | null; leaving: boolean } {
+  const [kept, setKept] = useState(value);
+  useEffect(() => {
+    if (value) {
+      setKept(value);
+      return;
+    }
+    const timer = setTimeout(() => setKept(null), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return { item: value ?? kept, leaving: !value && kept !== null };
+}
