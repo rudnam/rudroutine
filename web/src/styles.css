@@ -272,10 +272,20 @@ button.folded:hover { background: var(--sunken); }
 .habit-head { display: flex; align-items: baseline; gap: 12px; }
 .habit-head .grow { font-weight: 500; }
 .habit-count { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Five weeks across the card, as on Android; days before the habit began are blank. */
-.habit-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.habit-week { display: grid; grid-template-columns: repeat(7, minmax(0, 9px)); justify-content: space-between; }
-.habit-day { aspect-ratio: 1; border-radius: 50%; }
+/* One row of days across the card, evenly spaced; days before the habit began are blank. */
+.habit-days { display: flex; justify-content: space-between; gap: 2px; }
+.habit-day { width: 9px; height: 9px; border-radius: 50%; }
+@media (max-width: 520px) {
+  .habit-day { width: 7px; height: 7px; }
+}
+/* On a wide screen, History takes more room than the other pages: bigger dots, more air. */
+@media (min-width: 800px) {
+  .page:has(.history) { max-width: 760px; }
+  .history .habits { gap: 24px; }
+  .history .habit { gap: 10px; }
+  .history .habit-head .grow { font-size: 1.0625rem; }
+  .habit-day { width: 12px; height: 12px; }
+}
 .habit-day.done { background: var(--done); }
 .habit-day.missed { background: var(--sunken); }
 /* Past habits: folded at the end, like Today's other routines. */

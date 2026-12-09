@@ -32,4 +32,8 @@ class HistoryScreenshotTest {
 
     @Test
     fun past() = shot("past", pastOpen = true)
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun narrow() = shot("weeks-narrow")
 }

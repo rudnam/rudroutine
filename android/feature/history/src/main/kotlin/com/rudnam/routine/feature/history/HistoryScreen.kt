@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -111,69 +111,84 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
     when (state) {
         HistoryUiState.Loading -> PageLoading(Modifier.fillMaxSize())
         HistoryUiState.Problem -> ProblemMessage(stringResource(R.string.feature_history_offline), Modifier.padding(24.dp), onRetry)
-        is HistoryUiState.Ready -> LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(RoutineSpacing.Gutter),
-            verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        is HistoryUiState.Ready -> {
             val h = state.history
-            if (h.routines.isEmpty() && h.past.isEmpty()) {
-                item { Text(stringResource(R.string.feature_history_empty), color = RoutineTheme.colors.muted) }
-            }
-            items(h.routines, key = { it.id }) { RoutineCard(it, h.from, h.to) }
-            if (h.past.isNotEmpty()) {
-                item(key = "past") { PastHabits(h.past, pastOpen) { pastOpen = !pastOpen } }
+            // Five weeks of days, or four on a narrow phone, so the dots keep space between them.
+            val length = (if (LocalConfiguration.current.screenWidthDp < 400) WEEKS - 1 else WEEKS) * 7
+            val first = rowStart(h, length)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(RoutineSpacing.Gutter),
+                verticalArrangement = Arrangement.spacedBy(RoutineSpacing.Gap),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (h.routines.isEmpty() && h.past.isEmpty()) {
+                    item { Text(stringResource(R.string.feature_history_empty), color = RoutineTheme.colors.muted) }
+                }
+                items(h.routines, key = { it.id }) { RoutineCard(it, h.from, first, length) }
+                if (h.past.isNotEmpty()) {
+                    item(key = "past") { PastHabits(h.past, pastOpen) { pastOpen = !pastOpen } }
+                }
             }
         }
     }
 }
 
+/**
+ * The first day of the rows: so many days back from today, the latest ending
+ * today. Until there's that much history, the rows start on its first day
+ * instead and fill in to the right, rather than start with blanks.
+ */
+internal fun rowStart(h: Habits, length: Int): LocalDate {
+    val back = h.to.minusDays(length - 1L)
+    val earliest = h.routines.flatMap { it.habits }.mapNotNull { hb -> hb.days.indexOfFirst { it != HabitDay.None }.takeIf { it >= 0 } }.minOrNull()
+        ?: return back
+    return maxOf(back, h.from.plusDays(earliest.toLong()))
+}
+
 @Composable
-private fun RoutineCard(routine: HabitRoutine, from: LocalDate, today: LocalDate) {
+private fun RoutineCard(routine: HabitRoutine, from: LocalDate, first: LocalDate, length: Int) {
     RoutinePanel(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
         Column(Modifier.padding(RoutineSpacing.Panel), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text(routine.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            routine.habits.forEach { HabitLine(it, from, today) }
+            routine.habits.forEach { HabitLine(it, from, first, length) }
         }
     }
 }
 
-/** A habit: its name, how many days it was done of those it counted, and five weeks of dots. */
+/** A habit: its name, how many days it was done of those it counted, and a row of dots from [first]. */
 @Composable
-private fun HabitLine(habit: Habit, from: LocalDate, today: LocalDate) {
+private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: Int) {
     val colors = RoutineTheme.colors
-    val said = stringResource(R.string.feature_history_habit, habit.name, habit.done, habit.of)
+    // Days after today have nothing, and show as nothing.
+    val shown = (0 until length).map { habit.days.getOrNull(ChronoUnit.DAYS.between(from, first.plusDays(it.toLong())).toInt()) ?: HabitDay.None }
+    // Counted over the days shown, as the server counts: done, of done or missed.
+    val done = shown.count { it == HabitDay.Done }
+    val of = done + shown.count { it == HabitDay.Missed }
+    val said = stringResource(R.string.feature_history_habit, habit.name, done, of)
     Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (habit.of > 0) {
+            if (of > 0) {
                 Text(
-                    stringResource(R.string.feature_history_done_of, habit.done, habit.of),
+                    stringResource(R.string.feature_history_done_of, done, of),
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
-        // Five weeks, Monday to Sunday, ending with this week; days after today are empty.
-        val first = today.minusDays(today.dayOfWeek.value - 1L + (WEEKS - 1) * 7L)
-        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (week in 0 until WEEKS) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    for (d in 0 until 7) {
-                        val day = first.plusDays(week * 7L + d)
-                        val at = ChronoUnit.DAYS.between(from, day).toInt()
-                        val state = habit.days.getOrNull(at) ?: HabitDay.None
-                        var dot = Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                        // Today not done yet looks like a day not done: it isn't counted until it's done.
-                        when (state) {
-                            HabitDay.Done -> dot = dot.background(colors.done)
-                            HabitDay.Missed, HabitDay.Today -> dot = dot.background(colors.sunken)
-                            HabitDay.None -> {}
-                        }
-                        Box(dot)
-                    }
+        // One row of days, evenly spaced across the card.
+        val size = if (length < WEEKS * 7) 7.dp else 8.dp
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            for (state in shown) {
+                var dot = Modifier.size(size).clip(CircleShape)
+                // Today not done yet looks like a day not done: it isn't counted until it's done.
+                when (state) {
+                    HabitDay.Done -> dot = dot.background(colors.done)
+                    HabitDay.Missed, HabitDay.Today -> dot = dot.background(colors.sunken)
+                    HabitDay.None -> {}
                 }
+                Box(dot)
             }
         }
     }
