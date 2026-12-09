@@ -30,7 +30,7 @@ export function HistoryPage() {
         {error}
       </p>
     ) : (
-      <p className="muted">{t('Loading…')}</p>
+      <p className="muted loading">{t('Loading…')}</p>
     );
   }
 

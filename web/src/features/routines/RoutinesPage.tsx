@@ -7,7 +7,7 @@ import { Icon } from '../../components/Icon';
 import { t } from '../../i18n';
 import { NewRoutine } from './NewRoutine';
 import { RoutineEditor } from './RoutineEditor';
-import { useUndo } from './undo';
+import { useLinger, useUndo } from './undo';
 
 /** Near the server's order (by start time) until the list is fetched again: the server's goes by the user's day. */
 function sorted(rs: Routine[]): Routine[] {
@@ -26,6 +26,7 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
     setError(errorMessage(err));
     load();
   });
+  const toast = useLinger(undo.shown);
 
   useEffect(() => {
     // A reload shouldn't open the form again.
@@ -146,10 +147,10 @@ export function RoutinesPage({ startNew = false }: { startNew?: boolean }) {
           {t('Add a routine')}
         </button>
       )}
-      {undo.shown && (
-        <div className="toast" role="status">
-          <span className="grow">{undo.shown.message}</span>
-          <button type="button" className="link" onClick={undo.undo}>
+      {toast.item && (
+        <div className={`toast${toast.leaving ? ' leaving' : ''}`} role="status" aria-hidden={toast.leaving || undefined}>
+          <span className="grow">{toast.item.message}</span>
+          <button type="button" className="link" onClick={undo.undo} tabIndex={toast.leaving ? -1 : undefined}>
             {t('Undo')}
           </button>
         </div>

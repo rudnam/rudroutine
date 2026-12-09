@@ -34,7 +34,7 @@ export function HabitPage({ id }: { id: number }) {
             {error}
           </p>
         ) : (
-          <p className="muted">{t('Loading…')}</p>
+          <p className="muted loading">{t('Loading…')}</p>
         )}
       </section>
     );
