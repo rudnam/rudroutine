@@ -272,10 +272,14 @@ button.folded:hover { background: var(--sunken); }
 .habit-head { display: flex; align-items: baseline; gap: 12px; }
 .habit-head .grow { font-weight: 500; }
 .habit-count { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* Five weeks across the card, as on Android; days before the habit began are blank. */
-.habit-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-.habit-week { display: grid; grid-template-columns: repeat(7, minmax(0, 9px)); justify-content: space-between; }
-.habit-day { aspect-ratio: 1; border-radius: 50%; }
+/* The weeks across the card, spread apart; days before the habit began are blank. */
+.habit-days { display: flex; justify-content: space-between; gap: 12px; }
+.habit-week { display: flex; gap: 4px; }
+.habit-day { width: 9px; height: 9px; border-radius: 50%; }
+@media (max-width: 520px) {
+  .habit-week { gap: 3px; }
+  .habit-day { width: 7px; height: 7px; }
+}
 .habit-day.done { background: var(--done); }
 .habit-day.missed { background: var(--sunken); }
 /* Past habits: folded at the end, like Today's other routines. */

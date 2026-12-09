@@ -139,31 +139,37 @@ private fun RoutineCard(routine: HabitRoutine, from: LocalDate, today: LocalDate
     }
 }
 
-/** A habit: its name, how many days it was done of those it counted, and five weeks of dots. */
+/**
+ * A habit: its name, how many days it was done of those it counted, and its
+ * weeks of dots: five, or four on a narrow phone, so the dots keep space between them.
+ */
 @Composable
 private fun HabitLine(habit: Habit, from: LocalDate, today: LocalDate) {
     val colors = RoutineTheme.colors
-    val said = stringResource(R.string.feature_history_habit, habit.name, habit.done, habit.of)
+    val weeks = if (LocalConfiguration.current.screenWidthDp < 400) WEEKS - 1 else WEEKS
+    // The weeks shown, Monday to Sunday, ending with this week; days after today are empty.
+    val first = today.minusDays(today.dayOfWeek.value - 1L + (weeks - 1) * 7L)
+    val shown = (0 until weeks * 7).map { habit.days.getOrNull(ChronoUnit.DAYS.between(from, first.plusDays(it.toLong())).toInt()) ?: HabitDay.None }
+    // Counted over the days shown, as the server counts: done, of done or missed.
+    val done = shown.count { it == HabitDay.Done }
+    val of = done + shown.count { it == HabitDay.Missed }
+    val said = stringResource(R.string.feature_history_habit, habit.name, done, of)
     Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            if (habit.of > 0) {
+            if (of > 0) {
                 Text(
-                    stringResource(R.string.feature_history_done_of, habit.done, habit.of),
+                    stringResource(R.string.feature_history_done_of, done, of),
                     color = colors.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
-        // Five weeks, Monday to Sunday, ending with this week; days after today are empty.
-        val first = today.minusDays(today.dayOfWeek.value - 1L + (WEEKS - 1) * 7L)
-        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (week in 0 until WEEKS) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(Modifier.widthIn(max = 400.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (week in 0 until weeks) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (d in 0 until 7) {
-                        val day = first.plusDays(week * 7L + d)
-                        val at = ChronoUnit.DAYS.between(from, day).toInt()
-                        val state = habit.days.getOrNull(at) ?: HabitDay.None
+                        val state = shown[week * 7 + d]
                         var dot = Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
                         // Today not done yet looks like a day not done: it isn't counted until it's done.
                         when (state) {
