@@ -154,7 +154,8 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
         is HistoryUiState.Ready -> {
             val h = state.history
             val length = DAYS
-            val first = rowStart(h, length)
+            // The last 30 days, today at the right; days before there was any history are blank.
+            val first = h.to.minusDays(length - 1L)
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(RoutineSpacing.Gutter),
@@ -171,18 +172,6 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
             }
         }
     }
-}
-
-/**
- * The first day of the rows: so many days back from today, the latest ending
- * today. Until there's that much history, the rows start on its first day
- * instead and fill in to the right, rather than start with blanks.
- */
-internal fun rowStart(h: Habits, length: Int): LocalDate {
-    val back = h.to.minusDays(length - 1L)
-    val earliest = h.routines.flatMap { it.habits }.mapNotNull { hb -> hb.days.indexOfFirst { it != HabitDay.None }.takeIf { it >= 0 } }.minOrNull()
-        ?: return back
-    return maxOf(back, h.from.plusDays(earliest.toLong()))
 }
 
 @Composable
@@ -231,10 +220,13 @@ private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: I
             }
         }
         // One row of days, evenly spaced across the card.
-        val size = if (LocalConfiguration.current.screenWidthDp < 400) 7.dp else 8.dp
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            for (state in shown) {
-                var dot = Modifier.size(size).clip(CircleShape)
+        val narrow = LocalConfiguration.current.screenWidthDp < 400
+        val size = if (narrow) 7.dp else 8.dp
+        // Today, the last, a bit bigger: what's still open today shows at a glance.
+        val todaySize = if (narrow) 11.dp else 12.dp
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            shown.forEachIndexed { i, state ->
+                var dot = Modifier.size(if (i == shown.lastIndex) todaySize else size).clip(CircleShape)
                 // Today not done yet looks like a day not done: it isn't counted until it's done.
                 when (state) {
                     HabitDay.Done -> dot = dot.background(colors.done)
