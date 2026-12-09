@@ -73,12 +73,13 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 // History: each habit (an item, followed if it moved to another routine) as
-// a line of its last five weeks, and the habits taken out, folded away at the
+// a line of its last 30 days, and the habits taken out, folded away at the
 // end, as on the website. Two marks only: done, and not done. A day nothing
 // was expected is empty, and past days show as they were. No streaks, and no
 // score for what was dropped.
 
-const val WEEKS = 5
+/** The last 30 days, on any screen. */
+const val DAYS = 30
 
 sealed interface HistoryUiState {
     data object Loading : HistoryUiState
@@ -105,7 +106,7 @@ class HistoryViewModel @Inject constructor(private val repository: RoutineReposi
 
     fun load() {
         viewModelScope.launch {
-            when (val r = repository.history(WEEKS * 7)) {
+            when (val r = repository.history(DAYS)) {
                 is Fetched.Done -> _state.value = HistoryUiState.Ready(r.value)
                 else -> if (_state.value !is HistoryUiState.Ready) _state.value = HistoryUiState.Problem
             }
@@ -152,8 +153,7 @@ internal fun HistoryScreen(state: HistoryUiState, onRetry: () -> Unit = {}, past
         HistoryUiState.Problem -> ProblemMessage(stringResource(R.string.feature_history_offline), Modifier.padding(24.dp), onRetry)
         is HistoryUiState.Ready -> {
             val h = state.history
-            // Five weeks of days, or four on a narrow phone, so the dots keep space between them.
-            val length = (if (LocalConfiguration.current.screenWidthDp < 400) WEEKS - 1 else WEEKS) * 7
+            val length = DAYS
             val first = rowStart(h, length)
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -231,7 +231,7 @@ private fun HabitLine(habit: Habit, from: LocalDate, first: LocalDate, length: I
             }
         }
         // One row of days, evenly spaced across the card.
-        val size = if (length < WEEKS * 7) 7.dp else 8.dp
+        val size = if (LocalConfiguration.current.screenWidthDp < 400) 7.dp else 8.dp
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (state in shown) {
                 var dot = Modifier.size(size).clip(CircleShape)
