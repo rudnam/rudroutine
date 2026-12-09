@@ -34,13 +34,9 @@ export function HistoryPage() {
     );
   }
 
-  // The days shown, in one evenly spaced row: the last 30, up to today.
-  // Until there's that much history, the row starts on its first day
-  // instead and fills in to the right (days after today show as nothing).
-  const starts = habits.routines.flatMap((r) => r.habits.map((h) => h.days.findIndex((d) => d !== ''))).filter((i) => i >= 0);
-  const back = shiftDay(habits.to, 1 - DAYS);
-  const earliest = starts.length ? shiftDay(habits.from, Math.min(...starts)) : back;
-  const first = earliest > back ? earliest : back;
+  // The days shown, in one evenly spaced row: the last 30, today at the
+  // right. Days before there was any history are blank.
+  const first = shiftDay(habits.to, 1 - DAYS);
   const days = Array.from({ length: DAYS }, (_, d) => shiftDay(first, d));
   const offset = (day: string) => Math.round((Date.parse(day) - Date.parse(habits.from)) / 86_400_000);
   // Counted over the days shown (as the server counts: done, of done or missed).
