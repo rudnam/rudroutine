@@ -48,7 +48,7 @@ Ticks from every widget go to `TodayWidget`. On Android 12 and later a list widg
 
 ## Reminders
 
-`nudge/Nudges.kt`: one alarm per routine with a reminder time, on the days of the week it's on (`resting` in `/api/today` has the routines not on today, so their alarms are set too) (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone syncs first (the website or Claude may have ticked it; offline, it goes by what it has) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
+`nudge/Nudges.kt`: one alarm per routine with its reminder on, at its start (`starts_at`), on the days of the week it's on (`resting` in `/api/today` has the routines not on today, so their alarms are set too) (`AlarmManager.setAndAllowWhileIdle`: within a few minutes, no exact-alarm permission). When it goes off, the phone syncs first (the website or Claude may have ticked it; offline, it goes by what it has) and shows a notification only if it isn't done or set aside: what's left, a tap to open the app, and **Not today**. Ticking the last item takes a shown reminder away. Alarms are set again after a restart, an update or a clock change. Android 13+ asks for the notification permission on the Routines page.
 
 ## Icon
 

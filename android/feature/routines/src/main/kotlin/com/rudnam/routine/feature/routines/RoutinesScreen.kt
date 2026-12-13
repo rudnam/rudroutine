@@ -304,15 +304,14 @@ private fun RoutineCard(routine: Routine, open: Boolean, onToggle: () -> Unit, a
                 TimeRow(stringResource(R.string.feature_routines_shows_from), routine.startsAt) { actions?.setStartsAt(routine, it) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.feature_routines_reminder), Modifier.weight(1f))
-                    routine.nudgeAt?.let { at -> TimeButton(at) { actions?.setNudge(routine, it) } }
                     Switch(
                         checked = routine.nudgeAt != null,
-                        onCheckedChange = { on -> actions?.setNudge(routine, if (on) routine.startsAt.plusHours(1) else null) },
+                        onCheckedChange = { on -> actions?.setRemind(routine, on) },
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
                 Text(
-                    routine.nudgeAt?.let { stringResource(R.string.feature_routines_reminder_on, clock.format(it)) } ?: stringResource(R.string.feature_routines_reminder_off),
+                    if (routine.nudgeAt != null) stringResource(R.string.feature_routines_reminder_on, clock.format(routine.startsAt)) else stringResource(R.string.feature_routines_reminder_off),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.muted,
                 )
@@ -408,7 +407,7 @@ internal fun NewRoutineForm(onCancel: () -> Unit, onCreate: (RoutineDraft, (Stri
     val colors = RoutineTheme.colors
     var name by rememberSaveable { mutableStateOf("") }
     var startsAt by rememberSaveable { mutableStateOf(nextHour()) }
-    var nudgeAt by rememberSaveable { mutableStateOf<LocalTime?>(null) }
+    var remind by rememberSaveable { mutableStateOf(false) }
     var weekdays by rememberSaveable { mutableStateOf(EveryDay.toList()) }
     var nextId by rememberSaveable { mutableStateOf(0L) }
     val items = rememberSaveable(
@@ -440,7 +439,7 @@ internal fun NewRoutineForm(onCancel: () -> Unit, onCreate: (RoutineDraft, (Stri
         val all = items.map { it.name } + listOfNotNull(draft.trim().takeIf { it.isNotEmpty() })
         busy = true
         problem = null
-        onCreate(RoutineDraft(name.trim(), startsAt, nudgeAt, weekdays.toSet(), all)) { refusal ->
+        onCreate(RoutineDraft(name.trim(), startsAt, startsAt.takeIf { remind }, weekdays.toSet(), all)) { refusal ->
             busy = false
             problem = refusal?.let { if (it == RoutinesViewModel.OFFLINE) offline else it }
         }
@@ -465,16 +464,15 @@ internal fun NewRoutineForm(onCancel: () -> Unit, onCreate: (RoutineDraft, (Stri
             TimeRow(stringResource(R.string.feature_routines_shows_from), startsAt) { startsAt = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.feature_routines_reminder), Modifier.weight(1f))
-                nudgeAt?.let { at -> TimeButton(at) { nudgeAt = it } }
                 Switch(
-                    checked = nudgeAt != null,
-                    onCheckedChange = { on -> nudgeAt = if (on) startsAt.plusHours(1) else null },
+                    checked = remind,
+                    onCheckedChange = { remind = it },
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
             Text(
-                nudgeAt?.let { stringResource(R.string.feature_routines_reminder_on, clock.format(it)) }
-                    ?: stringResource(R.string.feature_routines_shows_hint, clock.format(startsAt)),
+                if (remind) stringResource(R.string.feature_routines_reminder_on, clock.format(startsAt))
+                else stringResource(R.string.feature_routines_shows_hint, clock.format(startsAt)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.muted,
             )

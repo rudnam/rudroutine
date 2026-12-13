@@ -141,7 +141,9 @@ func TestSyncFromThePhone(t *testing.T) {
 	now := time.Now().UTC()
 
 	// A routine made offline, with items, one ticked, and a day set aside.
-	r := syncRoutineJSON{UID: "0b6f1c3e-6d55-4b8e-9f0a-7d1c2e3f4a5b", Name: "Lunch", StartsAt: "12:00", Weekdays: []int{1, 2, 3, 4, 5, 6, 7}, CreatedAt: now, ChangedAt: now}
+	// Its reminder, from an older app, is an hour in: it's kept at the start.
+	nudge := "13:00"
+	r := syncRoutineJSON{UID: "0b6f1c3e-6d55-4b8e-9f0a-7d1c2e3f4a5b", Name: "Lunch", StartsAt: "12:00", NudgeAt: &nudge, Weekdays: []int{1, 2, 3, 4, 5, 6, 7}, CreatedAt: now, ChangedAt: now}
 	items := []syncItemJSON{
 		{UID: "1b6f1c3e-6d55-4b8e-9f0a-7d1c2e3f4a5b", RoutineUID: r.UID, Name: "Walk", Position: 0, CreatedAt: now, ChangedAt: now},
 		{UID: "2b6f1c3e-6d55-4b8e-9f0a-7d1c2e3f4a5b", RoutineUID: r.UID, Name: "Eat", Position: 1, CreatedAt: now, ChangedAt: now},
@@ -154,6 +156,9 @@ func TestSyncFromThePhone(t *testing.T) {
 	})
 	if len(out.Changes.Routines) != 1 || out.Changes.Routines[0].UID != r.UID || len(out.Changes.Items) != 2 {
 		t.Errorf("echo: %+v", out.Changes)
+	}
+	if n := out.Changes.Routines[0].NudgeAt; n == nil || *n != "12:00" {
+		t.Errorf("reminder from the phone: %v, want 12:00 (its start)", n)
 	}
 	td = today(t, c)
 	var lunch *struct{ done, total int }

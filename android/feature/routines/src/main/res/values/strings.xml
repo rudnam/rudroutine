@@ -7,7 +7,7 @@
     <string name="feature_routines_item_name">Item name</string>
     <string name="feature_routines_shows_from">Shows from</string>
     <string name="feature_routines_reminder">Reminder</string>
-    <string name="feature_routines_reminder_on">Your phone reminds you once at %1$s, only if it isn’t done.</string>
+    <string name="feature_routines_reminder_on">Your phone reminds you at %1$s, when it starts, unless it’s done.</string>
     <string name="feature_routines_reminder_off">No reminder.</string>
     <string name="feature_routines_reorder">Reorder %1$s</string>
     <string name="feature_routines_move_up">Move %1$s up</string>
