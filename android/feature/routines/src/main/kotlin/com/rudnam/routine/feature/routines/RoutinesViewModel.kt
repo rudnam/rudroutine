@@ -90,10 +90,11 @@ class RoutinesViewModel @Inject constructor(
 
     fun rename(routine: Routine, name: String) = update(routine.copy(name = name.trim()))
 
-    fun setStartsAt(routine: Routine, time: LocalTime) = update(routine.copy(startsAt = time))
+    /** A reminder, which is at the start, moves with it. */
+    fun setStartsAt(routine: Routine, time: LocalTime) = update(routine.copy(startsAt = time, nudgeAt = routine.nudgeAt?.let { time }))
 
-    /** null turns the reminder off; the screen turns it on an hour after the routine shows, as the website does. */
-    fun setNudge(routine: Routine, time: LocalTime?) = update(routine.copy(nudgeAt = time))
+    /** The reminder, on at the routine's start or off, as on the website. */
+    fun setRemind(routine: Routine, on: Boolean) = update(routine.copy(nudgeAt = if (on) routine.startsAt else null))
 
     /** The days of the week it's on, 1 (Monday) to 7 (Sunday); never none. */
     fun setWeekdays(routine: Routine, days: Set<Int>) {

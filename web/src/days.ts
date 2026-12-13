@@ -17,16 +17,16 @@ export function formatDay(day: string): string {
   return parse(day).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
-/** 0 for Monday … 6 for Sunday. */
+/** 0 for Sunday … 6 for Saturday: the week starts on Sunday. */
 export function weekday(day: string): number {
-  return (parse(day).getUTCDay() + 6) % 7;
+  return parse(day).getUTCDay();
 }
 
-/** Short weekday names, Monday first. */
+/** Two-letter weekday names, "Su" (or "日") first. */
 export function weekdayNames(): string[] {
-  // 2024-01-01 was a Monday.
+  // 2023-12-31 was a Sunday.
   return Array.from({ length: 7 }, (_, i) =>
-    parse(shiftDay('2024-01-01', i)).toLocaleDateString(locale(), { weekday: 'narrow', timeZone: 'UTC' }),
+    parse(shiftDay('2023-12-31', i)).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }).slice(0, 2),
   );
 }
 

@@ -28,8 +28,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * The reminders: one per routine with a reminder time, at that time, and
- * only if it isn't done or set aside. Each is an alarm for its next time;
+ * The reminders: one per routine with its reminder on, at the routine's
+ * start, and only if it isn't done or set aside. Each is an alarm for its next time;
  * when it goes off, the phone syncs (the website or Claude may have ticked
  * it; offline, it goes by what it has) and stays quiet if it's done.
  * A notification already shown goes away once the routine is done.
@@ -48,8 +48,9 @@ object Nudges {
         val known = context.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE)
         val before = known.getStringSet(KEY_IDS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
         val routines = today?.routines.orEmpty()
-        // Today's routines and the ones resting today (not on this day of the week): each reminds on its own days.
-        val all = routines.map { Triple(it.id, it.nudgeAt, it.weekdays) } + today?.resting.orEmpty().map { Triple(it.id, it.nudgeAt, it.weekdays) }
+        // Today's routines and the ones resting today (not on this day of the week): each reminds on its own days, at its start.
+        val all = routines.map { Triple(it.id, if (it.nudgeAt != null) it.startsAt else null, it.weekdays) } +
+            today?.resting.orEmpty().map { Triple(it.id, if (it.nudgeAt != null) it.startsAt else null, it.weekdays) }
         // Routines gone, or whose reminder was turned off: no alarm.
         (before - all.filter { it.second != null }.map { it.first }.toSet()).forEach { alarms.cancel(pending(context, it)) }
         for ((id, at, weekdays) in all) {

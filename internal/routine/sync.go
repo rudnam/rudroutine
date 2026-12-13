@@ -179,13 +179,11 @@ func (s *Store) ApplySync(ctx context.Context, userID int64, st Settings, ch Syn
 			if !validUID(c.UID) || err != nil || !ok || maskErr != nil {
 				continue
 			}
+			// A reminder is at the routine's start, whatever time an older
+			// app sends.
 			var nudge *int
 			if c.NudgeAt != nil && *c.NudgeAt != "" {
-				n, ok := parseClock(*c.NudgeAt)
-				if !ok {
-					continue
-				}
-				nudge = &n
+				nudge = &startsAt
 			}
 			// The ON CONFLICT's WHERE leaves alone a routine of another user's
 			// (uids are random, so only a bad client would send one) and one

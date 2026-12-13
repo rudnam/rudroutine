@@ -7,7 +7,7 @@
     <string name="feature_routines_item_name">項目名</string>
     <string name="feature_routines_shows_from">表示する時刻</string>
     <string name="feature_routines_reminder">リマインダー</string>
-    <string name="feature_routines_reminder_on">終わっていないときだけ、%1$sに一度スマホでお知らせします。</string>
+    <string name="feature_routines_reminder_on">始まる%1$sに、終わっていなければスマホでお知らせします。</string>
     <string name="feature_routines_reminder_off">リマインダーなし。</string>
     <string name="feature_routines_reorder">%1$sを並べ替え</string>
     <string name="feature_routines_move_up">%1$sを上へ</string>

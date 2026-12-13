@@ -168,11 +168,11 @@ var toolList = []*tool{
 	{
 		Name:        "create_routine",
 		Title:       "Create a routine",
-		Description: "Adds a routine with items. starts_at is when the app starts opening to it; nudge_at is when the phone reminds the user once if it isn't done (omit for no reminder).",
+		Description: "Adds a routine with items. starts_at is when it starts and the app opens to it; with remind, the phone reminds the user at that time unless it's done.",
 		InputSchema: object(map[string]any{
 			"name":      map[string]any{"type": "string", "maxLength": 60},
 			"starts_at": clockSchema("When it becomes the routine the app opens to."),
-			"nudge_at":  clockSchema("When the phone reminds, if it isn't done. Omit for no reminder."),
+			"remind":    map[string]any{"type": "boolean", "description": "Remind at starts_at, unless it's done (default false)."},
 			"items":     map[string]any{"type": "array", "items": map[string]any{"type": "string", "maxLength": 60}, "maxItems": 30},
 			"weekdays":  weekdaysSchema,
 		}, "name", "starts_at"),
@@ -182,12 +182,12 @@ var toolList = []*tool{
 	{
 		Name:        "update_routine",
 		Title:       "Change a routine",
-		Description: "Renames a routine or changes when it starts, reminds, or which days of the week it's on. Give only what changes; nudge_at \"\" turns the reminder off.",
+		Description: "Renames a routine or changes when it starts, whether the phone reminds at its start, or which days of the week it's on. Give only what changes.",
 		InputSchema: object(map[string]any{
 			"routine_id": map[string]any{"type": "integer"},
 			"name":       map[string]any{"type": "string", "maxLength": 60},
 			"starts_at":  clockSchema("When it becomes the routine the app opens to."),
-			"nudge_at":   map[string]any{"type": "string", "description": "HH:MM for the reminder, or \"\" for none."},
+			"remind":     map[string]any{"type": "boolean", "description": "true to remind at its start (unless it's done), false for no reminder."},
 			"weekdays":   weekdaysSchema,
 		}, "routine_id"),
 		Annotations: changes,
@@ -359,7 +359,8 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 	var in struct {
 		Name     string   `json:"name"`
 		StartsAt string   `json:"starts_at"`
-		NudgeAt  string   `json:"nudge_at"`
+		Remind   bool     `json:"remind"`
+		NudgeAt  string   `json:"nudge_at"` // older clients: any time turns the reminder on
 		Items    []string `json:"items"`
 		Weekdays []int    `json:"weekdays"`
 	}
@@ -374,14 +375,7 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	var nudge *int
-	if in.NudgeAt != "" {
-		m, err := clockArg(in.NudgeAt, "nudge_at")
-		if err != nil {
-			return nil, err
-		}
-		nudge = &m
-	}
+	remind := in.Remind || in.NudgeAt != ""
 	items := make([]string, 0, len(in.Items))
 	for _, it := range in.Items {
 		s, err := name(it)
@@ -401,7 +395,7 @@ func createRoutine(c *call, args json.RawMessage) (any, error) {
 			return nil, err
 		}
 	}
-	id, _, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, nudge, mask, items)
+	id, _, err := c.h.routines.CreateRoutine(ctx, c.userID, n, start, remind, mask, items)
 	if err != nil {
 		return nil, err
 	}
@@ -413,7 +407,8 @@ func updateRoutine(c *call, args json.RawMessage) (any, error) {
 		RoutineID int64   `json:"routine_id"`
 		Name      *string `json:"name"`
 		StartsAt  *string `json:"starts_at"`
-		NudgeAt   *string `json:"nudge_at"`
+		Remind    *bool   `json:"remind"`
+		NudgeAt   *string `json:"nudge_at"` // older clients: "" turns the reminder off, a time on
 		Weekdays  []int   `json:"weekdays"`
 	}
 	if err := decode(args, &in); err != nil {
@@ -447,22 +442,14 @@ func updateRoutine(c *call, args json.RawMessage) (any, error) {
 			return nil, err
 		}
 	}
-	var nudge *int
-	if r.NudgeAt != nil {
-		m, _ := routine.ParseClock(*r.NudgeAt)
-		nudge = &m
-	}
+	remind := r.NudgeAt != nil
 	if in.NudgeAt != nil {
-		nudge = nil
-		if *in.NudgeAt != "" {
-			m, err := clockArg(*in.NudgeAt, "nudge_at")
-			if err != nil {
-				return nil, err
-			}
-			nudge = &m
-		}
+		remind = *in.NudgeAt != ""
 	}
-	if err := c.h.routines.UpdateRoutine(c.r.Context(), c.userID, r.ID, n, start, nudge, days); err != nil {
+	if in.Remind != nil {
+		remind = *in.Remind
+	}
+	if err := c.h.routines.UpdateRoutine(c.r.Context(), c.userID, r.ID, n, start, remind, days); err != nil {
 		return nil, notFound(err, "routine")
 	}
 	return routineByID(c, st, r.ID)

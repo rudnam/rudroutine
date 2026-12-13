@@ -31,8 +31,8 @@
     <string name="widget_preview_item_3">ベッドを整える</string>
     <string name="widget_preview_item_4">顔を洗う</string>
     <string name="nudge_channel">リマインダー</string>
-    <string name="nudge_channel_detail">ルーティンごとに一度だけ、終わっていないときにお知らせします。</string>
-    <string name="nudge_title">%1$sのルーティンがまだです</string>
+    <string name="nudge_channel_detail">ルーティンが始まるときに、終わっていなければお知らせします。</string>
+    <string name="nudge_title">%1$sの時間です</string>
     <string name="nudge_left">残り: %1$s</string>
     <string name="nudge_not_today">今日はなし</string>
 </resources>

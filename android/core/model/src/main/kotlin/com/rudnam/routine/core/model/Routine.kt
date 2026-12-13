@@ -21,8 +21,8 @@ fun onDay(weekdays: Set<Int>, day: LocalDate): Boolean = day.dayOfWeek.value in 
 
 /**
  * A routine: an ordered checklist ticked once a day. From [startsAt] it's the
- * one the app opens to; at [nudgeAt] (if set) the phone reminds you once, if
- * it isn't done. It's on the days of the week in [weekdays] only.
+ * one the app opens to, and, with [nudgeAt] set (to the start), the phone
+ * reminds you then, unless it's done. It's on the days of the week in [weekdays] only.
  */
 data class Routine(
     val id: Long,

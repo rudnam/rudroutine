@@ -1,5 +1,5 @@
 // A habit's whole history, opened from History: a month at a time, the
-// latest first, each a Monday-to-Sunday calendar with the same two marks
+// latest first, each a Sunday-to-Saturday calendar with the same two marks
 // (done, not done). A month starts at the week the habit began, and the
 // current one ends today, so there are no rows of nothing. A move between
 // routines is said once, in the month it happened.

@@ -116,12 +116,15 @@ func TestMCP(t *testing.T) {
 	}
 
 	// Changing routines.
-	r, msg := tool(t, ts.URL, tok.Token, "create_routine", map[string]any{"name": "Lunch", "starts_at": "12:00", "nudge_at": "13:00", "items": []string{"Walk", "Water"}})
-	if msg != "" || r["name"] != "Lunch" || len(r["items"].([]any)) != 2 || r["nudge_at"] != "13:00" {
+	r, msg := tool(t, ts.URL, tok.Token, "create_routine", map[string]any{"name": "Lunch", "starts_at": "12:00", "remind": true, "items": []string{"Walk", "Water"}})
+	if msg != "" || r["name"] != "Lunch" || len(r["items"].([]any)) != 2 || r["nudge_at"] != "12:00" {
 		t.Fatalf("create_routine: %v %q", r, msg)
 	}
 	lunch := int64(r["id"].(float64))
-	if r, msg = tool(t, ts.URL, tok.Token, "update_routine", map[string]any{"routine_id": lunch, "nudge_at": ""}); msg != "" || r["nudge_at"] != nil || r["starts_at"] != "12:00" {
+	if r, msg = tool(t, ts.URL, tok.Token, "update_routine", map[string]any{"routine_id": lunch, "starts_at": "12:30"}); msg != "" || r["nudge_at"] != "12:30" {
+		t.Errorf("update_routine moving the start moves the reminder: %v %q", r, msg)
+	}
+	if r, msg = tool(t, ts.URL, tok.Token, "update_routine", map[string]any{"routine_id": lunch, "remind": false}); msg != "" || r["nudge_at"] != nil || r["starts_at"] != "12:30" {
 		t.Errorf("update_routine: %v %q", r, msg)
 	}
 	if r, msg = tool(t, ts.URL, tok.Token, "add_item", map[string]any{"routine_id": lunch, "name": "Stretch"}); msg != "" || len(r["items"].([]any)) != 3 {

@@ -93,7 +93,7 @@
                 android:resource="@xml/widget_glass_info" />
         </receiver>
 
-        <!-- Reminders: one per routine, only if it isn't done (kotlin/…/nudge). -->
+        <!-- Reminders: one per routine, at its start, unless it's done (kotlin/…/nudge). -->
         <receiver
             android:name=".nudge.NudgeReceiver"
             android:exported="false" />

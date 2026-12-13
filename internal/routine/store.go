@@ -18,8 +18,8 @@ type Routine struct {
 	Name string `json:"name"`
 	// StartsAt (HH:MM) is when this becomes the routine the app opens to.
 	StartsAt string `json:"starts_at"`
-	// NudgeAt (HH:MM) is when the phone reminds you, if it isn't done by
-	// then; null for no reminder.
+	// NudgeAt (HH:MM) is when the phone reminds you, unless it's done: the
+	// routine's start, StartsAt, or null for no reminder.
 	NudgeAt *string `json:"nudge_at"`
 	// Weekdays are the days of the week it's on, 1 (Monday) to 7 (Sunday).
 	// On other days it isn't part of the day at all.
@@ -44,19 +44,19 @@ func NewStore(conn *sql.DB) *Store { return &Store{db: conn} }
 // ---------- Settings, and the routines a new user starts with ----------
 
 type defaultRoutine struct {
-	name            string
-	startsAt, nudge int
-	items           []string
+	name     string
+	startsAt int
+	items    []string
 }
 
 var defaults = map[string][]defaultRoutine{
 	"en": {
-		{"Morning", 6 * 60, 9 * 60, []string{"Make the bed", "Drink a glass of water", "Stretch", "Brush teeth", "Wash face"}},
-		{"Evening", 20 * 60, 22*60 + 30, []string{"Tidy up", "Get tomorrow ready", "Brush teeth", "Put the phone away"}},
+		{"Morning", 6 * 60, []string{"Make the bed", "Drink a glass of water", "Stretch", "Brush teeth", "Wash face"}},
+		{"Evening", 20 * 60, []string{"Tidy up", "Get tomorrow ready", "Brush teeth", "Put the phone away"}},
 	},
 	"ja": {
-		{"朝", 6 * 60, 9 * 60, []string{"ベッドを整える", "水を一杯飲む", "ストレッチ", "歯みがき", "顔を洗う"}},
-		{"夜", 20 * 60, 22*60 + 30, []string{"片付ける", "明日の準備", "歯みがき", "スマホを置く"}},
+		{"朝", 6 * 60, []string{"ベッドを整える", "水を一杯飲む", "ストレッチ", "歯みがき", "顔を洗う"}},
+		{"夜", 20 * 60, []string{"片付ける", "明日の準備", "歯みがき", "スマホを置く"}},
 	},
 }
 
@@ -89,8 +89,8 @@ func (s *Store) Settings(ctx context.Context, userID int64, zone, lang string) (
 		for _, d := range list {
 			var id int64
 			if err := tx.QueryRowContext(ctx,
-				`INSERT INTO routines (user_id, name, starts_at, nudge_at) VALUES ($1, $2, $3, $4) RETURNING id`,
-				userID, d.name, d.startsAt, d.nudge).Scan(&id); err != nil {
+				`INSERT INTO routines (user_id, name, starts_at, nudge_at) VALUES ($1, $2, $3, $3) RETURNING id`,
+				userID, d.name, d.startsAt).Scan(&id); err != nil {
 				return st, err
 			}
 			for i, name := range d.items {
@@ -193,8 +193,9 @@ func (s *Store) Routines(ctx context.Context, userID int64, st Settings) ([]Rout
 }
 
 // CreateRoutine adds a routine, with its first items in order, in one go.
-// weekdays is a weekday mask (AllWeekdays for every day).
-func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, nudge *int, weekdays int, items []string) (int64, []Item, error) {
+// remind has the phone remind at its start, unless it's done; weekdays is a
+// weekday mask (AllWeekdays for every day).
+func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, startsAt int, remind bool, weekdays int, items []string) (int64, []Item, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, nil, err
@@ -202,8 +203,8 @@ func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, st
 	defer tx.Rollback()
 	var id int64
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO routines (user_id, name, starts_at, nudge_at, weekdays) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-		userID, name, startsAt, nudge, weekdays).Scan(&id); err != nil {
+		`INSERT INTO routines (user_id, name, starts_at, nudge_at, weekdays) VALUES ($1, $2, $3, CASE WHEN $4 THEN $3::int END, $5) RETURNING id`,
+		userID, name, startsAt, remind, weekdays).Scan(&id); err != nil {
 		return 0, nil, err
 	}
 	out := make([]Item, len(items))
@@ -219,11 +220,12 @@ func (s *Store) CreateRoutine(ctx context.Context, userID int64, name string, st
 }
 
 // UpdateRoutine changes a routine; weekdays (a mask) only when it isn't nil.
-func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, nudge *int, weekdays *int) error {
+// With remind, the phone reminds at its start (moving with it).
+func (s *Store) UpdateRoutine(ctx context.Context, userID, id int64, name string, startsAt int, remind bool, weekdays *int) error {
 	return affected(s.db.ExecContext(ctx,
-		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = $5, weekdays = COALESCE($6, weekdays)
+		`UPDATE routines SET name = $3, starts_at = $4, nudge_at = CASE WHEN $5 THEN $4::int END, weekdays = COALESCE($6, weekdays)
 		 WHERE id = $1 AND user_id = $2 AND archived_at IS NULL`,
-		id, userID, name, startsAt, nudge, weekdays))
+		id, userID, name, startsAt, remind, weekdays))
 }
 
 // DeleteRoutine takes a routine away: it's archived, so it leaves Today and

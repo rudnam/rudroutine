@@ -198,7 +198,7 @@ internal fun InlineName(name: String, label: String, onRename: (String) -> Unit,
 @Composable
 private fun locale(): Locale = LocalConfiguration.current.locales[0]
 
-/** "Every day", "Weekdays", "Weekends", or the days: "Mon, Wed, Fri". */
+/** "Every day", "Weekdays", "Weekends", or the days, Sunday first: "Sun, Wed, Fri". */
 @Composable
 internal fun daysSummary(days: Set<Int>): String {
     val locale = locale()
@@ -206,17 +206,18 @@ internal fun daysSummary(days: Set<Int>): String {
         EveryDay -> stringResource(R.string.feature_routines_every_day)
         (1..5).toSet() -> stringResource(R.string.feature_routines_weekdays)
         setOf(6, 7) -> stringResource(R.string.feature_routines_weekends)
-        else -> days.sorted().joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
+        else -> days.sortedBy { it % 7 }.joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, locale) }
     }
 }
 
-/** Seven round toggles, Monday first, for the days of the week a routine is on. The last day on can't be turned off. */
+/** Seven round toggles, Sunday first, for the days of the week a routine is on. The last day on can't be turned off. */
 @Composable
 internal fun WeekdayPicker(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
     val colors = RoutineTheme.colors
     val locale = locale()
     Row(Modifier.fillMaxWidth().widthIn(max = 360.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (d in 1..7) {
+        // The week starts on Sunday.
+        for (d in listOf(7, 1, 2, 3, 4, 5, 6)) {
             val on = d in days
             val day = DayOfWeek.of(d)
             Box(
@@ -233,7 +234,7 @@ internal fun WeekdayPicker(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    day.getDisplayName(TextStyle.NARROW, locale),
+                    day.getDisplayName(TextStyle.SHORT, locale).take(2),
                     color = if (on) colors.done else colors.muted,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelLarge,

@@ -73,7 +73,7 @@ func TestNewUserStartsWithMorningAndEvening(t *testing.T) {
 	if len(m.Items) != 5 || m.Items[0].Name != "Make the bed" || m.Items[4].Name != "Wash face" || m.Items[0].Done {
 		t.Errorf("morning items: %+v", m.Items)
 	}
-	if m.NudgeAt == nil || *m.NudgeAt != "09:00" || *td.Routines[1].NudgeAt != "22:30" {
+	if m.NudgeAt == nil || *m.NudgeAt != "06:00" || *td.Routines[1].NudgeAt != "20:00" {
 		t.Errorf("nudges: %v %v", m.NudgeAt, td.Routines[1].NudgeAt)
 	}
 	if td.CurrentRoutineID != m.ID && td.CurrentRoutineID != td.Routines[1].ID {
@@ -338,10 +338,18 @@ func TestEditingRoutines(t *testing.T) {
 		ID      int64
 		NudgeAt *string `json:"nudge_at"`
 	}
-	if code := c.do("POST", "/api/routines", map[string]any{"name": " Lunch ", "starts_at": "12:00", "nudge_at": "13:00"}, &r); code != 201 || *r.NudgeAt != "13:00" {
+	// The reminder is at the routine's start, whatever time is sent.
+	if code := c.do("POST", "/api/routines", map[string]any{"name": " Lunch ", "starts_at": "12:00", "nudge_at": "13:00"}, &r); code != 201 || *r.NudgeAt != "12:00" {
 		t.Fatalf("create: %d %+v", code, r)
 	}
 	path := fmt.Sprintf("/api/routines/%d", r.ID)
+	// It moves with the start.
+	if code := c.do("PUT", path, map[string]any{"name": "Lunch", "starts_at": "12:15", "nudge_at": "12:00"}, nil); code != 204 {
+		t.Fatalf("move: %d", code)
+	}
+	if n := today(t, c).Routines[1].NudgeAt; n == nil || *n != "12:15" {
+		t.Errorf("reminder after moving the start: %v, want 12:15", n)
+	}
 	var a, b struct{ ID int64 }
 	c.do("POST", path+"/items", map[string]string{"name": "Walk"}, &a)
 	c.do("POST", path+"/items", map[string]string{"name": "Water"}, &b)

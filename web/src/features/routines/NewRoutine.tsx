@@ -7,21 +7,15 @@ import { t } from '../../i18n';
 import { useReorder } from './reorder';
 import { everyDay, WeekdayPicker } from './weekdays';
 
-/** HH:MM an hour later, round the clock: where a reminder starts. */
-export function addHour(time: string): string {
-  const [h, m] = time.split(':');
-  return `${String((Number(h) + 1) % 24).padStart(2, '0')}:${m}`;
-}
-
 /** The next whole hour: when a new routine shows from, until it's changed. */
 function nextHour(): string {
   return `${String((new Date().getHours() + 1) % 24).padStart(2, '0')}:00`;
 }
 
-/** The reminder, said plainly: on the web it comes from the Android app. */
-export function reminderText(nudgeAt: string | null, startsAt: string): string {
-  return nudgeAt
-    ? t('The Android app reminds you once at {time}, only if it isn’t done.', { time: nudgeAt })
+/** The reminder, said plainly: on the web it comes from the Android app. It's at the start. */
+export function reminderText(remind: boolean, startsAt: string): string {
+  return remind
+    ? t('The Android app reminds you at {time}, when it starts, unless it’s done.', { time: startsAt })
     : t('It shows on Today from {time}.', { time: startsAt });
 }
 
@@ -36,7 +30,7 @@ export function pastedLines(text: string): string[] {
 export function NewRoutine({ canCancel, onCancel, onMade }: { canCancel: boolean; onCancel: () => void; onMade: (r: Routine) => void }) {
   const [name, setName] = useState('');
   const [startsAt, setStartsAt] = useState(nextHour);
-  const [nudgeAt, setNudgeAt] = useState<string | null>(null);
+  const [remind, setRemind] = useState(false);
   const [weekdays, setWeekdays] = useState(everyDay);
   const [items, setItems] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
@@ -87,7 +81,7 @@ export function NewRoutine({ canCancel, onCancel, onMade }: { canCancel: boolean
     setBusy(true);
     setError('');
     try {
-      onMade(await api.createRoutine({ name: n, starts_at: startsAt, nudge_at: nudgeAt, weekdays, items: all }));
+      onMade(await api.createRoutine({ name: n, starts_at: startsAt, nudge_at: remind ? startsAt : null, weekdays, items: all }));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -121,16 +115,13 @@ export function NewRoutine({ canCancel, onCancel, onMade }: { canCancel: boolean
                 type="checkbox"
                 className="switch"
                 aria-label={t('Remind me')}
-                checked={nudgeAt !== null}
-                onChange={(e) => setNudgeAt(e.target.checked ? addHour(startsAt) : null)}
+                checked={remind}
+                onChange={(e) => setRemind(e.target.checked)}
               />
-              {nudgeAt !== null && (
-                <input type="time" aria-label={t('Reminder time')} value={nudgeAt} onChange={(e) => e.target.value && setNudgeAt(e.target.value)} />
-              )}
             </span>
           </div>
         </div>
-        <p className="hint muted">{reminderText(nudgeAt, startsAt)}</p>
+        <p className="hint muted">{reminderText(remind, startsAt)}</p>
         <div className="field">
           <span>{t('Days of the week')}</span>
           <WeekdayPicker value={weekdays} onChange={setWeekdays} />

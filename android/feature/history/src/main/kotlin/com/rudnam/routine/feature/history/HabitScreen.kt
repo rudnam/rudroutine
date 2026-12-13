@@ -46,7 +46,7 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 
 // A habit's whole history, opened from History, as on the website: a month
-// at a time, the latest first, each a Monday-to-Sunday calendar with the same
+// at a time, the latest first, each a Sunday-to-Saturday calendar with the same
 // two marks. A month starts at the week the habit began and the current one
 // ends today, so there are no rows of nothing. A move is said once, in its month.
 
@@ -133,9 +133,10 @@ private fun Month(h: HabitHistory, first: LocalDate, last: LocalDate, modifier: 
             }
             Column(Modifier.clearAndSetSemantics { contentDescription = said }, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row {
-                    for (d in DayOfWeek.entries) {
+                    // The week starts on Sunday.
+                    for (d in listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)) {
                         Text(
-                            d.getDisplayName(TextStyle.NARROW, locale),
+                            d.getDisplayName(TextStyle.SHORT, locale).take(2),
                             Modifier.weight(1f),
                             color = colors.muted,
                             style = MaterialTheme.typography.labelSmall,
@@ -144,7 +145,7 @@ private fun Month(h: HabitHistory, first: LocalDate, last: LocalDate, modifier: 
                     }
                 }
                 // Blank cells up to the first day's weekday, then the days, a week a row.
-                val cells = List(first.dayOfWeek.value - 1) { HabitDay.None to false } + states.map { it to true }
+                val cells = List(first.dayOfWeek.value % 7) { HabitDay.None to false } + states.map { it to true }
                 cells.chunked(7).forEach { week ->
                     Row {
                         for (i in 0 until 7) {

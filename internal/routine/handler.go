@@ -312,7 +312,9 @@ func (in routineInput) weekdays() (*int, error) {
 	return &mask, nil
 }
 
-func (in routineInput) parse() (name string, startsAt int, nudge *int, err error) {
+// parse reads the routine asked for. Any nudge_at turns the reminder on: it's
+// at the routine's start, whatever time is sent (older apps send their own).
+func (in routineInput) parse() (name string, startsAt int, remind bool, err error) {
 	if name, err = cleanName(in.Name); err != nil {
 		return
 	}
@@ -322,12 +324,11 @@ func (in routineInput) parse() (name string, startsAt int, nudge *int, err error
 		return
 	}
 	if in.NudgeAt != nil && *in.NudgeAt != "" {
-		n, ok := parseClock(*in.NudgeAt)
-		if !ok {
+		if _, ok := parseClock(*in.NudgeAt); !ok {
 			err = httpx.Errorf(http.StatusBadRequest, "nudge_at must be a time, HH:MM, or null")
 			return
 		}
-		nudge = &n
+		remind = true
 	}
 	return
 }
@@ -343,7 +344,7 @@ func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.ReadJSON(w, r, httpx.MaxBody, &in); err != nil {
 		return err
 	}
-	name, startsAt, nudge, err := in.parse()
+	name, startsAt, remind, err := in.parse()
 	if err != nil {
 		return err
 	}
@@ -367,11 +368,11 @@ func (h *Handler) createRoutine(w http.ResponseWriter, r *http.Request) error {
 	if _, err := h.settingsFor(r); err != nil {
 		return err
 	}
-	id, made, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, nudge, mask, items)
+	id, made, err := h.store.CreateRoutine(r.Context(), account.UserFrom(r).ID, name, startsAt, remind, mask, items)
 	if err != nil {
 		return err
 	}
-	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: clockPtr(nudge), Weekdays: weekdayList(mask), Items: made})
+	httpx.WriteJSON(w, http.StatusCreated, Routine{ID: id, Name: name, StartsAt: clock(startsAt), NudgeAt: nudgeAt(startsAt, remind), Weekdays: weekdayList(mask), Items: made})
 	return nil
 }
 
@@ -384,7 +385,7 @@ func (h *Handler) updateRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err := httpx.ReadJSON(w, r, httpx.MaxBody, &in); err != nil {
 		return err
 	}
-	name, startsAt, nudge, err := in.parse()
+	name, startsAt, remind, err := in.parse()
 	if err != nil {
 		return err
 	}
@@ -392,7 +393,7 @@ func (h *Handler) updateRoutine(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return noContent(w, h.store.UpdateRoutine(r.Context(), account.UserFrom(r).ID, id, name, startsAt, nudge, days), "no such routine")
+	return noContent(w, h.store.UpdateRoutine(r.Context(), account.UserFrom(r).ID, id, name, startsAt, remind, days), "no such routine")
 }
 
 func (h *Handler) deleteRoutine(w http.ResponseWriter, r *http.Request) error {
@@ -564,10 +565,11 @@ func noContent(w http.ResponseWriter, err error, notFound string) error {
 	return nil
 }
 
-func clockPtr(m *int) *string {
-	if m == nil {
+// nudgeAt is a routine's nudge_at: its start when it reminds, else null.
+func nudgeAt(startsAt int, remind bool) *string {
+	if !remind {
 		return nil
 	}
-	s := clock(*m)
+	s := clock(startsAt)
 	return &s
 }

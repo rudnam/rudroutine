@@ -6,7 +6,7 @@ import { api, type Item, type Routine } from '../../api';
 import { Icon } from '../../components/Icon';
 import { t, tn } from '../../i18n';
 import { sky } from '../today/TodayPage';
-import { addHour, reminderText } from './NewRoutine';
+import { reminderText } from './NewRoutine';
 import { useReorder, type ReorderHandle } from './reorder';
 import { daysSummary, everyDay, WeekdayPicker } from './weekdays';
 
@@ -137,7 +137,7 @@ export function RoutineEditor({
                 type="time"
                 value={routine.starts_at}
                 required
-                onChange={(e) => e.target.value && save({ ...routine, starts_at: e.target.value })}
+                onChange={(e) => e.target.value && save({ ...routine, starts_at: e.target.value, nudge_at: routine.nudge_at && e.target.value })}
               />
             </label>
             <div className="field">
@@ -148,20 +148,12 @@ export function RoutineEditor({
                   className="switch"
                   aria-label={t('Remind me')}
                   checked={routine.nudge_at !== null}
-                  onChange={(e) => save({ ...routine, nudge_at: e.target.checked ? addHour(routine.starts_at) : null })}
+                  onChange={(e) => save({ ...routine, nudge_at: e.target.checked ? routine.starts_at : null })}
                 />
-                {routine.nudge_at !== null && (
-                  <input
-                    type="time"
-                    aria-label={t('Reminder time')}
-                    value={routine.nudge_at}
-                    onChange={(e) => e.target.value && save({ ...routine, nudge_at: e.target.value })}
-                  />
-                )}
               </span>
             </div>
           </div>
-          <p className="hint muted">{routine.nudge_at ? reminderText(routine.nudge_at, routine.starts_at) : t('No reminder.')}</p>
+          <p className="hint muted">{routine.nudge_at !== null ? reminderText(true, routine.starts_at) : t('No reminder.')}</p>
           <div className="field">
             <span>{t('Days of the week')}</span>
             <WeekdayPicker value={weekdays} onChange={(days) => save({ ...routine, weekdays: days })} />

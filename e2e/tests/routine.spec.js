@@ -133,8 +133,11 @@ test('edit routines', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Removed' })).toHaveCount(0);
   await expect.poll(() => itemNames(evening)).toEqual(['Lay out clothes', 'Brush teeth', 'Get tomorrow ready', 'Put the phone away']);
 
-  // The reminder can be turned off; on the web it says where it comes from.
-  await expect(evening.getByText('The Android app reminds you once at 22:30')).toBeVisible();
+  // The reminder is at the start and moves with it; it can be turned off,
+  // and on the web it says where it comes from.
+  await expect(evening.getByText('The Android app reminds you at 20:00, when it starts')).toBeVisible();
+  await evening.getByLabel('Shows from').fill('20:30');
+  await expect(evening.getByText('The Android app reminds you at 20:30, when it starts')).toBeVisible();
   await evening.getByLabel('Remind me').uncheck();
   await expect(evening.getByText('No reminder.')).toBeVisible();
 
@@ -273,9 +276,9 @@ test('make a routine with its items', async ({ page }) => {
   // Typed but not added: still part of it.
   await form.getByLabel('New item').fill('Lock');
 
-  // A reminder starts an hour after the routine shows.
+  // A reminder is at the routine's start.
   await form.getByLabel('Remind me').check();
-  await expect(form.getByLabel('Reminder time')).toHaveValue('19:00');
+  await expect(form.getByText('The Android app reminds you at 18:00, when it starts')).toBeVisible();
   await form.getByRole('button', { name: 'Create routine' }).click();
 
   await expect(form).toHaveCount(0);
@@ -283,7 +286,7 @@ test('make a routine with its items', async ({ page }) => {
   // Made, it opens.
   await expect(gym.getByLabel('Item name')).toHaveCount(4);
   await expect(gym.getByLabel('Item name').nth(3)).toHaveValue('Lock');
-  await expect(gym.getByText('The Android app reminds you once at 19:00')).toBeVisible();
+  await expect(gym.getByText('The Android app reminds you at 18:00, when it starts')).toBeVisible();
 
   await page.reload();
   await expect((await openEditor(page, 'Gym')).getByLabel('Item name').first()).toHaveValue('Pack shoes');
